@@ -44,6 +44,13 @@ p { margin: .35rem 0 0; color: var(--muted); overflow-wrap: anywhere; }
 .listening, .controls { padding: clamp(1rem, 2.5vw, 1.45rem); }
 .scene-picker { flex-wrap: wrap; justify-content: space-between; padding-bottom: 1rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border); }
 .scene-picker label, .editor h2 span { color: var(--muted); font-size: .875rem; font-weight: 400; }
+.scene-choice select { width: 12rem; max-width: 100%; }
+.comparison-versions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; margin-top: .75rem; }
+.comparison-versions > div { background: var(--input); border: 1px solid var(--border); border-radius: .65rem; padding: .65rem; }
+.comparison-versions p { margin: 0 0 .55rem; }
+.comparison-versions button { padding-inline: .55rem; }
+.comparison-versions button[aria-pressed="true"] { border-color: var(--action-accent); color: var(--action-accent); }
+#comparison-status:empty { display: none; }
 button, select, textarea { font: inherit; }
 button, select { min-height: 2.55rem; padding: .45rem .85rem; border: 1px solid #505058; background: #292b30; color: inherit; border-radius: .55rem; }
 select {

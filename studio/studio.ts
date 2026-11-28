@@ -1,9 +1,15 @@
 import { createEngine, readEngineError } from './engine';
 import { createSignalCharts, drawParameterCurve, mapParameter } from './charts';
 import { PROCESSOR_NAME } from './audio-protocol';
-import type { AudioCommand, AudioReply, AudioRequest } from './audio-protocol';
+import type {
+    AudioCommand, AudioReply, AudioRequest, ComparisonReply, ComparisonRequest, ComparisonSide, ComparisonVersions,
+} from './audio-protocol';
+import ComparisonWorker from './measure-comparison.ts?worker';
 import workletUrl from './worklet.ts?worker&url';
 import focus from '../scenes/focus.json?raw';
+import rain from '../scenes/rain.json?raw';
+import groove from '../scenes/groove.json?raw';
+import nightTrain from '../scenes/night-train.json?raw';
 import relax from '../scenes/relax.json?raw';
 import sleep from '../scenes/sleep.json?raw';
 import solfeggio from '../scenes/solfeggio.json?raw';
@@ -20,7 +26,7 @@ type Scene = {
     id: string;
     name: string;
     seed?: number;
-    layers: { id: string; type: 'pad' | 'noise' | 'bells' | 'tone'; params?: Record<string, number> }[];
+    layers: { id: string; type: 'pad' | 'noise' | 'bells' | 'tone' | 'rhythm' | 'woodChimes'; params?: Record<string, number> }[];
     knobs?: Knob[];
 };
 
@@ -37,16 +43,28 @@ type PendingReply = {
     timeout: ReturnType<typeof setTimeout>;
 };
 
+type ComparisonSnapshot = { name: string; bytes: Uint8Array<ArrayBuffer> };
+
 const layerSettings = {
     pad: { name: 'Пэд', description: 'Протяжные аккорды и гармонический фон.', level: 0.12 },
     noise: { name: 'Шум', description: 'Непрерывная шуршащая текстура.', level: 0.05 },
     bells: { name: 'Колокольчики', description: 'Отдельные звенящие ноты.', level: 0.07 },
     tone: { name: 'Тон', description: 'Синусоида заданной частоты.', level: 0.12 },
+    rhythm: { name: 'Ритм', description: 'Рисунок из ударов и щелчков.', level: 0.12 },
+    woodChimes: { name: 'Деревянные подвески', description: 'Трубки резонируют при столкновениях на ветру.', level: 0.18 },
 };
 const knobDescriptions: Record<string, string> = {
     brightness: 'Больше высоких частот в пэде и шуме.',
     density: 'Колокольчики звучат чаще.',
     space: 'Больше отражений, и звуковой хвост дольше затихает.',
+    window: 'Шум становится прозрачнее, и проступают капли.',
+    intensity: 'Морось переходит в ливень, капли сгущаются.',
+    drive: 'Сильнее слышны акценты и удары между долями.',
+    tempo: 'Удары идут чуть медленнее или быстрее.',
+    clatter: 'На минимуме остаётся ровный гул колёс.',
+    speed: 'На большей скорости стыки идут чаще.',
+    gusts: 'Сильнее раскачивает подвески. Они сталкиваются чаще и ощутимее.',
+    breeze: 'Меняет громкость шелеста. Подвески продолжают раскачиваться и стучать.',
 };
 
 const parameterLabels: Record<string, [string, string]> = {
@@ -54,12 +72,30 @@ const parameterLabels: Record<string, [string, string]> = {
     'noise.cutoff': ['Срез шума', 'Гц'],
     'bells.gapMin': ['Мин. интервал', 'с'],
     'bells.gapMax': ['Макс. интервал', 'с'],
+    'canopy.cutoff': ['Срез шума', 'Гц'],
+    'canopy.dropLevel': ['Уровень капель', ''],
+    'canopy.dropRate': ['Плотность капель', 'капель/с'],
+    'canopy.grain': ['Зернистость шума', ''],
+    'canopy.level': ['Уровень дождя', ''],
+    'beat.accent': ['Сила акцентов', ''],
+    'beat.bpm': ['Темп', 'уд/мин'],
+    'joints.level': ['Уровень стука', ''],
+    'joints.bpm': ['Темп', 'уд/мин'],
+    'chimes.gapMin': ['Мин. пауза', 'с'],
+    'chimes.gapMax': ['Макс. пауза', 'с'],
+    'chimes.doubleChance': ['Вероятность парного удара', ''],
+    'chimes.gustStrength': ['Сила порывов', ''],
+    'chimes.breezeLevel': ['Уровень шелеста', ''],
+    'breeze.level': ['Уровень шелеста', ''],
+    'breeze.waveDepth': ['Изменение громкости шелеста', ''],
     'scene.reverbLevel': ['Реверберация', ''],
     'scene.reverbDecay': ['Затухание', 'с'],
 };
 const formatParameter = new Intl.NumberFormat('ru', { maximumSignificantDigits: 4 });
-const referenceKnobs = (JSON.parse(focus) as Scene).knobs;
-const presets = new Map(Object.entries({ focus, relax, sleep, solfeggio }));
+const presets = new Map(Object.entries({
+    focus, relax, sleep, rain, groove, 'night-train': nightTrain, solfeggio,
+}));
+const referenceKnobs = [...presets.values()].flatMap(text => (JSON.parse(text) as Scene).knobs ?? []);
 
 export function getElement<T extends HTMLElement = HTMLElement>(id: string): T {
     const element = document.getElementById(id);
@@ -81,6 +117,17 @@ const audioStatus = getElement('audio-status');
 const knobs = getElement('knobs');
 const mixer = getElement('mixer');
 const mixerHint = getElement('mixer-hint');
+const comparisonControls = ([0, 1] as const).map((side) => {
+    const letter = side === 0 ? 'a' : 'b';
+    return {
+        side,
+        name: getElement(`comparison-name-${letter}`),
+        save: getElement<HTMLButtonElement>(`comparison-save-${letter}`),
+        listen: getElement<HTMLButtonElement>(`comparison-listen-${letter}`),
+    };
+});
+const endComparisonButton = getElement<HTMLButtonElement>('comparison-end');
+const comparisonStatus = getElement('comparison-status');
 const activeScene = getElement('active-scene');
 const playLabel = getElement('play-label');
 const volumeValue = getElement<HTMLOutputElement>('volume-value');
@@ -101,6 +148,8 @@ let active: ActiveScene | undefined;
 let audio: Awaited<ReturnType<typeof openAudio>> | undefined;
 let playing = false;
 let busy = false;
+const comparisonSnapshots: [ComparisonSnapshot?, ComparisonSnapshot?] = [];
+let comparisonSide: ComparisonSide | null = null;
 
 function report(element: HTMLElement, message: string, error = false) {
     element.textContent = message;
@@ -129,9 +178,20 @@ function updateButtons() {
     preset.disabled = busy;
     getElement<HTMLButtonElement>('open').disabled = busy;
     source.disabled = busy || !validator;
-    knobs.inert = busy;
+    const isComparing = comparisonSide !== null;
+    const hasComparison = comparisonSnapshots[0] !== undefined && comparisonSnapshots[1] !== undefined;
+    for (const { side, name, save: saveVersion, listen } of comparisonControls) {
+        const snapshot = comparisonSnapshots[side];
+        name.textContent = snapshot?.name ?? 'Нет редакции';
+        saveVersion.disabled = busy || !active || hasDraft || isComparing;
+        listen.disabled = busy || !hasComparison;
+        listen.setAttribute('aria-pressed', String(side === comparisonSide));
+    }
+    endComparisonButton.hidden = !isComparing;
+    endComparisonButton.disabled = busy;
+    knobs.inert = busy || isComparing;
     for (const slider of mixer.querySelectorAll('input')) {
-        slider.disabled = busy || hasDraft || hasUnsafeSeed(active?.scene);
+        slider.disabled = busy || isComparing || hasDraft || hasUnsafeSeed(active?.scene);
     }
     mixerHint.textContent = active && hasDraft
         ? 'Примените изменения в JSON, чтобы продолжить настройку уровней.'
@@ -257,11 +317,11 @@ function updateKnobs(current: ActiveScene) {
 }
 
 function hasKnownKnobTargets(knob: NonNullable<Scene['knobs']>[number]) {
-    const reference = referenceKnobs?.find(({ id }) => id === knob.id)?.targets;
     const targets = knob.targets ?? [];
-    return reference?.length === targets.length
-        && reference.every(({ param, from, to }) => targets.some((target) =>
-            target.param === param && Math.sign(target.to - target.from) === Math.sign(to - from)));
+    return referenceKnobs.some(({ id, targets: reference }) =>
+        id === knob.id && reference?.length === targets.length &&
+        reference.every(({ param, from, to }) => targets.some(target =>
+            target.param === param && Math.sign(target.to - target.from) === Math.sign(to - from))));
 }
 
 function updateMixer(current: ActiveScene) {
@@ -324,6 +384,63 @@ function updatePlaybackLabel() {
     play.dataset.playing = String(playing);
 }
 
+async function measureComparison(request: ComparisonRequest) {
+    const worker = new ComparisonWorker();
+    try {
+        const reply = await new Promise<ComparisonReply>((resolve, reject) => {
+            const timeout = setTimeout(() => reject(new Error('Истекло время измерения громкости.')), 15000);
+            worker.onmessage = ({ data }: MessageEvent<ComparisonReply>) => {
+                clearTimeout(timeout);
+                resolve(data);
+            };
+            const handleWorkerError = () => {
+                clearTimeout(timeout);
+                reject(new Error('Не удалось измерить громкость редакций.'));
+            };
+            worker.onerror = handleWorkerError;
+            worker.onmessageerror = handleWorkerError;
+            try {
+                worker.postMessage(request);
+            } catch (error) {
+                clearTimeout(timeout);
+                reject(error);
+            }
+        });
+        if ('error' in reply) throw reply.error;
+        return reply;
+    } finally {
+        worker.terminate();
+    }
+}
+
+async function startComparison(side: ComparisonSide) {
+    const [first, second] = comparisonSnapshots;
+    if (!wasm || !first || !second) return;
+    audio ??= await openAudio();
+    const currentAudio = audio;
+    await currentAudio.context.resume();
+    const versions: ComparisonVersions = [first.bytes, second.bytes];
+    report(comparisonStatus, 'Измеряем громкость…');
+    const { gains, isBalanced } = await measureComparison({ wasm, sampleRate: currentAudio.context.sampleRate, versions });
+    await currentAudio.send('compare', versions, gains, side);
+    if (!playing) {
+        await currentAudio.send('playback', true);
+        playing = true;
+        updatePlaybackLabel();
+    }
+    comparisonSide = side;
+    markAudibleChange();
+    report(comparisonStatus, isBalanced ? 'Громкость выровнена.' : 'Одна редакция почти без звука. Громкость исходная.');
+}
+
+async function endComparison() {
+    if (comparisonSide === null) return;
+    await audio?.send('end-comparison');
+    comparisonSide = null;
+    report(comparisonStatus, 'Сохранённые редакции можно прослушать снова.');
+    markAudibleChange();
+}
+
 async function applyScene(positions = new Map<string, number>()) {
     if (!validator) throw new Error('Звуковое ядро ещё не загружено.');
     const text = source.value;
@@ -333,10 +450,11 @@ async function applyScene(positions = new Map<string, number>()) {
     const scene = JSON.parse(text) as Scene;
     if (audio) {
         await audio.send('load', bytes);
-        markAudibleChange();
         for (const [id, value] of positions) {
             await audio.send('knob', encoder.encode(id), value);
         }
+        await endComparison();
+        markAudibleChange();
     }
     active = { scene, text, bytes, positions };
     activeScene.textContent = scene.name;
@@ -422,7 +540,9 @@ async function openAudio() {
             if (audio?.context === context) {
                 audio = undefined;
                 playing = false;
+                comparisonSide = null;
                 updatePlaybackLabel();
+                updateButtons();
                 report(audioStatus, failed.message, true);
                 charts.reset();
                 updatePeak(0);
@@ -541,6 +661,30 @@ document.addEventListener('scroll', ({ target }) => {
 source.addEventListener('input', showDraft);
 apply.addEventListener('click', () => run(applyScene));
 preset.addEventListener('change', () => run(loadPreset));
+for (const { side, save: saveVersion, listen } of comparisonControls) {
+    saveVersion.addEventListener('click', () => {
+        if (!active) return;
+        comparisonSnapshots[side] = {
+            name: active.scene.name,
+            bytes: encoder.encode(JSON.stringify({ text: active.text, positions: Object.fromEntries(active.positions) })),
+        };
+        const letter = side === 0 ? 'A' : 'B';
+        report(comparisonStatus, `Редакция ${letter} сохранена.`);
+        updateButtons();
+    });
+    listen.addEventListener('click', () => {
+        if (comparisonSide === null) {
+            void run(() => startComparison(side), comparisonStatus);
+        } else if (comparisonSide !== side && audio) {
+            comparisonSide = side;
+            updateButtons();
+            audio.send('compare-side', side).then(markAudibleChange).catch((error) => {
+                report(comparisonStatus, errorText(error), true);
+            });
+        }
+    });
+}
+endComparisonButton.addEventListener('click', () => run(endComparison, comparisonStatus));
 getElement<HTMLButtonElement>('open').addEventListener('click', () => file.click());
 file.addEventListener('change', () => {
     const selected = file.files?.[0];

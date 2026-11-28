@@ -1,0 +1,52 @@
+{
+    "id": "groove",
+    "name": "Мягкий грув",
+    "seed": 22,
+    "harmony": {
+        "root": 57,
+        "scale": [0, 3, 5, 7, 10],
+        "chords": [[0, 7, 12]],
+        "chordSeconds": [16, 26]
+    },
+    "params": { "gain": 0.8, "reverbDecay": 0.8, "reverbDamping": 0.75, "reverbLevel": 0.22 },
+    "layers": [
+        {
+            "type": "rhythm",
+            "id": "beat",
+            "cycleBeats": 4,
+            "steps": [
+                { "at": 0, "body": 0.9, "click": 0.05, "accent": 0.36 },
+                { "at": 0.61, "click": 0.25, "accent": 0.65 },
+                { "at": 1, "click": 0.55, "accent": 0.36 },
+                { "at": 1.64, "body": 0.19, "click": 0.11, "accent": 1 },
+                { "at": 2, "body": 0.77, "accent": 0.22 },
+                { "at": 2.61, "click": 0.18, "accent": 0.88 },
+                { "at": 3, "click": 0.51, "accent": 0.3 },
+                { "at": 3.64, "body": 0.17, "click": 0.17, "accent": 0.9 }
+            ],
+            "params": {
+                "level": 0.19, "bodyHz": 66, "bodyDecay": 0.105,
+                "clickHz": 530, "clickDecay": 0.012, "reverbSend": 0.16
+            }
+        },
+        {
+            "type": "noise",
+            "id": "floor",
+            "params": { "level": 0.035, "cutoff": 460, "grain": 0.06 }
+        }
+    ],
+    "knobs": [
+        {
+            "id": "drive",
+            "name": "Напор",
+            "default": 0.32,
+            "targets": [{ "param": "beat.accent", "from": 0, "to": 1 }]
+        },
+        {
+            "id": "tempo",
+            "name": "Темп",
+            "default": 0.5,
+            "targets": [{ "param": "beat.bpm", "from": 62, "to": 78 }]
+        }
+    ]
+}

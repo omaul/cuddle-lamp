@@ -24,6 +24,39 @@ impl Phase {
     }
 }
 
+/// Затухающий резонанс с накоплением соседних ударов.
+#[derive(Clone, Copy, Default)]
+pub struct Resonance {
+    real: f32,
+    imaginary: f32,
+    rotation_cos: f32,
+    rotation_sin: f32,
+}
+
+impl Resonance {
+    pub fn strike(&mut self, frequency: f32, decay: f32, level: f32, rate: f32) {
+        let angle = TAU * (frequency / rate).min(0.45);
+        let (sin, cos) = angle.sin_cos();
+        let damping = (-1.0 / (decay * rate)).exp();
+        self.rotation_cos = cos * damping;
+        self.rotation_sin = sin * damping;
+        self.real += level;
+    }
+
+    #[inline]
+    pub fn render(&mut self) -> f32 {
+        let output = self.imaginary;
+        if self.real.abs() + output.abs() < 1e-7 {
+            self.real = 0.0;
+            self.imaginary = 0.0;
+            return 0.0;
+        }
+        self.imaginary = self.rotation_sin * self.real + self.rotation_cos * output;
+        self.real = self.rotation_cos * self.real - self.rotation_sin * output;
+        output
+    }
+}
+
 #[inline]
 pub fn sine(phase: f32) -> f32 {
     (phase * TAU).sin()

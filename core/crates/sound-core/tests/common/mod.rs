@@ -17,9 +17,22 @@ pub const TEST_SCENE: &str = r#"{
     },
     "layers": [
         { "type": "pad", "id": "pad", "params": { "attack": 0.5, "release": 1 } },
-        { "type": "noise", "id": "noise", "params": { "waveDepth": 0.03 } },
-        { "type": "bells", "id": "bells", "octaves": [12, 24], "params": { "gapMin": 0.3, "gapMax": 0.8 } },
-        { "type": "tone", "id": "tone", "params": { "level": 0 } }
+        { "type": "noise", "id": "noise", "params": { "waveDepth": 0.03, "dropRate": 40, "dropLevel": 0.2 } },
+        {
+            "type": "bells",
+            "id": "bells",
+            "octaves": [12, 24],
+            "params": { "gapMin": 0.3, "gapMax": 0.8, "overtoneRatio": 2.42, "doubleGapMin": 0.12, "doubleGapMax": 0.36 }
+        },
+        { "type": "tone", "id": "tone", "params": { "level": 0 } },
+        { "type": "woodChimes", "id": "chimes", "params": { "level": 0.025, "gustStrength": 0.82 } },
+        {
+            "type": "rhythm",
+            "id": "beat",
+            "cycleBeats": 2,
+            "steps": [{ "at": 0, "body": 0.8 }, { "at": 0.5, "click": 0.6, "accent": 0.5 }],
+            "params": { "level": 0.03 }
+        }
     ],
     "knobs": [
         {

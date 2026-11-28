@@ -4,7 +4,9 @@
 mod bells;
 mod noise;
 mod pad;
+mod rhythm;
 mod tone;
+mod wood_chimes;
 
 use std::ops::AddAssign;
 
@@ -16,7 +18,9 @@ use self::bells::BellsLayer;
 pub use self::bells::{BellNote, VOICE_COUNT};
 use self::noise::NoiseLayer;
 use self::pad::PadLayer;
+use self::rhythm::RhythmLayer;
 use self::tone::ToneLayer;
+use self::wood_chimes::WoodChimesLayer;
 
 pub use self::pad::MAX_CHORD_NOTES;
 
@@ -66,6 +70,8 @@ pub enum Layer {
     Noise(NoiseLayer),
     Bells(BellsLayer),
     Tone(ToneLayer),
+    Rhythm(RhythmLayer),
+    WoodChimes(WoodChimesLayer),
 }
 
 impl Layer {
@@ -76,6 +82,8 @@ impl Layer {
             LayerSpec::Noise(_) => noise::PARAMS,
             LayerSpec::Bells(_) => bells::PARAMS,
             LayerSpec::Tone(_) => tone::PARAMS,
+            LayerSpec::Rhythm(_) => rhythm::PARAMS,
+            LayerSpec::WoodChimes(_) => wood_chimes::PARAMS,
         }
     }
 
@@ -87,6 +95,8 @@ impl Layer {
             LayerSpec::Pad(_) => Self::Pad(PadLayer::new(params, rng, sample_rate)),
             LayerSpec::Noise(_) => Self::Noise(NoiseLayer::new(params, rng, sample_rate)),
             LayerSpec::Tone(_) => Self::Tone(ToneLayer::new(params, sample_rate)),
+            LayerSpec::Rhythm(spec) => Self::Rhythm(RhythmLayer::new(params, spec, &owner, sample_rate)?),
+            LayerSpec::WoodChimes(_) => Self::WoodChimes(WoodChimesLayer::new(params, rng, sample_rate)),
             LayerSpec::Bells(bells_spec) => {
                 if bells_spec.octaves.is_empty() {
                     return Err(SceneError::invalid(format!("{owner}: список octaves пуст")));
@@ -103,6 +113,8 @@ impl Layer {
             Self::Noise(layer) => &mut layer.params,
             Self::Bells(layer) => &mut layer.params,
             Self::Tone(layer) => &mut layer.params,
+            Self::Rhythm(layer) => &mut layer.params,
+            Self::WoodChimes(layer) => &mut layer.params,
         }
     }
 
@@ -120,6 +132,8 @@ impl Layer {
             Self::Noise(layer) => layer.render(),
             Self::Bells(layer) => layer.render(harmony),
             Self::Tone(layer) => layer.render(),
+            Self::Rhythm(layer) => layer.render(),
+            Self::WoodChimes(layer) => layer.render(harmony),
         }
     }
 }

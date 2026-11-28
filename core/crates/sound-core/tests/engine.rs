@@ -2,7 +2,8 @@ mod common;
 
 use common::{OTHER_SCENE, SAMPLE_RATE, TEST_SCENE, peak, render, rms, seconds_to_frames};
 use sound_core::{
-    Controller, EngineError, PAUSE_FADE_SECONDS, PlaybackStatus, Processor, Scene, TIMER_FADE_SECONDS, create,
+    Controller, EngineError, LayerSpec, PAUSE_FADE_SECONDS, PlaybackStatus, Processor, Scene, TIMER_FADE_SECONDS,
+    create,
 };
 
 fn create_playing(scene_json: &str) -> (Controller, Processor) {
@@ -47,6 +48,31 @@ fn block_size_does_not_change_sound() {
     let small_output = render(&mut small_blocks, seconds_to_frames(4.0), 64);
     let large_output = render(&mut large_blocks, seconds_to_frames(4.0), 1013);
     assert_eq!(small_output, large_output);
+}
+
+#[test]
+fn wooden_chimes_need_wind_to_strike() {
+    let mut scene = Scene::from_json(TEST_SCENE).unwrap();
+    scene.layers.retain(|layer| matches!(layer, LayerSpec::WoodChimes(_)));
+    scene.knobs.clear();
+    let LayerSpec::WoodChimes(chimes) = &mut scene.layers[0] else {
+        panic!("в сцене нет деревянных подвесок");
+    };
+    chimes.params.insert("level".to_owned(), 0.18);
+    chimes.params.insert("breezeLevel".to_owned(), 0.0);
+    let (mut controller, mut processor) = create(SAMPLE_RATE);
+    controller.load_scene(&scene).unwrap();
+    controller.play().unwrap();
+    let (left, right) = render(&mut processor, seconds_to_frames(8.0), 512);
+    assert!(peak(&left).max(peak(&right)) > 0.08);
+
+    let LayerSpec::WoodChimes(chimes) = &mut scene.layers[0] else { unreachable!() };
+    chimes.params.insert("gustStrength".to_owned(), 0.0);
+    let (mut controller, mut processor) = create(SAMPLE_RATE);
+    controller.load_scene(&scene).unwrap();
+    controller.play().unwrap();
+    let (left, right) = render(&mut processor, seconds_to_frames(4.0), 512);
+    assert!(left.iter().chain(&right).all(|sample| *sample == 0.0));
 }
 
 #[test]

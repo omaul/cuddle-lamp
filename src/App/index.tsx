@@ -10,8 +10,12 @@ import styles from './styles';
 
 const soundEngine = typeof nativeSoundEngine?.readSnapshot === 'function' ? nativeSoundEngine : null;
 const PLAYER_SETTINGS_KEY = 'CuddleLampPlayerPreferences';
+const STATIC_ARTWORK_KEY = 'CuddleLampStaticArtwork';
 
 const App: React.FC = () => {
+    const [isArtworkStatic, setIsArtworkStatic] = useState(() =>
+        Platform.OS === 'ios' && Settings.get(STATIC_ARTWORK_KEY) === true,
+    );
     const [preferences] = useState(() => createPlayerPreferences(Platform.OS === 'ios' ? {
         read() {
             return Settings.get(PLAYER_SETTINGS_KEY);
@@ -33,10 +37,23 @@ const App: React.FC = () => {
         return preview ?? createUnavailablePlayer(scenes[0]);
     });
 
+    const handleArtworkStatic = (value: boolean) => {
+        setIsArtworkStatic(value);
+        if (Platform.OS === 'ios') {
+            Settings.set({ [STATIC_ARTWORK_KEY]: value });
+        }
+    };
+
     return (
         <View style={styles.screen}>
             <StatusBar barStyle="light-content" />
-            <PlayerContainer player={player} onScenario={preview?.setScenario} />
+            <PlayerContainer
+                player={player}
+                preferences={preferences}
+                isArtworkStatic={isArtworkStatic}
+                onArtworkStatic={handleArtworkStatic}
+                onScenario={preview?.setScenario}
+            />
         </View>
     );
 };

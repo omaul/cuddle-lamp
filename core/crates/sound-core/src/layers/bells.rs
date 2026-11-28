@@ -16,6 +16,9 @@ pub const PARAMS: &[ParamSpec] = &[
     ParamSpec::new("doubleChance", 0.0, 1.0, 0.3, 0.0),
     ParamSpec::new("overtone", 0.0, 1.0, 0.12, 0.0),
     ParamSpec::new("reverbSend", 0.0, 1.0, 0.9, 0.5),
+    ParamSpec::new("overtoneRatio", 1.0, 8.0, 3.0, 0.0),
+    ParamSpec::new("doubleGapMin", 0.05, 2.0, 0.25, 0.0),
+    ParamSpec::new("doubleGapMax", 0.05, 2.0, 0.7, 0.0),
 ];
 
 const LEVEL: usize = 0;
@@ -27,6 +30,9 @@ const GAP_MAX: usize = 5;
 const DOUBLE_CHANCE: usize = 6;
 const OVERTONE: usize = 7;
 const REVERB_SEND: usize = 8;
+const OVERTONE_RATIO: usize = 9;
+const DOUBLE_GAP_MIN: usize = 10;
+const DOUBLE_GAP_MAX: usize = 11;
 
 pub const VOICE_COUNT: usize = 24;
 
@@ -37,10 +43,8 @@ pub struct BellNote {
     pub level: f32,
 }
 const FIRST_STRIKE_SECONDS: f32 = 1.2;
-const SECOND_STRIKE_SECONDS: [f32; 2] = [0.25, 0.7];
 const VELOCITY_RANGE: [f32; 2] = [0.5, 1.0];
 const PAN_SPREAD: f32 = 0.7;
-const OVERTONE_RATIO: f32 = 3.0;
 /// Какую долю длительности удара звучит обертон.
 const OVERTONE_DURATION_SHARE: f32 = 0.4;
 /// Уровень, от которого стартует атака и до которого затухает удар.
@@ -66,6 +70,7 @@ struct BellVoice {
     phase: Phase,
     overtone_phase: Phase,
     increment: f32,
+    overtone_increment: f32,
     envelope: f32,
     attack_multiplier: f32,
     decay_multiplier: f32,
@@ -121,7 +126,7 @@ impl BellsLayer {
         if self.samples_until_strike == 0 {
             self.strike(harmony);
             if self.rng.chance(self.params.get(DOUBLE_CHANCE)) {
-                let [min_delay, max_delay] = SECOND_STRIKE_SECONDS;
+                let (min_delay, max_delay) = ordered(self.params.get(DOUBLE_GAP_MIN), self.params.get(DOUBLE_GAP_MAX));
                 self.samples_until_second_strike =
                     Some((self.rng.range(min_delay, max_delay) * self.sample_rate) as u64);
             }
@@ -154,6 +159,7 @@ impl BellsLayer {
 
         let attack_samples = (self.params.get(ATTACK) * self.sample_rate).max(1.0);
         let decay_samples = (duration * self.sample_rate).max(1.0);
+        let increment = frequency / self.sample_rate;
         let overtone_level = self.params.get(OVERTONE);
         let overtone_multiplier = if overtone_level > SILENCE {
             (SILENCE / overtone_level).powf(1.0 / (OVERTONE_DURATION_SHARE * decay_samples))
@@ -167,7 +173,8 @@ impl BellsLayer {
             midi,
             phase: Phase::default(),
             overtone_phase: Phase::default(),
-            increment: frequency / self.sample_rate,
+            increment,
+            overtone_increment: (increment * self.params.get(OVERTONE_RATIO)).fract(),
             envelope: SILENCE,
             attack_multiplier: (velocity / SILENCE).powf(1.0 / attack_samples),
             decay_multiplier: (SILENCE / velocity).powf(1.0 / decay_samples),
@@ -194,7 +201,7 @@ impl BellVoice {
     #[inline]
     fn render(&mut self) -> f32 {
         let fundamental = sine(self.phase.advance(self.increment));
-        let overtone = sine(self.overtone_phase.advance(self.increment * OVERTONE_RATIO)) * self.overtone_level;
+        let overtone = sine(self.overtone_phase.advance(self.overtone_increment)) * self.overtone_level;
         let sample = (fundamental + overtone) * self.envelope;
 
         if self.attack_samples_left > 0 {

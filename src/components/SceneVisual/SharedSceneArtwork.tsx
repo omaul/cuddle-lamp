@@ -9,6 +9,7 @@ import Animated, {
     withTiming,
 } from 'react-native-reanimated';
 import RelaxContours from '../RelaxContours';
+import SceneVignette, { isVignetteScene } from '../SceneVignette';
 import { getScenePoint, POINT_COUNT } from './geometry';
 import type { SceneArtworkProps, SceneImpulse } from './index';
 import { getSceneDuration } from './profiles';
@@ -32,16 +33,21 @@ const Point = React.memo<PointProps>(({ sceneId, index, size, progress }) => {
     return <Animated.View style={[styles.point, { width: diameter, height: diameter }, motion]} />;
 });
 
-const SceneArtwork: React.FC<SceneArtworkProps> = (props) => {
+const PointArtwork: React.FC<SceneArtworkProps> = (props) => {
     const { sceneId, isMotionAllowed, isPlaying, rms, width, height, space } = props;
     const progress = useSharedValue(0);
     const impulses = useSharedValue<SceneImpulse[]>([]);
+    const isMoving = isMotionAllowed && isPlaying;
     useEffect(() => {
-        if (sceneId === 'relax' || !isMotionAllowed || !isPlaying) return;
+        if (!isMotionAllowed) {
+            progress.set(0);
+            return;
+        }
+        if (sceneId === 'relax' || !isMoving) return;
         progress.set(0);
         progress.set(withRepeat(withTiming(1, { duration: getSceneDuration(sceneId), easing: Easing.linear }), -1));
         return () => cancelAnimation(progress);
-    }, [isMotionAllowed, isPlaying, progress, sceneId]);
+    }, [isMotionAllowed, isMoving, progress, sceneId]);
 
     if (sceneId === 'relax') {
         return <RelaxContours {...props} impulses={impulses} />;
@@ -55,6 +61,13 @@ const SceneArtwork: React.FC<SceneArtworkProps> = (props) => {
             ))}
         </Animated.View>
     );
+};
+
+const SceneArtwork: React.FC<SceneArtworkProps> = (props) => {
+    if (isVignetteScene(props.sceneId)) {
+        return <SceneVignette key={props.sceneId} {...props} sceneId={props.sceneId} />;
+    }
+    return <PointArtwork {...props} />;
 };
 
 export default SceneArtwork;

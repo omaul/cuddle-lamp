@@ -1,8 +1,16 @@
 use std::cell::RefCell;
+use std::collections::BTreeMap;
 
-use sound_core::{Controller, EngineError, Processor, create};
+use sound_core::{Controller, EngineError, Processor, Scene, SceneError, create};
 
 const BLOCK: usize = 128;
+const COMPARISON_SEED: u64 = 0;
+
+#[derive(serde::Deserialize)]
+struct ComparisonVersion {
+    text: String,
+    positions: BTreeMap<String, f32>,
+}
 
 struct Studio {
     controller: Controller,
@@ -63,6 +71,17 @@ pub extern "C" fn error_len() -> usize {
 #[unsafe(no_mangle)]
 pub extern "C" fn load() -> bool {
     command(Controller::load_scene_json)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn load_comparison_version() -> bool {
+    command(|controller, input| {
+        let version: ComparisonVersion =
+            serde_json::from_str(input).map_err(|error| SceneError::Format(error.to_string()))?;
+        let mut scene = Scene::from_json(&version.text)?;
+        scene.seed = COMPARISON_SEED;
+        controller.load_scene_with_knobs(&scene, &version.positions)
+    })
 }
 
 #[unsafe(no_mangle)]

@@ -1,0 +1,51 @@
+{
+    "id": "night-train",
+    "name": "Вагон",
+    "seed": 23,
+    "harmony": {
+        "root": 55,
+        "scale": [0, 3, 5, 7, 10],
+        "chords": [[0, 7, 12]],
+        "chordSeconds": [16, 28]
+    },
+    "params": { "gain": 0.76, "reverbDecay": 0.7, "reverbDamping": 0.73, "reverbLevel": 0.18 },
+    "layers": [
+        {
+            "type": "noise",
+            "id": "wheels",
+            "params": { "level": 0.19, "cutoff": 185, "waveDepth": 0.014, "waveRate": 0.22 }
+        },
+        {
+            "type": "noise",
+            "id": "carriage",
+            "params": { "level": 0.051, "cutoff": 560, "grain": 0.2, "reverbSend": 0.05 }
+        },
+        {
+            "type": "rhythm",
+            "id": "joints",
+            "cycleBeats": 2,
+            "steps": [
+                { "at": 0, "body": 0.72, "click": 0.4 },
+                { "at": 0.18, "body": 0.57, "click": 0.28 }
+            ],
+            "params": {
+                "bodyHz": 99, "bodyDecay": 0.066, "clickHz": 330,
+                "clickDecay": 0.022, "reverbSend": 0.13
+            }
+        }
+    ],
+    "knobs": [
+        {
+            "id": "clatter",
+            "name": "Стук колёс",
+            "default": 0.49,
+            "targets": [{ "param": "joints.level", "from": 0, "to": 0.22 }]
+        },
+        {
+            "id": "speed",
+            "name": "Скорость",
+            "default": 0.48,
+            "targets": [{ "param": "joints.bpm", "from": 50, "to": 86 }]
+        }
+    ]
+}

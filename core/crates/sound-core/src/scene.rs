@@ -51,20 +51,24 @@ pub enum LayerSpec {
     Noise(SimpleLayerSpec),
     Bells(BellsSpec),
     Tone(SimpleLayerSpec),
+    Rhythm(RhythmSpec),
+    WoodChimes(SimpleLayerSpec),
 }
 
 impl LayerSpec {
     pub fn id(&self) -> &str {
         match self {
-            Self::Pad(spec) | Self::Noise(spec) | Self::Tone(spec) => &spec.id,
+            Self::Pad(spec) | Self::Noise(spec) | Self::Tone(spec) | Self::WoodChimes(spec) => &spec.id,
             Self::Bells(spec) => &spec.id,
+            Self::Rhythm(spec) => &spec.id,
         }
     }
 
     pub fn params(&self) -> &BTreeMap<String, f32> {
         match self {
-            Self::Pad(spec) | Self::Noise(spec) | Self::Tone(spec) => &spec.params,
+            Self::Pad(spec) | Self::Noise(spec) | Self::Tone(spec) | Self::WoodChimes(spec) => &spec.params,
             Self::Bells(spec) => &spec.params,
+            Self::Rhythm(spec) => &spec.params,
         }
     }
 }
@@ -76,6 +80,29 @@ pub struct SimpleLayerSpec {
     pub id: String,
     #[serde(default)]
     pub params: BTreeMap<String, f32>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct RhythmSpec {
+    pub id: String,
+    #[serde(default)]
+    pub params: BTreeMap<String, f32>,
+    pub cycle_beats: f32,
+    pub steps: Vec<RhythmStep>,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct RhythmStep {
+    /// Положение в долях от начала рисунка.
+    pub at: f32,
+    #[serde(default)]
+    pub body: f32,
+    #[serde(default)]
+    pub click: f32,
+    #[serde(default)]
+    pub accent: f32,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]

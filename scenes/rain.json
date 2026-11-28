@@ -1,0 +1,40 @@
+{
+    "id": "rain",
+    "name": "Дождь за окном",
+    "seed": 21,
+    "harmony": {
+        "root": 60,
+        "scale": [0, 2, 4, 7, 9],
+        "chords": [[0, 7, 12]],
+        "chordSeconds": [20, 32]
+    },
+    "params": { "gain": 0.61, "reverbDecay": 0.65, "reverbDamping": 0.72, "reverbLevel": 0.18 },
+    "layers": [
+        {
+            "type": "noise",
+            "id": "canopy",
+            "params": { "waveDepth": 0.009, "waveRate": 0.085, "reverbSend": 0.12 }
+        }
+    ],
+    "knobs": [
+        {
+            "id": "window",
+            "name": "Приоткрыть окно",
+            "default": 0.28,
+            "targets": [
+                { "param": "canopy.cutoff", "from": 1100, "to": 6500, "curve": "exponential" },
+                { "param": "canopy.dropLevel", "from": 0.025, "to": 0.58 }
+            ]
+        },
+        {
+            "id": "intensity",
+            "name": "Сила дождя",
+            "default": 0.42,
+            "targets": [
+                { "param": "canopy.level", "from": 0.135, "to": 0.29 },
+                { "param": "canopy.grain", "from": 0.16, "to": 0.59 },
+                { "param": "canopy.dropRate", "from": 24, "to": 105, "curve": "exponential" }
+            ]
+        }
+    ]
+}

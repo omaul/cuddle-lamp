@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
     Animated,
     Easing,
@@ -10,6 +10,7 @@ import {
     Pressable,
     SafeAreaView,
     ScrollView,
+    Switch,
     Text,
     TextInput,
     View,
@@ -18,15 +19,22 @@ import {
 import Choice from '../components/Choice';
 import Knob from '../components/Knob';
 import PresetPicker from '../components/PresetPicker';
+import SceneOrder from '../components/SceneOrder';
+import { isVignetteScene } from '../components/SceneVignette';
 import SceneVisual, { type SceneVisualInput } from '../components/SceneVisual';
 import { getKnobChoice, type Scene } from '../player/catalog';
 import type { PlayerSnapshot, PlayerStatus } from '../player/Player';
 import styles from './styles';
+import { getTrainTitle, useSceneTime } from './useSceneTime';
 
 interface PlayerScreenProps {
     scenes: readonly Scene[];
     snapshot: PlayerSnapshot;
     error?: string;
+    isArtworkStatic: boolean;
+    onArtworkStatic: (value: boolean) => void;
+    isSceneOrderDefault: boolean;
+    onSceneOrder: (ids: readonly string[]) => void;
     onScene: (scene: Scene) => void;
     onPlaying: (isPlaying: boolean) => void;
     onKnob: (id: string, value: number) => void;
@@ -48,6 +56,7 @@ const STATUS_LABELS: Record<PlayerStatus, string> = {
 };
 const PANEL_TITLES = {
     settings: 'Настройки',
+    sceneOrder: 'Порядок сцен',
     timer: 'Таймер сна',
     tools: 'Инструменты разработки',
 };
@@ -65,6 +74,10 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
     scenes,
     snapshot,
     error,
+    isArtworkStatic,
+    onArtworkStatic,
+    isSceneOrderDefault,
+    onSceneOrder,
     onScene,
     onPlaying,
     onKnob,
@@ -75,6 +88,7 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
     onImport,
 }) => {
     const { height } = useWindowDimensions();
+    const { localMinute, isForeground } = useSceneTime(snapshot.sceneId, isArtworkStatic);
     const [selectedKnobBySceneId, setSelectedKnobBySceneId] = useState<Record<string, string>>({});
     const [sceneJson, setSceneJson] = useState('');
     const [timerMinutesInput, setTimerMinutesInput] = useState('');
@@ -101,6 +115,9 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
     const visualInput = useRef<SceneVisualInput>(null);
     const visualArea = useRef({ width: 0, height: 0 });
     const gripStartY = useRef(0);
+    const sceneStrip = useRef<React.ComponentRef<typeof ScrollView>>(null);
+    const sceneStripWidth = useRef(0);
+    const sceneTabs = useRef(new Map<string, { x: number; width: number }>());
     const resetSheetOffset = useCallback(() => {
         Animated.spring(sheetOffset, { toValue: 0, useNativeDriver: true }).start();
     }, [sheetOffset]);
@@ -118,7 +135,17 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
             onPanResponderTerminate: resetSheetOffset,
         });
     }, [handleClosePanel, resetSheetOffset, sheetOffset]);
-    const isScrollablePanel = openPanel === 'tools' || openPanel === 'timer';
+    const revealScene = useCallback((id: string | null) => {
+        const tab = id === null ? undefined : sceneTabs.current.get(id);
+        if (tab && sceneStripWidth.current > 0) {
+            const x = Math.max(0, tab.x + (tab.width - sceneStripWidth.current) / 2);
+            sceneStrip.current?.scrollTo({ x, animated: false });
+        }
+    }, []);
+    useEffect(() => {
+        revealScene(snapshot.sceneId);
+    }, [revealScene, snapshot.sceneId]);
+    const isScrollablePanel = openPanel === 'tools' || openPanel === 'timer' || openPanel === 'sceneOrder';
     const PanelContent = isScrollablePanel ? ScrollView : View;
     const scene = scenes.find((item) => item.id === snapshot.sceneId);
     const knobLabels = (snapshot.knobLabels ?? scene?.knobs ?? []).filter(
@@ -127,7 +154,8 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
     const sceneId = snapshot.sceneId ?? '';
     const isToneScene = sceneId === 'solfeggio';
     const hasToneArtwork = Platform.OS === 'ios' && isToneScene;
-    const sceneName = snapshot.sceneName ?? scene?.name ?? 'Плеер';
+    const isArtworkInVisualSpace = hasToneArtwork || isVignetteScene(sceneId);
+    const sceneName = sceneId === 'night-train' ? getTrainTitle(localMinute) : snapshot.sceneName ?? scene?.name ?? 'Плеер';
     const frequencyKnob = isToneScene
         ? knobLabels.find(knob => knob.id === 'frequency' && knob.choices?.param === 'tone.frequencyHz')
         : undefined;
@@ -220,22 +248,31 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
             bells={snapshot.bells}
             space={snapshot.knobs.space ?? 0.5}
             frequencyHz={frequencyHz}
+            trainSpeed={snapshot.knobs.speed ?? 0.48}
+            localMinute={localMinute}
+            isForeground={isForeground}
+            isStatic={isArtworkStatic}
             inputRef={visualInput}
         />
     );
 
     return (
         <View style={[styles.screen, isToneScene && styles.toneScreen]}>
-            {!hasToneArtwork && artwork}
+            {!isArtworkInVisualSpace && artwork}
             <Overlay pointerEvents={overlayPointerEvents} style={styles.screen}>
                 <View pointerEvents={overlayPointerEvents} style={styles.content}>
                     <View style={styles.topBar}>
                         <ScrollView
+                            ref={sceneStrip}
                             horizontal
                             bounces={false}
                             style={styles.sceneStrip}
                             showsHorizontalScrollIndicator={false}
                             contentContainerStyle={styles.scenes}
+                            onLayout={({ nativeEvent }) => {
+                                sceneStripWidth.current = nativeEvent.layout.width;
+                                revealScene(snapshot.sceneId);
+                            }}
                         >
                             {scenes.map((item) => {
                                 const isSelected = item.id === snapshot.sceneId;
@@ -246,6 +283,10 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
                                         accessibilityLabel={item.name}
                                         accessibilityState={{ selected: isSelected }}
                                         onPress={() => onScene(item)}
+                                        onLayout={({ nativeEvent }) => {
+                                            sceneTabs.current.set(item.id, nativeEvent.layout);
+                                            if (isSelected) revealScene(item.id);
+                                        }}
                                         style={({ pressed }) => [
                                             styles.scene,
                                             isSelected && styles.activeScene,
@@ -253,7 +294,7 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
                                         ]}
                                     >
                                         <Text style={[styles.sceneLabel, isSelected && styles.accentText]}>
-                                            {item.id === 'solfeggio' ? 'Тоны' : item.name}
+                                            {item.shortName ?? item.name}
                                         </Text>
                                     </Pressable>
                                 );
@@ -262,7 +303,7 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
                         <Pressable
                             accessibilityRole="button"
                             accessibilityLabel="Настройки"
-                            accessibilityState={{ expanded: openPanel === 'settings' || openPanel === 'tools' }}
+                            accessibilityState={{ expanded: openPanel === 'settings' || openPanel === 'tools' || openPanel === 'sceneOrder' }}
                             onPress={() => {
                                 sheetOffset.setValue(0);
                                 setOpenPanel('settings');
@@ -283,7 +324,7 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
                         onTouchEnd={(event) => visualInput.current?.handleTouchEnd(event)}
                         onTouchCancel={(event) => visualInput.current?.handleTouchEnd(event)}
                     >
-                        {hasToneArtwork && artwork}
+                        {isArtworkInVisualSpace && artwork}
                     </View>
                     {!isToneScene && (
                         <View style={styles.hero}>
@@ -292,7 +333,7 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
                                     {sceneName}
                                 </Text>
                                 <Text accessibilityLiveRegion="polite" style={styles.secondary}>
-                                    {STATUS_LABELS[snapshot.status]}
+                                    {[scene?.purpose, STATUS_LABELS[snapshot.status]].filter(Boolean).join(' · ')}
                                 </Text>
                             </View>
                             {renderPlayButton()}
@@ -433,7 +474,7 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
                                     <View pointerEvents="none" style={styles.grabber} />
                                 </View>
                                 <View style={styles.sheetHeader}>
-                                    {openPanel === 'tools' && (
+                                    {(openPanel === 'tools' || openPanel === 'sceneOrder') && (
                                         <Pressable
                                             accessibilityRole="button"
                                             accessibilityLabel="Назад"
@@ -455,6 +496,30 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
                                     bounces: false,
                                 })}
                             >
+                                {openPanel === 'settings' && (
+                                    <>
+                                        <Pressable
+                                            accessibilityRole="button"
+                                            accessibilityLabel="Порядок сцен"
+                                            onPress={() => setOpenPanel('sceneOrder')}
+                                            style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+                                        >
+                                            <Text style={styles.rowTitle}>Порядок сцен</Text>
+                                            <View style={[styles.backIcon, styles.forwardIcon]} />
+                                        </Pressable>
+                                        <View style={styles.row}>
+                                            <Text style={styles.rowTitle}>Статичный облик</Text>
+                                            <Switch
+                                                accessibilityLabel="Статичный облик"
+                                                value={isArtworkStatic}
+                                                onValueChange={onArtworkStatic}
+                                            />
+                                        </View>
+                                    </>
+                                )}
+                                {openPanel === 'sceneOrder' && (
+                                    <SceneOrder scenes={scenes} isDefault={isSceneOrderDefault} onReorder={onSceneOrder} />
+                                )}
                                 {__DEV__ && openPanel === 'settings' && (onScenario || onImport) && (
                                     <Pressable
                                         accessibilityRole="button"

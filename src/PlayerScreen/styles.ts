@@ -52,6 +52,7 @@ export default StyleSheet.create({
         borderColor: colors.text,
         transform: [{ rotate: '45deg' }],
     },
+    forwardIcon: { borderColor: colors.secondary, transform: [{ rotate: '225deg' }] },
     soundPanel: { borderRadius: 24, paddingTop: 10, backgroundColor: colors.surface },
     standalonePresetPanel: { paddingTop: 0 },
     parameters: { flexGrow: 1, justifyContent: 'center', gap: 4, padding: 5 },

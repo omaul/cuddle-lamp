@@ -1,4 +1,4 @@
-import { scenes, snapKnobPosition, type Scene } from './catalog';
+import { orderScenes, scenes, snapKnobPosition, type Scene } from './catalog';
 
 interface PreferencesStorage {
     read(): unknown;
@@ -7,14 +7,28 @@ interface PreferencesStorage {
 
 type KnobValues = Readonly<Record<string, number>>;
 
+export type PlayerPreferences = ReturnType<typeof createPlayerPreferences>;
+
+export function normalizeSceneOrder(order: readonly string[]): string[] {
+    const ordered = orderScenes(scenes, order);
+    if (ordered.every((scene, index) => scene === scenes[index])) {
+        return [];
+    }
+    return ordered.map(scene => scene.id);
+}
+
 export function createPlayerPreferences(storage?: PreferencesStorage) {
     let lastSceneId: string | undefined;
+    let sceneOrder: readonly string[] = [];
     const knobValuesBySceneId = new Map<string, KnobValues>();
     const storedValue = storage?.read();
     if (typeof storedValue === 'string') {
         try {
             const saved = JSON.parse(storedValue);
             lastSceneId = scenes.find(scene => scene.id === saved?.lastSceneId)?.id;
+            if (Array.isArray(saved?.sceneOrder)) {
+                sceneOrder = normalizeSceneOrder(saved.sceneOrder.filter((id: unknown) => typeof id === 'string'));
+            }
             for (const scene of scenes) {
                 const savedKnobs = saved?.knobValuesBySceneId?.[scene.id];
                 const entries = (scene.knobs ?? []).flatMap(knob => {
@@ -35,6 +49,7 @@ export function createPlayerPreferences(storage?: PreferencesStorage) {
     const save = () => {
         storage?.write(JSON.stringify({
             lastSceneId,
+            sceneOrder,
             knobValuesBySceneId: Object.fromEntries(knobValuesBySceneId),
         }));
     };
@@ -43,12 +58,22 @@ export function createPlayerPreferences(storage?: PreferencesStorage) {
         getLastScene() {
             return scenes.find(scene => scene.id === lastSceneId);
         },
+        getSceneOrder(): readonly string[] {
+            return sceneOrder;
+        },
         getKnobs(scene: Scene): KnobValues {
             return scenes.includes(scene) ? knobValuesBySceneId.get(scene.id) ?? {} : {};
         },
         rememberScene(scene: Scene) {
             if (scenes.includes(scene) && lastSceneId !== scene.id) {
                 lastSceneId = scene.id;
+                save();
+            }
+        },
+        rememberSceneOrder(order: readonly string[]) {
+            const nextOrder = normalizeSceneOrder(order);
+            if (nextOrder.length !== sceneOrder.length || nextOrder.some((id, index) => id !== sceneOrder[index])) {
+                sceneOrder = nextOrder;
                 save();
             }
         },

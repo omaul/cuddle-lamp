@@ -1,6 +1,9 @@
 import focus from '../../scenes/focus.json';
 import relax from '../../scenes/relax.json';
 import sleep from '../../scenes/sleep.json';
+import rain from '../../scenes/rain.json';
+import groove from '../../scenes/groove.json';
+import nightTrain from '../../scenes/night-train.json';
 import solfeggio from '../../scenes/solfeggio.json';
 
 export interface KnobChoices {
@@ -19,13 +22,39 @@ export interface Scene {
     id: string;
     name: string;
     json: string;
+    shortName?: string;
+    purpose?: string;
     knobs?: readonly (KnobLabel & { default?: number })[];
 }
 
-export const scenes: readonly Scene[] = [focus, relax, sleep, solfeggio].map(scene => ({
-    ...scene,
+export const scenes: readonly Scene[] = [
+    { scene: focus },
+    { scene: relax },
+    { scene: sleep },
+    { scene: rain, shortName: 'Дождь', purpose: 'Чтение' },
+    { scene: groove, shortName: 'Грув', purpose: 'Рутинная работа' },
+    { scene: nightTrain, purpose: 'Отдых' },
+    { scene: solfeggio, shortName: 'Тоны' },
+].map(({ scene, ...metadata }) => ({
+    id: scene.id,
+    name: scene.name,
+    knobs: scene.knobs,
+    ...metadata,
     json: JSON.stringify(scene),
 }));
+
+export function orderScenes(catalog: readonly Scene[], order: readonly string[]): Scene[] {
+    const remainingById = new Map(catalog.map(scene => [scene.id, scene]));
+    const ordered: Scene[] = [];
+    for (const id of order) {
+        const scene = remainingById.get(id);
+        if (scene) {
+            ordered.push(scene);
+            remainingById.delete(id);
+        }
+    }
+    return [...ordered, ...remainingById.values()];
+}
 
 export function readSceneMetadata(json: string): Scene {
     const data: unknown = JSON.parse(json);

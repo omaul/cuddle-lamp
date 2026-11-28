@@ -102,6 +102,8 @@ dependencies = [
 name = "sound-web"
 version = "0.1.0"
 dependencies = [
+ "serde",
+ "serde_json",
  "sound-core",
 ]
 

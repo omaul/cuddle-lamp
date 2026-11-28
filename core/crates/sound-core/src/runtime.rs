@@ -229,7 +229,7 @@ fn validate_notes(scene: &Scene) -> Result<(), SceneError> {
             LayerSpec::Bells(bells) => harmony.scale.iter().all(|degree| {
                 bells.octaves.iter().all(|octave| is_midi_note(root + i64::from(*degree) + i64::from(*octave)))
             }),
-            LayerSpec::Noise(_) | LayerSpec::Tone(_) => true,
+            LayerSpec::Noise(_) | LayerSpec::Tone(_) | LayerSpec::Rhythm(_) | LayerSpec::WoodChimes(_) => true,
         };
         if !valid {
             return Err(SceneError::invalid(format!(

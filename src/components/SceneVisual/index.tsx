@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { AccessibilityInfo, AppState, Platform, View, type GestureResponderEvent } from 'react-native';
+import { AccessibilityInfo, Platform, View, type GestureResponderEvent } from 'react-native';
 import type { BellNote } from '../../player/Player';
 import GestureField from './GestureField';
 import SceneArtwork from './SceneArtwork';
@@ -17,14 +17,17 @@ interface SceneVisualProps {
     bells?: readonly BellNote[];
     frequencyHz?: number;
     space: number;
+    trainSpeed: number;
+    localMinute: number;
+    isForeground: boolean;
+    isStatic: boolean;
     inputRef: React.Ref<SceneVisualInput>;
 }
 
-export interface SceneArtworkProps extends Omit<SceneVisualProps, 'inputRef'> {
+export interface SceneArtworkProps extends Omit<SceneVisualProps, 'inputRef' | 'isStatic' | 'isForeground'> {
     width: number;
     height: number;
     isMotionAllowed: boolean;
-    localMinute: number;
 }
 
 export interface SceneImpulse {
@@ -33,26 +36,11 @@ export interface SceneImpulse {
     strength: number;
 }
 
-const SceneVisual: React.FC<SceneVisualProps> = ({ sceneId, isPlaying, rms, bells, frequencyHz, space, inputRef }) => {
+const SceneVisual: React.FC<SceneVisualProps> = ({
+    sceneId, isPlaying, rms, bells, frequencyHz, space, trainSpeed, localMinute, isForeground, isStatic, inputRef,
+}) => {
     const [size, setSize] = useState({ width: 0, height: 0 });
-    const [isForeground, setIsForeground] = useState(
-        AppState.currentState === 'active' || AppState.currentState === null,
-    );
     const [isMotionAllowed, setIsMotionAllowed] = useState(false);
-
-    const [localMinute, setLocalMinute] = useState(0);
-
-    useEffect(() => {
-        if (Platform.OS !== 'ios' || sceneId !== 'focus' || !isForeground) return;
-        let timer: ReturnType<typeof setTimeout>;
-        const updateTime = () => {
-            const now = new Date();
-            setLocalMinute(now.getHours() * 60 + now.getMinutes());
-            timer = setTimeout(updateTime, 60000 - now.getSeconds() * 1000 - now.getMilliseconds());
-        };
-        updateTime();
-        return () => clearTimeout(timer);
-    }, [isForeground, sceneId]);
 
     useEffect(() => {
         let isMounted = true;
@@ -68,13 +56,9 @@ const SceneVisual: React.FC<SceneVisualProps> = ({ sceneId, isPlaying, rms, bell
                 }
             })
             .catch(() => {});
-        const app = AppState.addEventListener('change', (state) => {
-            setIsForeground(state === 'active');
-        });
         return () => {
             isMounted = false;
             preference.remove();
-            app.remove();
         };
     }, []);
 
@@ -92,11 +76,11 @@ const SceneVisual: React.FC<SceneVisualProps> = ({ sceneId, isPlaying, rms, bell
             {sceneId !== null && (sceneId !== 'focus' || Platform.OS === 'ios') && size.width > 0 && size.height > 0 && (
                 <SceneArtwork
                     {...size}
-                    {...{ sceneId, isPlaying, rms, bells, frequencyHz, space, localMinute }}
-                    isMotionAllowed={isForeground && isMotionAllowed}
+                    {...{ sceneId, isPlaying, rms, bells, frequencyHz, space, trainSpeed, localMinute }}
+                    isMotionAllowed={isForeground && isMotionAllowed && !isStatic}
                 />
             )}
-            {isForeground && size.width > 0 && size.height > 0 && (
+            {isForeground && !isStatic && size.width > 0 && size.height > 0 && (
                 <GestureField {...size} {...{ inputRef, sceneId, isMotionAllowed }} />
             )}
         </View>

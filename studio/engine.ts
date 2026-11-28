@@ -7,6 +7,7 @@ type EngineExports = WebAssembly.Exports & {
     block_size: () => number;
     audio_ptr: () => number;
     load: () => number;
+    load_comparison_version: () => number;
     knob: (value: number) => number;
     playback: (isPlaying: number) => number;
     volume: (value: number) => void;
@@ -48,6 +49,10 @@ export function createEngine(module: WebAssembly.Module, rate: number) {
         load(text: Uint8Array) {
             write(text);
             check(wasm.load());
+        },
+        loadComparisonVersion(version: Uint8Array) {
+            write(version);
+            check(wasm.load_comparison_version());
         },
         knob(id: Uint8Array, value: number) {
             write(id);

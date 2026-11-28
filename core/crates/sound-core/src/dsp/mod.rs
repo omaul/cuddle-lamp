@@ -9,10 +9,10 @@ mod smoother;
 use std::f32::consts::FRAC_PI_4;
 
 pub use dynamics::{Compressor, soft_clip};
-pub use filter::LowPass;
-pub use oscillator::{Phase, saw_polyblep, sine, triangle};
+pub use filter::{LowPass, OnePole};
+pub use oscillator::{Phase, Resonance, saw_polyblep, sine, triangle};
 pub use reverb::Reverb;
-pub use smoother::Smoothed;
+pub use smoother::{Smoothed, smoothing_coefficient};
 
 /// Возвращает усиления левого и правого канала для панорамы от -1 (лево) до 1 (право)
 /// с сохранением громкости по центру.

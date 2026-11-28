@@ -18,5 +18,6 @@ pub use engine::{
 };
 pub use layers::BellNote;
 pub use scene::{
-    BellsSpec, Curve, Harmony, KnobChoices, KnobSpec, KnobTarget, LayerSpec, Scene, SceneError, SimpleLayerSpec,
+    BellsSpec, Curve, Harmony, KnobChoices, KnobSpec, KnobTarget, LayerSpec, RhythmSpec, RhythmStep, Scene, SceneError,
+    SimpleLayerSpec,
 };

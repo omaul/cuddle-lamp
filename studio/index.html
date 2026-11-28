@@ -20,6 +20,9 @@
                                 <option value="focus">Фокус</option>
                                 <option value="relax">Отдых</option>
                                 <option value="sleep">Сон</option>
+                                <option value="rain">Дождь за окном</option>
+                                <option value="groove">Мягкий грув</option>
+                                <option value="night-train">Вагон</option>
                                 <option value="solfeggio">Тоны сольфеджио</option>
                                 <option value="" disabled>Свой файл</option>
                             </select>
@@ -72,6 +75,30 @@
                 </section>
             </div>
             <div class="monitor settings">
+                <section class="panel controls" aria-labelledby="comparison-title">
+                    <div class="heading">
+                        <h2 id="comparison-title">Сравнение A/B</h2>
+                        <button id="comparison-end" type="button" hidden>Завершить</button>
+                    </div>
+                    <p>Сохраните две редакции. Варианты звучат с одной позиции и с выровненной громкостью.</p>
+                    <div class="comparison-versions">
+                        <div>
+                            <p id="comparison-name-a">Нет редакции</p>
+                            <div class="actions">
+                                <button id="comparison-save-a" type="button" disabled>Сохранить A</button>
+                                <button id="comparison-listen-a" type="button" aria-pressed="false" disabled>Слушать A</button>
+                            </div>
+                        </div>
+                        <div>
+                            <p id="comparison-name-b">Нет редакции</p>
+                            <div class="actions">
+                                <button id="comparison-save-b" type="button" disabled>Сохранить B</button>
+                                <button id="comparison-listen-b" type="button" aria-pressed="false" disabled>Слушать B</button>
+                            </div>
+                        </div>
+                    </div>
+                    <p id="comparison-status" role="status"></p>
+                </section>
                 <section class="panel controls" aria-labelledby="knobs-title">
                     <h2 id="knobs-title">Характер звука</h2>
                     <p>Ручки действуют сразу. Точка на каждой кривой показывает текущее положение, слева — минимум ручки, справа — максимум.</p>

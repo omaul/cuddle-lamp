@@ -176,7 +176,8 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
     }, [isShowingMoreScenes]);
     const isScrollablePanel = openPanel === 'tools' || openPanel === 'timer'
         || openPanel === 'sceneOrder' || openPanel === 'scenarios' || openPanel === 'scenarioSetup';
-    const PanelContent = isScrollablePanel ? ScrollView : View;
+    const isSceneOrderPanel = openPanel === 'sceneOrder';
+    const PanelContent = isScrollablePanel && !isSceneOrderPanel ? ScrollView : View;
     const parentPanel = openPanel === null ? undefined : PARENT_PANEL[openPanel];
     const panelTitle = openPanel === null ? undefined : PANEL_TITLES[openPanel];
     const scene = scenes.find(item => item.id === snapshot.sceneId);
@@ -620,7 +621,8 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
                                 </View>
                             </View>
                             <PanelContent
-                                {...(isScrollablePanel && {
+                                style={isSceneOrderPanel ? styles.sceneOrderPanel : undefined}
+                                {...(isScrollablePanel && !isSceneOrderPanel && {
                                     keyboardShouldPersistTaps: 'handled',
                                     automaticallyAdjustKeyboardInsets: openPanel === 'tools',
                                     bounces: false,

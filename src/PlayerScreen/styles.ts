@@ -31,6 +31,7 @@ export default StyleSheet.create({
         overflow: 'hidden',
     },
     sheetContent: { flexShrink: 1 },
+    sceneOrderPanel: { flexShrink: 1 },
     grabArea: { height: 36, alignItems: 'center', justifyContent: 'center' },
     grabber: { width: 36, height: 4, borderRadius: 2, backgroundColor: colors.secondary },
     sheetHeader: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 56, paddingBottom: 8 },

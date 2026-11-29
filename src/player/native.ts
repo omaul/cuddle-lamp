@@ -11,7 +11,14 @@ interface EngineSnapshot {
     rms: number;
     bells?: PlayerSnapshot['bells'];
     appliedCommand: number;
-    scene: { sceneId: string; name: string; knobLabels?: PlayerSnapshot['knobLabels']; knobs: Record<string, number> } | null;
+    scene: {
+        sceneId: string;
+        name: string;
+        isSessionScene?: boolean;
+        knobLabels?: PlayerSnapshot['knobLabels'];
+        knobs: Record<string, number>;
+    } | null;
+    session?: PlayerSnapshot['session'] | null;
 }
 
 const STATUS_BY_CODE: readonly PlayerStatus[] = ['loading', 'paused', 'playing', 'fading'];
@@ -52,7 +59,7 @@ export function createNativePlayer(module: Spec, initialScene: Scene, preference
         latestEngine = engine;
         hasReadError = false;
         if (engine.scene) {
-            if (!hasRequestedInitialScene) {
+            if (!hasRequestedInitialScene && !engine.scene.isSessionScene) {
                 loadedScene = scenes.find(scene => scene.id === engine.scene?.sceneId);
             }
             initialSceneError = undefined;
@@ -61,9 +68,11 @@ export function createNativePlayer(module: Spec, initialScene: Scene, preference
             status: initialSceneError ? 'error' : STATUS_BY_CODE[engine.status],
             sceneId: engine.scene?.sceneId ?? null,
             sceneName: engine.scene?.name,
+            isSessionScene: engine.scene?.isSessionScene,
             knobLabels: engine.scene?.knobLabels,
             knobs: engine.scene?.knobs ?? {},
             remainingSeconds: engine.remainingSeconds === null ? null : Math.ceil(engine.remainingSeconds),
+            session: engine.session ?? undefined,
             rms: engine.rms,
             bells: engine.bells,
             error: initialSceneError,
@@ -163,20 +172,41 @@ export function createNativePlayer(module: Spec, initialScene: Scene, preference
             };
         },
         loadScene,
+        startSession(request) {
+            return enqueue(() => module.startSession(JSON.stringify({
+                ...request,
+                scenes: request.scenes.map(scene => ({
+                    scene: JSON.parse(scene.json),
+                    knobs: preferences.getKnobs(scene),
+                })),
+            })), () => {
+                hasRequestedInitialScene = true;
+                loadedScene = undefined;
+            });
+        },
+        extendStage(stage, seconds) {
+            return enqueue(() => module.extendStage(stage.id, stage.stageIndex, seconds));
+        },
+        nextStage(stage) {
+            return enqueue(() => module.nextStage(stage.id, stage.stageIndex));
+        },
+        endSession(id) {
+            return enqueue(() => module.endSession(id));
+        },
         setPlaying(isPlaying) {
             return enqueue(() => module.setPlaying(isPlaying));
         },
         setKnob(sceneId, knobId, value) {
             return enqueue(() => module.setKnob(sceneId, knobId, value), () => {
                 const confirmedValue = snapshot.knobs[knobId];
-                if (loadedScene?.id === sceneId && confirmedValue !== undefined) {
+                if (!snapshot.isSessionScene && loadedScene?.id === sceneId && confirmedValue !== undefined) {
                     preferences.rememberKnob(loadedScene, knobId, confirmedValue);
                 }
             });
         },
         resetKnobs(sceneId) {
             return enqueue(() => module.resetKnobs(sceneId), () => {
-                if (loadedScene?.id === sceneId) {
+                if (!snapshot.isSessionScene && loadedScene?.id === sceneId) {
                     preferences.forgetKnobs(loadedScene);
                 }
             });

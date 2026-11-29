@@ -125,6 +125,12 @@ impl Layer {
         }
     }
 
+    pub fn set_note_rate(&mut self, rate: f32, interval_scale: f32) {
+        if let Self::Bells(layer) = self {
+            layer.set_note_rate(rate, interval_scale);
+        }
+    }
+
     #[inline]
     pub fn render(&mut self, harmony: &Harmony) -> LayerFrame {
         match self {

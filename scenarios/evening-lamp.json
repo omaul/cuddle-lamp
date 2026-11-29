@@ -1,0 +1,32 @@
+{
+    "name": "Вечерняя лампа",
+    "scenes": [
+        {
+            "sceneId": "evening-lamp",
+            "automation": {
+                "noteLayer": "keys",
+                "brightness": [
+                    { "param": "keys.overtone", "dark": 0.03 },
+                    { "param": "pad.cutoff", "dark": 240 },
+                    { "param": "noise.cutoff", "dark": 175 }
+                ]
+            }
+        },
+        { "sceneId": "sleep", "gain": 0.42 }
+    ],
+    "stages": [
+        {
+            "name": "Клавиши", "scene": 0, "seconds": 300,
+            "sound": [{ "brightness": 1, "noteRate": 1 }, { "brightness": 0.68, "noteRate": 0.62 }]
+        },
+        {
+            "name": "Затихание", "scene": 0, "seconds": 600,
+            "sound": [{ "brightness": 0.68, "noteRate": 0.62 }, { "brightness": 0.10, "noteRate": 0 }]
+        },
+        {
+            "name": "Мягкий фон", "scene": 0, "seconds": 300,
+            "sound": [{ "brightness": 0.10, "noteRate": 0 }, { "brightness": 0, "noteRate": 0 }]
+        }
+    ],
+    "finalScene": 1
+}

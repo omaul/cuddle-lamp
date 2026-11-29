@@ -1,8 +1,24 @@
 #![allow(dead_code)]
 
-use sound_core::Processor;
+use sound_core::{Processor, Scenario, Scene, SessionRequest, SessionScene};
 
 pub const SAMPLE_RATE: f32 = 48_000.0;
+
+pub fn evening_session(stage_seconds: [f32; 3], play_final_scene: bool) -> SessionRequest {
+    let scenario = Scenario::from_json(include_str!("../../../../../scenarios/evening-lamp.json")).unwrap();
+    let evening = Scene::from_json(include_str!("../../../../../scenes/evening-lamp.json")).unwrap();
+    let sleep = Scene::from_json(include_str!("../../../../../scenes/sleep.json")).unwrap();
+    SessionRequest {
+        scenario,
+        scenes: vec![
+            SessionScene { scene: evening, knobs: Default::default() },
+            SessionScene { scene: sleep, knobs: Default::default() },
+        ],
+        stage_seconds: Some(stage_seconds.into()),
+        duration_scale: 1.0,
+        play_final_scene,
+    }
+}
 
 /// Сцена для тестов движка. Своя, а не из `scenes/`, чтобы правки контента не ломали тесты.
 pub const TEST_SCENE: &str = r#"{

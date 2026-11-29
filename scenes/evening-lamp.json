@@ -1,0 +1,44 @@
+{
+    "id": "evening-lamp",
+    "name": "Вечерняя лампа",
+    "seed": 47,
+    "harmony": {
+        "root": 57,
+        "scale": [0, 3, 5, 7, 10],
+        "chords": [[0, 7, 12, 15], [-4, 3, 8, 12], [-5, 2, 9, 14], [-2, 5, 10, 17]],
+        "chordSeconds": [24, 36]
+    },
+    "params": { "gain": 0.72, "reverbDecay": 5.5, "reverbDamping": 0.67, "reverbLevel": 0.65 },
+    "layers": [
+        {
+            "type": "bells",
+            "id": "keys",
+            "octaves": [0, 12, 12],
+            "params": {
+                "level": 0.058, "attack": 0.045, "releaseMin": 3, "releaseMax": 5.2,
+                "gapMin": 2.5, "gapMax": 6, "doubleChance": 0.16, "overtone": 0.31,
+                "overtoneRatio": 2, "reverbSend": 0.8
+            }
+        },
+        {
+            "type": "pad",
+            "id": "pad",
+            "params": { "level": 0.105, "cutoffLfoDepth": 0.16, "attack": 7, "release": 10, "reverbSend": 0.55 }
+        },
+        {
+            "type": "noise",
+            "id": "noise",
+            "params": { "level": 0.085, "waveDepth": 0.08 }
+        }
+    ],
+    "knobs": [
+        {
+            "id": "brightness",
+            "name": "Яркость",
+            "targets": [
+                { "param": "pad.cutoff", "from": 620, "to": 2600, "curve": "exponential" },
+                { "param": "noise.cutoff", "from": 330, "to": 1150, "curve": "exponential" }
+            ]
+        }
+    ]
+}

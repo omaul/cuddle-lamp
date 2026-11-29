@@ -5,6 +5,7 @@ use crate::music::Conductor;
 use crate::params::{ParamSet, ParamSpec, find_param};
 use crate::rng::Rng;
 use crate::scene::{Curve, Harmony, LayerSpec, Scene, SceneError, choice_index};
+use crate::session::{SceneAutomation, StageSound};
 
 /// Параметры сцены целиком. В ручках адресуются как «scene.параметр».
 pub const SCENE_PARAMS: &[ParamSpec] = &[
@@ -42,6 +43,12 @@ struct KnobTargetBinding {
     mapping: KnobMapping,
 }
 
+struct BrightnessBinding {
+    owner: ParamOwner,
+    param_index: usize,
+    dark: f32,
+}
+
 enum KnobMapping {
     Range { from: f32, to: f32, curve: Curve },
     Choices(Vec<f32>),
@@ -66,6 +73,10 @@ pub struct SceneRuntime {
     knobs: Vec<Vec<KnobTargetBinding>>,
     knob_defaults: Vec<f32>,
     sample_rate: f32,
+    brightness: Vec<BrightnessBinding>,
+    note_layer: Option<usize>,
+    session_gain: f32,
+    interval_scale: f32,
 }
 
 impl SceneRuntime {
@@ -109,7 +120,58 @@ impl SceneRuntime {
             knobs,
             knob_defaults: scene.knobs.iter().map(|knob| knob.default).collect(),
             sample_rate,
+            brightness: Vec::new(),
+            note_layer: None,
+            session_gain: 1.0,
+            interval_scale: 1.0,
         })
+    }
+
+    pub fn configure_session(
+        &mut self,
+        scene: &Scene,
+        automation: Option<&SceneAutomation>,
+        gain: f32,
+        interval_scale: f32,
+    ) -> Result<(), SceneError> {
+        self.session_gain = gain;
+        let Some(automation) = automation else {
+            return Ok(());
+        };
+        self.interval_scale = interval_scale;
+        self.harmony.chord_seconds = self.harmony.chord_seconds.map(|seconds| seconds * interval_scale);
+        self.note_layer = scene.layers.iter().position(|layer| {
+            matches!(layer, LayerSpec::Bells(_)) && layer.id() == automation.note_layer
+        });
+        if self.note_layer.is_none() || automation.brightness.is_empty() {
+            return Err(SceneError::invalid(format!(
+                "сцена «{}»: для автоматизации нужны слой нот «{}» и параметры яркости",
+                scene.name, automation.note_layer,
+            )));
+        }
+        let mut targets = HashSet::new();
+        for target in &automation.brightness {
+            let (owner, param_index, spec, _) = resolve_param(scene, &target.param, "яркость сценария")?;
+            if !targets.insert((owner, param_index)) || self.knobs.iter().flatten().any(|binding| {
+                binding.owner == owner && binding.param_index == param_index
+                    && matches!(&binding.mapping, KnobMapping::Choices(_))
+            }) {
+                return Err(SceneError::invalid(format!("некорректная привязка яркости к «{}»", target.param)));
+            }
+            spec.check(target.dark, "яркость сценария")?;
+            self.brightness.push(BrightnessBinding { owner, param_index, dark: target.dark });
+        }
+        Ok(())
+    }
+
+    pub fn apply_session_sound(&mut self, sound: StageSound, immediate: bool) {
+        for binding in &self.brightness {
+            owner_params(&mut self.params, &mut self.layers, binding.owner)
+                .set_brightness(binding.param_index, binding.dark, sound.brightness, immediate);
+        }
+        if let Some(index) = self.note_layer {
+            self.layers[index].set_note_rate(sound.note_rate, self.interval_scale);
+        }
     }
 
     /// Ставит ручку `index` в положение `position` от 0 до 1. Неизвестный индекс игнорируется.
@@ -162,11 +224,11 @@ impl SceneRuntime {
         for layer in &mut self.layers {
             frame += layer.render(&self.harmony);
         }
-        frame.scaled(self.params.get(GAIN))
+        frame.scaled(self.params.get(GAIN) * self.session_gain)
     }
 
     pub fn sounding_bells(&self) -> impl Iterator<Item = BellNote> + '_ {
-        let gain = self.params.get(GAIN);
+        let gain = self.params.get(GAIN) * self.session_gain;
         self.layers
             .iter()
             .filter_map(|layer| match layer {
@@ -191,6 +253,31 @@ fn owner_params<'a>(params: &'a mut ParamSet, layers: &'a mut [Layer], owner: Pa
         ParamOwner::Scene => params,
         ParamOwner::Layer(index) => layers[index].params_mut(),
     }
+}
+
+fn resolve_param(
+    scene: &Scene,
+    address: &str,
+    source: &str,
+) -> Result<(ParamOwner, usize, &'static ParamSpec, bool), SceneError> {
+    let Some((target_owner, param_name)) = address.split_once('.') else {
+        return Err(SceneError::invalid(format!(
+            "{source}: адрес «{address}» должен выглядеть как «слой.параметр»"
+        )));
+    };
+    let (owner, specs, explicit_params) = if target_owner == SCENE_OWNER {
+        (ParamOwner::Scene, SCENE_PARAMS, &scene.params)
+    } else {
+        let Some(layer_index) = scene.layers.iter().position(|spec| spec.id() == target_owner) else {
+            return Err(SceneError::invalid(format!("{source}: слоя «{target_owner}» нет в сцене")));
+        };
+        let spec = &scene.layers[layer_index];
+        (ParamOwner::Layer(layer_index), Layer::param_specs(spec), spec.params())
+    };
+    let Some(param_index) = find_param(specs, param_name) else {
+        return Err(SceneError::invalid(format!("{source}: у «{target_owner}» нет параметра «{param_name}»")));
+    };
+    Ok((owner, param_index, &specs[param_index], explicit_params.contains_key(param_name)))
 }
 
 fn validate_harmony(harmony: &Harmony) -> Result<(), SceneError> {
@@ -297,35 +384,16 @@ fn bind_knobs(scene: &Scene) -> Result<Vec<Vec<KnobTargetBinding>>, SceneError> 
             );
         let mut bindings = Vec::new();
         for (param, mapping) in mappings {
-            let Some((target_owner, param_name)) = param.split_once('.') else {
+            let (owner, param_index, spec, is_explicit) = resolve_param(scene, param, &owner_name)?;
+            if is_explicit {
                 return Err(SceneError::invalid(format!(
-                    "{owner_name}: адрес «{param}» должен выглядеть как «слой.параметр»"
-                )));
-            };
-            let (owner, specs, explicit_params) = if target_owner == SCENE_OWNER {
-                (ParamOwner::Scene, SCENE_PARAMS, &scene.params)
-            } else {
-                let Some(layer_index) = scene.layers.iter().position(|spec| spec.id() == target_owner) else {
-                    return Err(SceneError::invalid(format!("{owner_name}: слоя «{target_owner}» нет в сцене")));
-                };
-                let spec = &scene.layers[layer_index];
-                (ParamOwner::Layer(layer_index), Layer::param_specs(spec), spec.params())
-            };
-            let Some(param_index) = find_param(specs, param_name) else {
-                return Err(SceneError::invalid(format!(
-                    "{owner_name}: у «{target_owner}» нет параметра «{param_name}»"
-                )));
-            };
-            if explicit_params.contains_key(param_name) {
-                return Err(SceneError::invalid(format!(
-                    "параметр «{param}» задаёт ручка «{}», уберите его значение из параметров «{target_owner}»",
+                    "параметр «{param}» задаёт ручка «{}», уберите его значение из params",
                     knob.id
                 )));
             }
             if !controlled_params.insert((owner, param_index)) {
                 return Err(SceneError::invalid(format!("параметром «{param}» управляют несколько ручек")));
             }
-            let spec = &specs[param_index];
             match &mapping {
                 KnobMapping::Range { from, to, curve } => {
                     spec.check(*from, &owner_name)?;

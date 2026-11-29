@@ -1,0 +1,9 @@
+{
+    "name": "Фокус с перерывом",
+    "scenes": [{ "sceneId": "groove" }, { "sceneId": "relax" }, { "sceneId": "groove" }],
+    "stages": [
+        { "name": "Работа", "scene": 0, "seconds": 1500 },
+        { "name": "Перерыв", "scene": 1, "seconds": 300 },
+        { "name": "Возвращение к работе", "scene": 2, "seconds": 1500 }
+    ]
+}

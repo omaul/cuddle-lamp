@@ -14,6 +14,10 @@ public:
     void setOutputAvailable(bool available);
     std::string readSnapshot();
     uint32_t loadScene(const std::string &json, const std::string &knobsJson);
+    uint32_t startSession(const std::string &json);
+    uint32_t extendStage(uint32_t id, uint32_t stage, double seconds);
+    uint32_t nextStage(uint32_t id, uint32_t stage);
+    uint32_t endSession(uint32_t id);
     uint32_t setPlaying(bool playing);
     uint32_t setKnob(const std::string &sceneId, const std::string &id, double value);
     uint32_t resetKnobs(const std::string &sceneId);

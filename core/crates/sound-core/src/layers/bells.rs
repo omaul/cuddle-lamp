@@ -57,8 +57,10 @@ pub struct BellsLayer {
     octaves: Vec<i32>,
     voices: [BellVoice; VOICE_COUNT],
     rng: Rng,
-    samples_until_strike: u64,
+    samples_until_strike: f64,
     samples_until_second_strike: Option<u64>,
+    note_rate: f64,
+    interval_scale: f32,
     sample_counter: u64,
     sample_rate: f32,
 }
@@ -90,8 +92,10 @@ impl BellsLayer {
             octaves,
             voices: [BellVoice::default(); VOICE_COUNT],
             rng,
-            samples_until_strike: (FIRST_STRIKE_SECONDS * sample_rate) as u64,
+            samples_until_strike: f64::from((FIRST_STRIKE_SECONDS * sample_rate).floor()),
             samples_until_second_strike: None,
+            note_rate: 1.0,
+            interval_scale: 1.0,
             sample_counter: 0,
             sample_rate,
         }
@@ -122,18 +126,29 @@ impl BellsLayer {
             .map(move |voice| BellNote { midi: voice.midi, level: voice.envelope * level })
     }
 
+    pub(super) fn set_note_rate(&mut self, rate: f32, interval_scale: f32) {
+        self.note_rate = f64::from(rate) / f64::from(interval_scale);
+        self.interval_scale = interval_scale;
+        if rate == 0.0 {
+            self.samples_until_second_strike = None;
+        }
+    }
+
     fn advance_schedule(&mut self, harmony: &Harmony) {
-        if self.samples_until_strike == 0 {
+        if self.note_rate == 0.0 {
+            return;
+        }
+        if self.samples_until_strike <= 0.0 {
             self.strike(harmony);
             if self.rng.chance(self.params.get(DOUBLE_CHANCE)) {
                 let (min_delay, max_delay) = ordered(self.params.get(DOUBLE_GAP_MIN), self.params.get(DOUBLE_GAP_MAX));
-                self.samples_until_second_strike =
-                    Some((self.rng.range(min_delay, max_delay) * self.sample_rate) as u64);
+                let delay = self.rng.range(min_delay, max_delay) * self.interval_scale;
+                self.samples_until_second_strike = Some((delay * self.sample_rate) as u64);
             }
             let (min_gap, max_gap) = ordered(self.params.get(GAP_MIN), self.params.get(GAP_MAX));
-            self.samples_until_strike = (self.rng.range(min_gap, max_gap) * self.sample_rate) as u64;
+            self.samples_until_strike += f64::from((self.rng.range(min_gap, max_gap) * self.sample_rate).floor());
         } else {
-            self.samples_until_strike -= 1;
+            self.samples_until_strike -= self.note_rate;
         }
 
         match self.samples_until_second_strike {

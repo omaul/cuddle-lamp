@@ -4,6 +4,7 @@ import { orderScenes, readSceneMetadata, scenes } from '../player/catalog';
 import type { Scene } from '../player/catalog';
 import type { Player, PlayerStatus } from '../player/Player';
 import type { PlayerPreferences } from '../player/preferences';
+import { createSessionRequest, type SessionOptions } from '../player/sessions';
 
 interface PlayerContainerProps {
     player: Player;
@@ -32,11 +33,17 @@ const PlayerContainer: React.FC<PlayerContainerProps> = ({ player, preferences, 
         setError(undefined);
         try {
             await command();
+            return true;
         } catch (reason) {
             if (version === commandVersion.current) {
                 setError(reason instanceof Error ? reason.message : 'Не удалось выполнить команду');
             }
+            return false;
         }
+    };
+
+    const handleStartScenario = (options: SessionOptions) => {
+        return handleCommand(() => player.startSession(createSessionRequest(options, catalog)));
     };
 
     const handleScenario = onScenario ? (status: PlayerStatus) => {
@@ -87,6 +94,10 @@ const PlayerContainer: React.FC<PlayerContainerProps> = ({ player, preferences, 
             }}
             onTimer={seconds => { void handleCommand(() => player.setTimer(seconds)); }}
             onExtendTimer={seconds => { handleCommand(() => player.extendTimer(seconds)); }}
+            onStartScenario={handleStartScenario}
+            onExtendStage={(stage, seconds) => { void handleCommand(() => player.extendStage(stage, seconds)); }}
+            onNextStage={stage => { void handleCommand(() => player.nextStage(stage)); }}
+            onEndSession={id => { void handleCommand(() => player.endSession(id)); }}
             onScenario={handleScenario}
             onImport={__DEV__ && !onScenario ? handleImport : undefined}
         />

@@ -6,7 +6,7 @@ mod common;
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
 
-use common::{OTHER_SCENE, SAMPLE_RATE, TEST_SCENE, seconds_to_frames};
+use common::{OTHER_SCENE, SAMPLE_RATE, TEST_SCENE, evening_session, seconds_to_frames};
 use sound_core::{Processor, create};
 
 /// Аллокатор, который считает выделения в потоке, пока включён подсчёт.
@@ -97,6 +97,23 @@ fn retuning_tone_does_not_allocate() {
     assert_eq!(count_allocations_while_rendering(&mut processor, 0.1), 0);
     controller.set_knob("frequency", 0.0).unwrap();
     controller.set_knob("frequency", 1.0).unwrap();
+    assert_eq!(count_allocations_while_rendering(&mut processor, 0.2), 0);
+}
+
+#[test]
+fn session_transitions_and_returns_do_not_allocate() {
+    let (mut controller, mut processor) = create(SAMPLE_RATE);
+    let request = evening_session([0.7, 0.8, 0.9], true);
+    controller.start_session(&request).unwrap();
+    assert_eq!(count_allocations_while_rendering(&mut processor, 7.0), 0);
+    let (state, scene, _) = controller.playback_snapshot();
+    assert!(state.session.is_none());
+    assert_eq!(scene.unwrap().scene_id, "sleep");
+
+    for _ in 0..12 {
+        controller.start_session(&request).unwrap();
+    }
+    drop(controller);
     assert_eq!(count_allocations_while_rendering(&mut processor, 0.2), 0);
 }
 

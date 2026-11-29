@@ -57,6 +57,14 @@ int32_t sound_engine_load_scene(SoundEngine *engine, const char *scene_json);
 /* Загружает сцену с положениями ручек из объекта JSON. */
 int32_t sound_engine_load_scene_with_knobs(SoundEngine *engine, const char *scene_json, const char *knobs_json);
 
+/* Готовит и запускает сеанс из JSON со сценарием и звуковыми базами. */
+int32_t sound_engine_start_session(SoundEngine *engine, const char *session_json);
+
+/* Команды этапа действуют, пока активны указанные сеанс и этап. Нумерация этапов с нуля. */
+int32_t sound_engine_extend_stage(SoundEngine *engine, uint32_t session_id, uint32_t stage, float seconds);
+int32_t sound_engine_next_stage(SoundEngine *engine, uint32_t session_id, uint32_t stage);
+int32_t sound_engine_end_session(SoundEngine *engine, uint32_t session_id);
+
 /* Запускает звук с плавным появлением. Без загруженной сцены ничего не делает. */
 int32_t sound_engine_play(SoundEngine *engine);
 
@@ -98,7 +106,7 @@ SoundEngineState sound_engine_get_state(const SoundEngine *engine);
 /* Номер последней команды в очереди. Вызывается на управляющей стороне. */
 uint32_t sound_engine_queued_command(const SoundEngine *engine);
 
-/* Снимок в JSON со сценой, ручками и звучащими колокольчиками (нота MIDI и уровень). Вызывается на управляющей стороне. */
+/* Снимок в JSON со сценой, ручками, текущим этапом сеанса и звучащими колокольчиками. */
 char *sound_engine_copy_snapshot(SoundEngine *engine);
 
 /* Освобождает строку, полученную через sound_engine_copy_snapshot. */

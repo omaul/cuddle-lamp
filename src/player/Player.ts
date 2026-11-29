@@ -1,4 +1,5 @@
 import type { KnobLabel, Scene } from './catalog';
+import type { SessionRequest } from './sessions';
 
 export type PlayerStatus = 'loading' | 'paused' | 'playing' | 'fading' | 'error';
 
@@ -7,13 +8,28 @@ export interface BellNote {
     level: number;
 }
 
+export interface SessionStageId {
+    id: number;
+    stageIndex: number;
+}
+
+export interface SessionSnapshot extends SessionStageId {
+    name: string;
+    stageName: string;
+    stageCount: number;
+    remainingSeconds: number;
+    isEntering: boolean;
+}
+
 export interface PlayerSnapshot {
     status: PlayerStatus;
     sceneId: string | null;
     sceneName?: string;
+    isSessionScene?: boolean;
     knobLabels?: readonly KnobLabel[];
     knobs: Readonly<Record<string, number>>;
     remainingSeconds: number | null;
+    session?: SessionSnapshot;
     rms: number;
     bells?: readonly BellNote[];
     error?: string;
@@ -23,6 +39,10 @@ export interface Player {
     getSnapshot(): PlayerSnapshot;
     subscribe(listener: () => void): () => void;
     loadScene(scene: Scene): Promise<void>;
+    startSession(request: SessionRequest): Promise<void>;
+    extendStage(stage: SessionStageId, seconds: number): Promise<void>;
+    nextStage(stage: SessionStageId): Promise<void>;
+    endSession(id: number): Promise<void>;
     setPlaying(isPlaying: boolean): Promise<void>;
     setKnob(sceneId: string, knobId: string, value: number): Promise<void>;
     resetKnobs(sceneId: string): Promise<void>;

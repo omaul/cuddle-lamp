@@ -21,12 +21,14 @@ import {
 import Choice from '../components/Choice';
 import Knob from '../components/Knob';
 import PresetPicker from '../components/PresetPicker';
+import ScenarioSetup from '../components/ScenarioSetup';
 import SceneOrder from '../components/SceneOrder';
 import SceneTabs, { getSceneTabIcon, MAX_SCENE_TABS } from '../components/SceneTabs';
 import { isVignetteScene } from '../components/SceneVignette';
 import SceneVisual, { type SceneVisualInput } from '../components/SceneVisual';
 import { getKnobChoice, type Scene } from '../player/catalog';
-import type { PlayerSnapshot, PlayerStatus } from '../player/Player';
+import type { PlayerSnapshot, PlayerStatus, SessionStageId } from '../player/Player';
+import { SCENARIO_TITLES, STAGE_EXTENSION_MINUTES, type ScenarioKind, type SessionOptions } from '../player/sessions';
 import styles from './styles';
 import { getTrainTitle, useSceneTime } from './useSceneTime';
 
@@ -38,12 +40,16 @@ interface PlayerScreenProps {
     onArtworkStatic: (value: boolean) => void;
     isSceneOrderDefault: boolean;
     onSceneOrder: (ids: readonly string[]) => void;
-    onScene: (scene: Scene) => Promise<void>;
+    onScene: (scene: Scene) => Promise<boolean>;
     onPlaying: (isPlaying: boolean) => void;
     onKnob: (id: string, value: number) => void;
     onResetKnobs: () => void;
     onTimer: (seconds: number | null) => void;
     onExtendTimer: (seconds: number) => void;
+    onStartScenario: (options: SessionOptions) => Promise<boolean>;
+    onExtendStage: (stage: SessionStageId, seconds: number) => void;
+    onNextStage: (stage: SessionStageId) => void;
+    onEndSession: (id: number) => void;
     onScenario?: (status: PlayerStatus) => void;
     onImport?: (json: string) => void;
 }
@@ -61,8 +67,21 @@ const PANEL_TITLES = {
     settings: 'Настройки',
     sceneOrder: 'Порядок сцен',
     timer: 'Таймер сна',
+    scenarios: 'Сценарии',
+    scenarioSetup: 'Настройки сценария',
     tools: 'Инструменты разработки',
 };
+type Panel = keyof typeof PANEL_TITLES;
+const PARENT_PANEL: Partial<Record<Panel, Panel>> = {
+    sceneOrder: 'settings',
+    scenarios: 'settings',
+    scenarioSetup: 'scenarios',
+    tools: 'settings',
+};
+const SCENARIOS: readonly { kind: ScenarioKind; detail: string }[] = [
+    { kind: 'evening', detail: '10, 20 или 40 минут' },
+    { kind: 'focus', detail: 'Рабочий блок, перерыв и возвращение к работе' },
+];
 const STATUSES = Object.keys(STATUS_LABELS) as PlayerStatus[];
 const MAX_TIMER_MINUTES = 1440;
 const TIMER_EXTENSION_SECONDS = 10 * 60;
@@ -72,6 +91,11 @@ const TIMERS = [
     { title: '30 мин', seconds: 1800 },
     { title: '60 мин', seconds: 3600 },
 ];
+
+export function formatRemainingSeconds(seconds: number): string {
+    const rounded = Math.ceil(seconds);
+    return `${Math.floor(rounded / 60)}:${String(rounded % 60).padStart(2, '0')}`;
+}
 
 const PlayerScreen: React.FC<PlayerScreenProps> = ({
     scenes,
@@ -87,6 +111,10 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
     onResetKnobs,
     onTimer,
     onExtendTimer,
+    onStartScenario,
+    onExtendStage,
+    onNextStage,
+    onEndSession,
     onScenario,
     onImport,
 }) => {
@@ -96,7 +124,8 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
     const [sceneJson, setSceneJson] = useState('');
     const [timerMinutesInput, setTimerMinutesInput] = useState('');
     const [isShowingMoreScenes, setIsShowingMoreScenes] = useState(false);
-    const [openPanel, setOpenPanel] = useState<keyof typeof PANEL_TITLES | null>(null);
+    const [openPanel, setOpenPanel] = useState<Panel | null>(null);
+    const [scenarioKind, setScenarioKind] = useState<ScenarioKind>('evening');
     const [sheetOffset] = useState(() => new Animated.Value(0));
     const [sheetProgress] = useState(() => new Animated.Value(0));
     const sheetTranslation = useMemo(
@@ -145,8 +174,11 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
         });
         return () => subscription.remove();
     }, [isShowingMoreScenes]);
-    const isScrollablePanel = openPanel === 'tools' || openPanel === 'timer' || openPanel === 'sceneOrder';
+    const isScrollablePanel = openPanel === 'tools' || openPanel === 'timer'
+        || openPanel === 'sceneOrder' || openPanel === 'scenarios' || openPanel === 'scenarioSetup';
     const PanelContent = isScrollablePanel ? ScrollView : View;
+    const parentPanel = openPanel === null ? undefined : PARENT_PANEL[openPanel];
+    const panelTitle = openPanel === null ? undefined : PANEL_TITLES[openPanel];
     const scene = scenes.find(item => item.id === snapshot.sceneId);
     const hasMoreScenes = scenes.length > MAX_SCENE_TABS;
     const directScenes = hasMoreScenes ? scenes.slice(0, MAX_SCENE_TABS - 1) : scenes;
@@ -173,14 +205,26 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
     const isPlaying = snapshot.status === 'playing' || snapshot.status === 'fading';
     const canPlay = snapshot.status !== 'loading' && snapshot.status !== 'error' && snapshot.sceneId !== null;
     const remainingSeconds = snapshot.remainingSeconds;
+    const session = snapshot.session;
     const canExtendTimer = snapshot.status === 'playing' && remainingSeconds !== null && remainingSeconds > 0;
     const timerMinutes = Number(timerMinutesInput);
     const isTimerInputValid = timerMinutes >= 1 && timerMinutes <= MAX_TIMER_MINUTES;
     const hasInvalidTimerInput = timerMinutesInput.length > 0 && !isTimerInputValid;
-    const timerLabel =
-        remainingSeconds === null
-            ? 'Выключен'
-            : `${Math.floor(remainingSeconds / 60)}:${String(remainingSeconds % 60).padStart(2, '0')}`;
+    const timerLabel = remainingSeconds === null ? 'Выключен' : formatRemainingSeconds(remainingSeconds);
+
+    const handleBackPanel = () => {
+        if (parentPanel) {
+            Keyboard.dismiss();
+            setOpenPanel(parentPanel);
+        } else {
+            handleClosePanel();
+        }
+    };
+
+    const handleSelectScenario = (kind: ScenarioKind) => {
+        setScenarioKind(kind);
+        setOpenPanel('scenarioSetup');
+    };
 
     const handleSetCustomTimer = () => {
         if (canPlay && isTimerInputValid) {
@@ -191,7 +235,8 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
 
     const handleSelectScene = async (nextScene: Scene) => {
         setIsShowingMoreScenes(false);
-        if (nextScene.id === (pendingScene.current?.id ?? snapshot.sceneId) && snapshot.status !== 'error') {
+        if (pendingScene.current?.id === nextScene.id
+            || (!session && !snapshot.isSessionScene && nextScene.id === snapshot.sceneId && snapshot.status !== 'error')) {
             return;
         }
         const request = { id: nextScene.id };
@@ -204,6 +249,57 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
             }
         }
     };
+
+    const renderSession = () => {
+        if (!session) {
+            return null;
+        }
+        const time = formatRemainingSeconds(session.remainingSeconds);
+        const stageName = session.isEntering ? `Переход к этапу «${session.stageName}»` : session.stageName;
+        const isLastStage = session.stageIndex + 1 === session.stageCount;
+        return (
+            <View style={[styles.panel, styles.sessionPanel]}>
+                <View style={styles.sessionStatus}>
+                    <Text accessibilityLiveRegion="polite" style={styles.rowTitle}>{stageName}</Text>
+                    <Text accessibilityLabel={`Осталось ${time}`} style={styles.accentText}>{time}</Text>
+                </View>
+                <View style={styles.sessionActions}>
+                    <Choice
+                        title={`Продлить +${STAGE_EXTENSION_MINUTES} мин`}
+                        disabled={!canPlay}
+                        onPress={() => onExtendStage(session, STAGE_EXTENSION_MINUTES * 60)}
+                    />
+                    <Choice
+                        title={isLastStage ? 'К финалу' : 'Дальше'}
+                        disabled={!canPlay}
+                        onPress={() => onNextStage(session)}
+                    />
+                    <Choice title="Закончить" disabled={!canPlay} onPress={() => onEndSession(session.id)} />
+                </View>
+            </View>
+        );
+    };
+
+    const renderScenarios = () => (
+        <View style={styles.scenarioList}>
+            {SCENARIOS.map(({ kind, detail }) => (
+                <Pressable
+                    key={kind}
+                    accessibilityRole="button"
+                    accessibilityLabel={SCENARIO_TITLES[kind]}
+                    accessibilityHint={detail}
+                    onPress={() => handleSelectScenario(kind)}
+                    style={({ pressed }) => [styles.row, styles.scenarioRow, pressed && styles.pressed]}
+                >
+                    <View style={styles.scenarioRowContent}>
+                        <Text style={styles.rowTitle}>{SCENARIO_TITLES[kind]}</Text>
+                        <Text style={styles.secondary}>{detail}</Text>
+                    </View>
+                    <View style={[styles.backIcon, styles.forwardIcon]} />
+                </Pressable>
+            ))}
+        </View>
+    );
 
     const renderTimer = () => (
         <View style={[styles.panel, styles.timerPanel]}>
@@ -318,7 +414,7 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
             <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Настройки"
-                accessibilityState={{ expanded: openPanel === 'settings' || openPanel === 'tools' || openPanel === 'sceneOrder' }}
+                accessibilityState={{ expanded: openPanel === 'settings' || parentPanel !== undefined }}
                 onPress={() => {
                     sheetOffset.setValue(0);
                     setOpenPanel('settings');
@@ -342,11 +438,12 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
             </View>
             <View style={styles.sceneHeading}>
                 <Text accessibilityRole="header" style={styles.sceneTitle}>
-                    {sceneName}
+                    {session?.name ?? sceneName}
                 </Text>
                 {!isToneScene && (
                     <Text accessibilityLiveRegion="polite" style={[styles.secondary, styles.sceneStatus]}>
-                        {[scene?.purpose, STATUS_LABELS[snapshot.status]].filter(Boolean).join(' · ')}
+                        {[session && session.name !== sceneName ? sceneName : scene?.purpose, STATUS_LABELS[snapshot.status]]
+                            .filter(Boolean).join(' · ')}
                     </Text>
                 )}
             </View>
@@ -361,6 +458,7 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
                     {renderPlayButton()}
                 </View>
             )}
+            {renderSession()}
             {activeKnob && (
                 <View style={[styles.soundPanel, hasStandaloneFrequency && styles.standalonePresetPanel]}>
                     {activeKnob.choices ? (
@@ -460,11 +558,11 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
                         useNativeDriver: true,
                     }).start();
                 }}
-                onRequestClose={handleClosePanel}
+                onRequestClose={handleBackPanel}
             >
                 <KeyboardAvoidingView
                     behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-                    enabled={openPanel === 'timer'}
+                    enabled={openPanel === 'timer' || openPanel === 'scenarioSetup'}
                     style={styles.modalLayout}
                 >
                     <Animated.View pointerEvents="none" style={[styles.backdrop, { opacity: sheetProgress }]} />
@@ -477,7 +575,7 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
                     <Animated.View
                         style={[styles.sheet, { transform: [{ translateY: sheetTranslation }] }]}
                         accessibilityViewIsModal
-                        onAccessibilityEscape={handleClosePanel}
+                        onAccessibilityEscape={handleBackPanel}
                         {...(isScrollablePanel ? {} : sheetDrag.panHandlers)}
                     >
                         <Overlay style={styles.sheetContent}>
@@ -506,18 +604,18 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
                                     <View pointerEvents="none" style={styles.grabber} />
                                 </View>
                                 <View style={styles.sheetHeader}>
-                                    {(openPanel === 'tools' || openPanel === 'sceneOrder') && (
+                                    {parentPanel && (
                                         <Pressable
                                             accessibilityRole="button"
                                             accessibilityLabel="Назад"
-                                            onPress={() => setOpenPanel('settings')}
+                                            onPress={handleBackPanel}
                                             style={styles.sheetAction}
                                         >
                                             <View style={styles.backIcon} />
                                         </Pressable>
                                     )}
                                     <Text accessibilityRole="header" style={styles.sheetTitle}>
-                                        {openPanel && PANEL_TITLES[openPanel]}
+                                        {openPanel === 'scenarioSetup' ? SCENARIO_TITLES[scenarioKind] : panelTitle}
                                     </Text>
                                 </View>
                             </View>
@@ -530,6 +628,14 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
                             >
                                 {openPanel === 'settings' && (
                                     <>
+                                        <Pressable
+                                            accessibilityRole="button"
+                                            onPress={() => setOpenPanel('scenarios')}
+                                            style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+                                        >
+                                            <Text style={styles.rowTitle}>Сценарии</Text>
+                                            <View style={[styles.backIcon, styles.forwardIcon]} />
+                                        </Pressable>
                                         <Pressable
                                             accessibilityRole="button"
                                             accessibilityLabel="Порядок сцен"
@@ -551,6 +657,16 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
                                 )}
                                 {openPanel === 'sceneOrder' && (
                                     <SceneOrder scenes={scenes} isDefault={isSceneOrderDefault} onReorder={onSceneOrder} />
+                                )}
+                                {openPanel === 'scenarios' && renderScenarios()}
+                                {openPanel === 'scenarioSetup' && (
+                                    <ScenarioSetup
+                                        kind={scenarioKind}
+                                        canStart={canPlay}
+                                        error={error}
+                                        onStart={onStartScenario}
+                                        onStarted={handleClosePanel}
+                                    />
                                 )}
                                 {__DEV__ && openPanel === 'settings' && (onScenario || onImport) && (
                                     <Pressable

@@ -21,6 +21,10 @@ export function createUnavailablePlayer(initialScene: Scene): Player {
             return () => {};
         },
         loadScene: reject,
+        startSession: reject,
+        extendStage: reject,
+        nextStage: reject,
+        endSession: reject,
         setPlaying: reject,
         setKnob: reject,
         resetKnobs: reject,

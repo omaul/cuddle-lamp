@@ -214,7 +214,11 @@ using facebook::react::SoundEngineModule;
     NSData *data = [NSData dataWithBytes:snapshot.data() length:snapshot.size()];
     NSDictionary *state = [NSJSONSerialization JSONObjectWithData:data options:0 error:nullptr];
     id scene = state[@"scene"];
+    id session = state[@"session"];
     NSString *title = [scene isKindOfClass:[NSDictionary class]] ? scene[@"name"] : @"cuddle-lamp";
+    if ([session isKindOfClass:[NSDictionary class]] && ![session[@"isEntering"] boolValue]) {
+      title = [NSString stringWithFormat:@"%@ · %@", session[@"name"], session[@"stageName"]];
+    }
     int32_t status = [state[@"status"] intValue];
     if (status == _lastStatus && [title isEqualToString:_lastTitle]) {
       return;

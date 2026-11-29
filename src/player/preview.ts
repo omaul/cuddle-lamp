@@ -1,6 +1,7 @@
 import { getInitialKnobs, scenes, snapKnobPosition } from './catalog';
 import type { Player, PlayerSnapshot, PlayerStatus } from './Player';
 import { createPlayerPreferences } from './preferences';
+import { getStageSeconds, type SessionRequest } from './sessions';
 
 const PAUSE_FADE_MILLISECONDS = 1500;
 const PREVIEW_TIMER_FADE_MILLISECONDS = 2000;
@@ -11,6 +12,14 @@ const LEVEL_BY_STATUS: Record<PlayerStatus, number> = {
     fading: 0.04,
     error: 0,
 };
+
+interface PreviewSession {
+    id: number;
+    request: SessionRequest;
+    stageIndex: number;
+    remainingMilliseconds: number;
+    tickedAt: number;
+}
 
 export function createPreviewPlayer(preferences = createPlayerPreferences()): Player & { setScenario(status: PlayerStatus): void } {
     const listeners = new Set<() => void>();
@@ -27,10 +36,71 @@ export function createPreviewPlayer(preferences = createPlayerPreferences()): Pl
     let fadeDeadline: number | null = null;
     let volume = 1;
     let interval: ReturnType<typeof setInterval> | undefined;
+    let activeSession: PreviewSession | undefined;
+    let nextSessionId = 0;
 
     const update = (fields: Partial<PlayerSnapshot>) => {
         snapshot = { ...snapshot, ...fields };
         listeners.forEach(listener => listener());
+    };
+
+    const getStageSnapshot = (session: PreviewSession): NonNullable<PlayerSnapshot['session']> => {
+        return {
+            id: session.id,
+            name: session.request.scenario.name,
+            stageIndex: session.stageIndex,
+            stageName: session.request.scenario.stages[session.stageIndex].name,
+            stageCount: session.request.scenario.stages.length,
+            remainingSeconds: Math.ceil(session.remainingMilliseconds / 1000),
+            isEntering: false,
+        };
+    };
+
+    const showStage = (session: PreviewSession) => {
+        const stage = session.request.scenario.stages[session.stageIndex];
+        if (!snapshot.session || stage.scene !== session.request.scenario.stages[snapshot.session.stageIndex]?.scene) {
+            loadedScene = session.request.scenes[stage.scene];
+            update({
+                sceneId: loadedScene.id,
+                sceneName: loadedScene.name,
+                knobs: { ...getInitialKnobs(loadedScene), ...preferences.getKnobs(loadedScene) },
+                session: getStageSnapshot(session),
+            });
+        } else {
+            update({ session: getStageSnapshot(session) });
+        }
+    };
+
+    const finishSession = (now: number, useFinale: boolean) => {
+        const request = activeSession?.request;
+        activeSession = undefined;
+        const finalScene = request?.scenario.finalScene;
+        if (useFinale && request?.playFinalScene && finalScene !== undefined) {
+            loadedScene = request.scenes[finalScene];
+            update({
+                session: undefined,
+                sceneId: loadedScene.id,
+                sceneName: loadedScene.name,
+                knobs: { ...getInitialKnobs(loadedScene), ...preferences.getKnobs(loadedScene) },
+            });
+        } else if (snapshot.status === 'playing' || snapshot.status === 'fading') {
+            timerDeadline = null;
+            fadeDeadline = now + PAUSE_FADE_MILLISECONDS;
+            update({ session: undefined, status: 'fading', rms: 0.04 * volume });
+        } else {
+            update({ session: undefined });
+        }
+    };
+
+    const advanceStage = (session: PreviewSession, now: number) => {
+        if (session.stageIndex + 1 >= session.request.scenario.stages.length) {
+            finishSession(now, true);
+            return;
+        }
+        session.stageIndex += 1;
+        session.remainingMilliseconds = getStageSeconds(session.request, session.stageIndex) * 1000;
+        session.tickedAt = now;
+        showStage(session);
     };
 
     const tick = () => {
@@ -45,14 +115,27 @@ export function createPreviewPlayer(preferences = createPlayerPreferences()): Pl
                 const expiresAt = timerDeadline + PREVIEW_TIMER_FADE_MILLISECONDS;
                 timerDeadline = null;
                 timerMilliseconds = null;
+                activeSession = undefined;
                 if (now >= expiresAt) {
-                    update({ status: 'paused', remainingSeconds: null, rms: 0 });
+                    update({ status: 'paused', remainingSeconds: null, rms: 0, session: undefined });
                 } else {
                     fadeDeadline = expiresAt;
-                    update({ status: 'fading', remainingSeconds: null, rms: 0.04 * volume });
+                    update({ status: 'fading', remainingSeconds: null, rms: 0.04 * volume, session: undefined });
                 }
             } else if (remainingSeconds !== snapshot.remainingSeconds) {
                 update({ remainingSeconds });
+            }
+        }
+        if (activeSession && snapshot.status === 'playing') {
+            activeSession.remainingMilliseconds -= now - activeSession.tickedAt;
+            activeSession.tickedAt = now;
+            if (activeSession.remainingMilliseconds <= 0) {
+                advanceStage(activeSession, now);
+            } else {
+                const stage = getStageSnapshot(activeSession);
+                if (stage.remainingSeconds !== snapshot.session?.remainingSeconds) {
+                    update({ session: stage });
+                }
             }
         }
     };
@@ -76,13 +159,61 @@ export function createPreviewPlayer(preferences = createPlayerPreferences()): Pl
         async loadScene(scene) {
             const canContinue = snapshot.status === 'playing' || snapshot.status === 'fading';
             loadedScene = scene;
+            activeSession = undefined;
             preferences.rememberScene(scene);
             update({
                 sceneId: scene.id,
+                sceneName: undefined,
+                isSessionScene: false,
+                session: undefined,
                 knobs: { ...getInitialKnobs(scene), ...preferences.getKnobs(scene) },
                 status: canContinue ? snapshot.status : 'paused',
                 error: undefined,
             });
+        },
+        async startSession(request) {
+            tick();
+            const now = Date.now();
+            fadeDeadline = null;
+            timerDeadline = timerMilliseconds === null ? null : now + timerMilliseconds;
+            activeSession = {
+                request,
+                id: ++nextSessionId,
+                stageIndex: 0,
+                remainingMilliseconds: getStageSeconds(request, 0) * 1000,
+                tickedAt: now,
+            };
+            loadedScene = request.scenes[request.scenario.stages[0].scene];
+            update({
+                status: 'playing',
+                sceneId: loadedScene.id,
+                sceneName: loadedScene.name,
+                isSessionScene: true,
+                knobs: { ...getInitialKnobs(loadedScene), ...preferences.getKnobs(loadedScene) },
+                session: getStageSnapshot(activeSession),
+                rms: 0.12 * volume,
+                error: undefined,
+            });
+        },
+        async extendStage(stage, seconds) {
+            tick();
+            if (activeSession?.id === stage.id && activeSession.stageIndex === stage.stageIndex
+                && Number.isFinite(seconds) && seconds > 0) {
+                activeSession.remainingMilliseconds += seconds * 1000;
+                update({ session: getStageSnapshot(activeSession) });
+            }
+        },
+        async nextStage(stage) {
+            tick();
+            if (activeSession?.id === stage.id && activeSession.stageIndex === stage.stageIndex) {
+                advanceStage(activeSession, Date.now());
+            }
+        },
+        async endSession(id) {
+            tick();
+            if (activeSession?.id === id) {
+                finishSession(Date.now(), false);
+            }
         },
         async setPlaying(isPlaying) {
             if (!snapshot.sceneId || snapshot.status === 'error' || snapshot.status === 'loading') {
@@ -93,6 +224,9 @@ export function createPreviewPlayer(preferences = createPlayerPreferences()): Pl
             if (isPlaying) {
                 fadeDeadline = null;
                 timerDeadline = timerMilliseconds === null ? null : now + timerMilliseconds;
+                if (activeSession) {
+                    activeSession.tickedAt = now;
+                }
                 update({ status: 'playing', rms: 0.12 * volume });
             } else if (snapshot.status === 'playing' || snapshot.status === 'fading') {
                 timerDeadline = null;
@@ -112,14 +246,18 @@ export function createPreviewPlayer(preferences = createPlayerPreferences()): Pl
             }
             const choices = loadedScene.knobs?.find(knob => knob.id === knobId)?.choices;
             const position = snapKnobPosition(Math.max(0, Math.min(value, 1)), choices);
-            preferences.rememberKnob(loadedScene, knobId, position);
+            if (!snapshot.isSessionScene) {
+                preferences.rememberKnob(loadedScene, knobId, position);
+            }
             update({ knobs: { ...snapshot.knobs, [knobId]: position } });
         },
         async resetKnobs(sceneId) {
             if (snapshot.sceneId !== sceneId) {
                 throw new Error('Сцена сменилась во время настройки');
             }
-            preferences.forgetKnobs(loadedScene);
+            if (!snapshot.isSessionScene) {
+                preferences.forgetKnobs(loadedScene);
+            }
             update({ knobs: getInitialKnobs(loadedScene) });
         },
         async setTimer(seconds) {
@@ -148,9 +286,11 @@ export function createPreviewPlayer(preferences = createPlayerPreferences()): Pl
             timerDeadline = null;
             timerMilliseconds = null;
             fadeDeadline = null;
+            activeSession = undefined;
             update({
                 status,
                 remainingSeconds: null,
+                session: undefined,
                 rms: LEVEL_BY_STATUS[status] * volume,
                 error: status === 'error' ? 'Не удалось открыть сцену. Выберите сцену ещё раз.' : undefined,
             });

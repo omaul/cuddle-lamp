@@ -114,6 +114,55 @@ pub unsafe extern "C" fn sound_engine_load_scene_with_knobs(
     }
 }
 
+/// Готовит и запускает сеанс.
+///
+/// # Safety
+///
+/// `engine` — живой движок, `json` — строка в UTF-8 с нулём на конце.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn sound_engine_start_session(engine: *mut SoundEngine, json: *const c_char) -> i32 {
+    unsafe {
+        with_controller(engine, |controller| {
+            controller.start_session_json(read_str(json)?).map_err(ControlError::Engine)
+        })
+    }
+}
+
+/// # Safety
+///
+/// `engine` — живой движок.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn sound_engine_extend_stage(
+    engine: *mut SoundEngine,
+    id: u32,
+    stage: u32,
+    seconds: f32,
+) -> i32 {
+    unsafe {
+        with_controller(engine, |controller| {
+            controller.extend_stage(id, stage as usize, seconds).map_err(ControlError::Engine)
+        })
+    }
+}
+
+/// # Safety
+///
+/// `engine` — живой движок.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn sound_engine_next_stage(engine: *mut SoundEngine, id: u32, stage: u32) -> i32 {
+    unsafe {
+        with_controller(engine, |controller| controller.next_stage(id, stage as usize).map_err(ControlError::Engine))
+    }
+}
+
+/// # Safety
+///
+/// `engine` — живой движок.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn sound_engine_end_session(engine: *mut SoundEngine, id: u32) -> i32 {
+    unsafe { with_controller(engine, |controller| controller.end_session(id).map_err(ControlError::Engine)) }
+}
+
 /// # Safety
 ///
 /// `engine` — живой движок.
@@ -300,7 +349,7 @@ pub unsafe extern "C" fn sound_engine_copy_snapshot(engine: *mut SoundEngine) ->
     let Some(engine) = (unsafe { engine.as_ref() }) else {
         return std::ptr::null_mut();
     };
-    let (state, scene) = unsafe { (&mut *engine.controller.get()).snapshot() };
+    let (state, scene, session) = unsafe { (&mut *engine.controller.get()).playback_snapshot() };
     let snapshot = serde_json::json!({
         "status": state.status as u8,
         "remainingSeconds": state.timer_remaining_seconds,
@@ -309,6 +358,7 @@ pub unsafe extern "C" fn sound_engine_copy_snapshot(engine: *mut SoundEngine) ->
         "bells": state.bells.iter().filter(|note| note.level > 0.0).collect::<Vec<_>>(),
         "appliedCommand": state.applied_command,
         "scene": scene,
+        "session": session,
     });
     CString::new(snapshot.to_string()).map_or(std::ptr::null_mut(), CString::into_raw)
 }

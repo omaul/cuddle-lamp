@@ -40,7 +40,19 @@ pub fn find_param(specs: &[ParamSpec], name: &str) -> Option<usize> {
 /// Значения параметров одного владельца (слоя или сцены) в порядке таблицы описаний.
 pub struct ParamSet {
     specs: &'static [ParamSpec],
-    values: Vec<Smoothed>,
+    values: Vec<Parameter>,
+}
+
+struct Parameter {
+    base: f32,
+    brightness: Option<(f32, f32)>,
+    smoothed: Smoothed,
+}
+
+impl Parameter {
+    fn target(&self) -> f32 {
+        self.brightness.map_or(self.base, |(dark, amount)| dark + (self.base - dark) * amount)
+    }
 }
 
 impl ParamSet {
@@ -66,7 +78,11 @@ impl ParamSet {
             .iter()
             .map(|spec| {
                 let value = overrides.get(spec.name).copied().unwrap_or(spec.default);
-                Smoothed::new(value, spec.smoothing_seconds, sample_rate)
+                Parameter {
+                    base: value,
+                    brightness: None,
+                    smoothed: Smoothed::new(value, spec.smoothing_seconds, sample_rate),
+                }
             })
             .collect();
         Ok(Self { specs, values })
@@ -74,28 +90,45 @@ impl ParamSet {
 
     #[inline]
     pub fn get(&self, index: usize) -> f32 {
-        self.values[index].value()
+        self.values[index].smoothed.value()
     }
 
     pub fn set_target(&mut self, index: usize, value: f32) {
         let spec = &self.specs[index];
-        self.values[index].set_target(value.clamp(spec.min, spec.max));
+        let param = &mut self.values[index];
+        param.base = value.clamp(spec.min, spec.max);
+        let target = param.target();
+        param.smoothed.set_target(target);
     }
 
     pub fn set_immediate(&mut self, index: usize, value: f32) {
         let spec = &self.specs[index];
-        self.values[index].set_immediate(value.clamp(spec.min, spec.max));
+        let param = &mut self.values[index];
+        param.base = value.clamp(spec.min, spec.max);
+        let target = param.target();
+        param.smoothed.set_immediate(target);
+    }
+
+    pub fn set_brightness(&mut self, index: usize, dark: f32, amount: f32, immediate: bool) {
+        let param = &mut self.values[index];
+        param.brightness = Some((dark, amount));
+        let target = param.target();
+        if immediate {
+            param.smoothed.set_immediate(target);
+        } else {
+            param.smoothed.set_target(target);
+        }
     }
 
     pub fn finish(&mut self, index: usize) {
-        self.values[index].finish();
+        self.values[index].smoothed.finish();
     }
 
     /// Сдвигает все параметры на один отсчёт к целевым значениям.
     #[inline]
     pub fn tick(&mut self) {
-        for value in &mut self.values {
-            value.next();
+        for parameter in &mut self.values {
+            parameter.smoothed.next();
         }
     }
 }

@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::f32::consts::FRAC_PI_2;
 use std::fmt;
 use std::sync::Arc;
@@ -11,15 +11,19 @@ use crate::dsp::{Compressor, Reverb, Smoothed, soft_clip};
 use crate::layers::{BellNote, LayerFrame, VOICE_COUNT};
 use crate::runtime::SceneRuntime;
 use crate::scene::{Scene, SceneError};
+use crate::session::{
+    LoadedScene, SessionProgress, SessionRequest, SessionRuntime, SessionSnapshot, Stage, is_stage_duration,
+};
 
 pub const PLAY_FADE_SECONDS: f32 = 2.5;
 pub const PAUSE_FADE_SECONDS: f32 = 1.5;
 pub const TIMER_FADE_SECONDS: f32 = 20.0;
 pub const SCENE_CROSSFADE_SECONDS: f32 = 4.0;
+pub const SESSION_FINAL_FADE_SECONDS: f32 = 8.0;
 
 const COMMAND_CAPACITY: usize = 256;
 const GARBAGE_CAPACITY: usize = 8;
-// Кроме очереди команд, аудиопоток может держать текущую, уходящую и ожидающую сцены.
+// В пределах этой ёмкости учитываются сцены в очереди и в обработчике, включая сцены внутри сеансов.
 const SCENE_CAPACITY: usize = COMMAND_CAPACITY + 3;
 const VOLUME_SMOOTHING_SECONDS: f32 = 0.05;
 /// Общее усиление после компрессора (+11 дБ). При `gain` сцены 1.0 громкость выхода
@@ -29,6 +33,7 @@ const OUTPUT_GAIN: f32 = 3.5;
 const REVERB_SMOOTHING_SECONDS: f32 = 2.0;
 const LEVEL_METER_SMOOTHING: f32 = 0.3;
 const NO_TIMER: u32 = u32::MAX;
+const SESSION_AUTOMATION_FRAMES: u64 = 64;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
@@ -65,6 +70,9 @@ pub struct PlayerState {
     pub bells: [BellNote; VOICE_COUNT],
     /// Номер последней команды, которую обработал аудиопоток.
     pub applied_command: u32,
+    pub session: Option<SessionProgress>,
+    current_scene_key: u32,
+    pending_scene_key: u32,
 }
 
 #[derive(Serialize)]
@@ -74,6 +82,7 @@ pub struct SceneState {
     pub name: String,
     pub knobs: BTreeMap<String, f32>,
     pub knob_labels: Vec<KnobLabel>,
+    pub is_session_scene: bool,
 }
 
 #[derive(Serialize)]
@@ -90,10 +99,26 @@ struct KnobSetting {
     choice_count: usize,
 }
 
+struct SceneRecord {
+    state: SceneState,
+    knobs: Vec<KnobSetting>,
+    retired: bool,
+}
+
+struct SessionRecord {
+    name: String,
+    stages: Vec<String>,
+    retired: bool,
+}
+
 enum SceneChange {
-    Load(SceneState),
-    Knob(String, f32),
-    ResetKnobs(BTreeMap<String, f32>),
+    Knob { key: u32, id: String, position: f32 },
+    ResetKnobs { key: u32 },
+}
+
+enum Retired {
+    Scene(LoadedScene),
+    Session(Box<SessionRuntime>),
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -128,11 +153,15 @@ impl From<SceneError> for EngineError {
 }
 
 enum Command {
-    LoadScene(Box<SceneRuntime>),
+    LoadScene(LoadedScene),
+    StartSession(Box<SessionRuntime>),
+    ExtendStage { id: u32, stage: usize, frames: u64 },
+    NextStage { id: u32, stage: usize },
+    EndSession(u32),
     Play,
     Pause,
-    SetKnob { index: usize, position: f32 },
-    ResetKnobs,
+    SetKnob { key: u32, index: usize, position: f32 },
+    ResetKnobs(u32),
     SetTimer(Option<f32>),
     ExtendTimer(f32),
 }
@@ -147,6 +176,12 @@ struct SharedState {
     volume: AtomicU32,
     applied_command: AtomicU32,
     snapshot_version: AtomicU32,
+    current_scene_key: AtomicU32,
+    pending_scene_key: AtomicU32,
+    session_id: AtomicU32,
+    stage_index: AtomicU8,
+    stage_remaining_milliseconds: AtomicU32,
+    stage_entering: AtomicBool,
 }
 
 /// Читает состояние плеера из любого потока.
@@ -163,6 +198,7 @@ impl StateReader {
                 continue;
             }
             let timer_milliseconds = self.shared.timer_remaining_milliseconds.load(Ordering::SeqCst);
+            let session_id = self.shared.session_id.load(Ordering::SeqCst);
             let mut bells = [BellNote::default(); VOICE_COUNT];
             for (bell, (midi, level)) in
                 bells.iter_mut().zip(&self.shared.bells).take(self.shared.bell_count.load(Ordering::SeqCst) as usize)
@@ -177,6 +213,15 @@ impl StateReader {
                 timer_expired: self.shared.timer_expired.load(Ordering::SeqCst),
                 level: f32::from_bits(self.shared.level.load(Ordering::SeqCst)),
                 applied_command: self.shared.applied_command.load(Ordering::SeqCst),
+                current_scene_key: self.shared.current_scene_key.load(Ordering::SeqCst),
+                pending_scene_key: self.shared.pending_scene_key.load(Ordering::SeqCst),
+                session: (session_id != 0).then(|| SessionProgress {
+                    id: session_id,
+                    stage_index: usize::from(self.shared.stage_index.load(Ordering::SeqCst)),
+                    remaining_seconds: self.shared.stage_remaining_milliseconds.load(Ordering::SeqCst) as f32
+                        / 1000.0,
+                    is_entering: self.shared.stage_entering.load(Ordering::SeqCst),
+                }),
             };
             if version == self.shared.snapshot_version.load(Ordering::SeqCst) {
                 return state;
@@ -199,6 +244,12 @@ pub fn create(sample_rate: f32) -> (Controller, Processor) {
         volume: AtomicU32::new(1f32.to_bits()),
         applied_command: AtomicU32::new(0),
         snapshot_version: AtomicU32::new(0),
+        current_scene_key: AtomicU32::new(0),
+        pending_scene_key: AtomicU32::new(0),
+        session_id: AtomicU32::new(0),
+        stage_index: AtomicU8::new(0),
+        stage_remaining_milliseconds: AtomicU32::new(0),
+        stage_entering: AtomicBool::new(false),
     });
 
     let controller = Controller {
@@ -206,12 +257,13 @@ pub fn create(sample_rate: f32) -> (Controller, Processor) {
         garbage: garbage_receiver,
         state: StateReader { shared: Arc::clone(&shared) },
         sample_rate,
-        knob_settings: Vec::new(),
-        queued_scene_id: None,
-        outstanding_scenes: 0,
+        records: HashMap::new(),
+        sessions: HashMap::new(),
+        queued_scene: None,
+        next_key: 0,
+        outstanding: 0,
         queued_command: 0,
         scene_changes: VecDeque::new(),
-        confirmed_scene: None,
     };
     let processor = Processor {
         commands: command_receiver,
@@ -225,6 +277,8 @@ pub fn create(sample_rate: f32) -> (Controller, Processor) {
         current: None,
         outgoing: None,
         pending_scene: None,
+        session: None,
+        session_automation_frames: 0,
         crossfade_position: 1.0,
         crossfade_step: 1.0 / (SCENE_CROSSFADE_SECONDS * sample_rate),
         transport_gain: 0.0,
@@ -246,15 +300,16 @@ pub fn create(sample_rate: f32) -> (Controller, Processor) {
 /// загрузка сцены выделяет память.
 pub struct Controller {
     commands: SyncSender<Command>,
-    garbage: Receiver<Box<SceneRuntime>>,
+    garbage: Receiver<Retired>,
     state: StateReader,
     sample_rate: f32,
-    knob_settings: Vec<KnobSetting>,
-    queued_scene_id: Option<String>,
-    outstanding_scenes: usize,
+    records: HashMap<u32, SceneRecord>,
+    sessions: HashMap<u32, SessionRecord>,
+    queued_scene: Option<(u32, u32)>,
+    next_key: u32,
+    outstanding: usize,
     queued_command: u32,
     scene_changes: VecDeque<(u32, SceneChange)>,
-    confirmed_scene: Option<SceneState>,
 }
 
 impl Controller {
@@ -270,10 +325,21 @@ impl Controller {
         scene: &Scene,
         saved_knobs: &BTreeMap<String, f32>,
     ) -> Result<(), EngineError> {
-        self.collect_garbage();
-        if self.outstanding_scenes == SCENE_CAPACITY {
-            return Err(EngineError::QueueFull);
-        }
+        self.reserve(1)?;
+        let key = self.take_key();
+        let (runtime, record) = self.prepare_scene(scene, saved_knobs)?;
+        self.send(Command::LoadScene(LoadedScene { key, runtime }))?;
+        self.records.insert(key, record);
+        self.outstanding += 1;
+        self.queued_scene = Some((self.queued_command, key));
+        Ok(())
+    }
+
+    fn prepare_scene(
+        &self,
+        scene: &Scene,
+        saved_knobs: &BTreeMap<String, f32>,
+    ) -> Result<(Box<SceneRuntime>, SceneRecord), SceneError> {
         let knobs = scene
             .knobs
             .iter()
@@ -283,10 +349,8 @@ impl Controller {
                 (knob.id.clone(), crate::scene::snap_position(position.unwrap_or(knob.default), choice_count))
             })
             .collect();
-        let runtime = SceneRuntime::new(scene, self.sample_rate, &knobs)?;
-        self.send(Command::LoadScene(Box::new(runtime)))?;
-        self.outstanding_scenes += 1;
-        self.knob_settings = scene
+        let runtime = Box::new(SceneRuntime::new(scene, self.sample_rate, &knobs)?);
+        let settings = scene
             .knobs
             .iter()
             .map(|knob| {
@@ -298,10 +362,10 @@ impl Controller {
                 }
             })
             .collect();
-        self.queued_scene_id = Some(scene.id.clone());
-        self.scene_changes.push_back((
-            self.queued_command,
-            SceneChange::Load(SceneState {
+        let record = SceneRecord {
+            retired: false,
+            knobs: settings,
+            state: SceneState {
                 scene_id: scene.id.clone(),
                 name: scene.name.clone(),
                 knobs,
@@ -314,14 +378,102 @@ impl Controller {
                         choices: knob.choices.clone(),
                     })
                     .collect(),
-            }),
-        ));
-        Ok(())
+                is_session_scene: false,
+            },
+        };
+        Ok((runtime, record))
     }
 
     pub fn load_scene_json(&mut self, json: &str) -> Result<(), EngineError> {
         let scene = Scene::from_json(json)?;
         self.load_scene(&scene)
+    }
+
+    /// Проверяет сценарий и собирает все сцены до передачи в аудиопоток.
+    ///
+    /// # Errors
+    ///
+    /// Возвращает ошибку данных сценария, сцены или очереди команд.
+    pub fn start_session(&mut self, request: &SessionRequest) -> Result<(), EngineError> {
+        request.validate()?;
+        let scenario = &request.scenario;
+        let cost = 1 + scenario.scenes.len();
+        self.reserve(cost)?;
+        let id = self.take_key();
+        let mut scenes = Vec::with_capacity(request.scenes.len());
+        let mut records = Vec::with_capacity(request.scenes.len());
+        for (base, input) in scenario.scenes.iter().zip(&request.scenes) {
+            let key = self.take_key();
+            let (mut runtime, mut record) = self.prepare_scene(&input.scene, &input.knobs)?;
+            runtime.configure_session(&input.scene, base.automation.as_ref(), base.gain, request.duration_scale)?;
+            record.state.is_session_scene = true;
+            scenes.push((key, Some(LoadedScene { key, runtime })));
+            records.push((key, record));
+        }
+        let stages = scenario
+            .stages
+            .iter()
+            .enumerate()
+            .map(|(index, stage)| Stage {
+                scene: stage.scene,
+                frames: self.frames(request.seconds(index)),
+                sound: stage.sound,
+            })
+            .collect();
+        let final_scene = scenario.final_scene.filter(|_| request.play_final_scene);
+        let runtime = Box::new(SessionRuntime::new(id, scenes, stages, final_scene, self.sample_rate));
+        let first_scene = runtime.scene_key();
+        self.send(Command::StartSession(runtime))?;
+        self.outstanding += cost;
+        self.records.extend(records);
+        self.sessions.insert(
+            id,
+            SessionRecord {
+                name: scenario.name.clone(),
+                stages: scenario.stages.iter().map(|stage| stage.name.clone()).collect(),
+                retired: false,
+            },
+        );
+        self.queued_scene = Some((self.queued_command, first_scene));
+        Ok(())
+    }
+
+    pub fn start_session_json(&mut self, json: &str) -> Result<(), EngineError> {
+        let request = serde_json::from_str(json)
+            .map_err(|error| SceneError::invalid(format!("сеанс не читается: {error}")))?;
+        self.start_session(&request)
+    }
+
+    pub fn extend_stage(&mut self, id: u32, stage: usize, seconds: f32) -> Result<(), EngineError> {
+        if !is_stage_duration(seconds) {
+            return Err(SceneError::invalid("некорректная длительность продления этапа").into());
+        }
+        self.send(Command::ExtendStage { id, stage, frames: self.frames(seconds) })
+    }
+
+    pub fn next_stage(&mut self, id: u32, stage: usize) -> Result<(), EngineError> {
+        self.send(Command::NextStage { id, stage })
+    }
+
+    pub fn end_session(&mut self, id: u32) -> Result<(), EngineError> {
+        self.send(Command::EndSession(id))
+    }
+
+    fn frames(&self, seconds: f32) -> u64 {
+        (f64::from(seconds) * f64::from(self.sample_rate)).round().max(1.0) as u64
+    }
+
+    fn take_key(&mut self) -> u32 {
+        self.next_key = self.next_key.wrapping_add(1).max(1);
+        self.next_key
+    }
+
+    fn reserve(&mut self, count: usize) -> Result<(), EngineError> {
+        self.synchronize();
+        if self.outstanding + count > SCENE_CAPACITY {
+            return Err(EngineError::QueueFull);
+        }
+        Ok(())
     }
 
     /// Запускает звук с плавным появлением. Без загруженной сцены ничего не делает.
@@ -335,37 +487,57 @@ impl Controller {
 
     /// Ставит ручку текущей сцены в положение от 0 до 1.
     pub fn set_knob(&mut self, knob_id: &str, position: f32) -> Result<(), EngineError> {
-        let Some(index) = self.knob_settings.iter().position(|knob| knob.id == knob_id) else {
+        self.set_target_knob(None, knob_id, position)
+    }
+
+    fn set_target_knob(&mut self, scene_id: Option<&str>, knob_id: &str, position: f32) -> Result<(), EngineError> {
+        let key = self.target_scene_key();
+        let record = self.records.get(&key);
+        if scene_id.is_some_and(|id| record.is_none_or(|record| record.state.scene_id != id)) {
+            return Err(EngineError::SceneChanged);
+        }
+        let Some((index, knob)) =
+            record.and_then(|record| record.knobs.iter().enumerate().find(|(_, knob)| knob.id == knob_id))
+        else {
             return Err(EngineError::UnknownKnob(knob_id.to_owned()));
         };
         let position = if position.is_finite() {
-            crate::scene::snap_position(position.clamp(0.0, 1.0), self.knob_settings[index].choice_count)
+            crate::scene::snap_position(position.clamp(0.0, 1.0), knob.choice_count)
         } else {
             position
         };
-        self.send(Command::SetKnob { index, position })?;
+        self.send(Command::SetKnob { key, index, position })?;
         if position.is_finite() {
-            self.scene_changes.push_back((self.queued_command, SceneChange::Knob(knob_id.to_owned(), position)));
+            self.scene_changes
+                .push_back((self.queued_command, SceneChange::Knob { key, id: knob_id.to_owned(), position }));
         }
         Ok(())
     }
 
     /// Ставит ручку только в той сцене, для которой была отправлена команда.
     pub fn set_scene_knob(&mut self, scene_id: &str, knob_id: &str, position: f32) -> Result<(), EngineError> {
-        if self.queued_scene_id.as_deref() != Some(scene_id) {
-            return Err(EngineError::SceneChanged);
-        }
-        self.set_knob(knob_id, position)
+        self.set_target_knob(Some(scene_id), knob_id, position)
     }
 
     pub fn reset_scene_knobs(&mut self, scene_id: &str) -> Result<(), EngineError> {
-        if self.queued_scene_id.as_deref() != Some(scene_id) {
+        let key = self.target_scene_key();
+        if self.records.get(&key).is_none_or(|record| record.state.scene_id != scene_id) {
             return Err(EngineError::SceneChanged);
         }
-        self.send(Command::ResetKnobs)?;
-        let defaults = self.knob_settings.iter().map(|knob| (knob.id.clone(), knob.default)).collect();
-        self.scene_changes.push_back((self.queued_command, SceneChange::ResetKnobs(defaults)));
+        self.send(Command::ResetKnobs(key))?;
+        self.scene_changes.push_back((self.queued_command, SceneChange::ResetKnobs { key }));
         Ok(())
+    }
+
+    fn target_scene_key(&mut self) -> u32 {
+        let state = self.synchronize();
+        if let Some((_, key)) = self.queued_scene {
+            return key;
+        }
+        if state.pending_scene_key != 0 && state.session.is_none() {
+            return state.pending_scene_key;
+        }
+        state.current_scene_key
     }
 
     /// Включает таймер: через `seconds` секунд игры звук плавно затихнет и встанет на паузу.
@@ -398,28 +570,53 @@ impl Controller {
     }
 
     pub fn snapshot(&mut self) -> (PlayerState, Option<&SceneState>) {
-        self.collect_garbage();
-        let state = self.state();
-        self.update_confirmed_scene(state.applied_command);
-        (state, self.confirmed_scene.as_ref())
+        let (state, scene, _) = self.playback_snapshot();
+        (state, scene)
+    }
+
+    pub fn playback_snapshot(&mut self) -> (PlayerState, Option<&SceneState>, Option<SessionSnapshot<'_>>) {
+        let state = self.synchronize();
+        let current = self.records.get(&state.current_scene_key);
+        let pending = self.records.get(&state.pending_scene_key);
+        // Для ручного выбора сохраняем выбор ожидающей сцены во время перехода.
+        let scene = pending
+            .filter(|pending| {
+                !pending.state.is_session_scene && current.is_none_or(|current| !current.state.is_session_scene)
+            })
+            .or(current)
+            .map(|record| &record.state);
+        let session = state.session.and_then(|progress| {
+            let record = self.sessions.get(&progress.id)?;
+            Some(SessionSnapshot {
+                id: progress.id,
+                name: &record.name,
+                stage_index: progress.stage_index,
+                stage_name: &record.stages[progress.stage_index],
+                stage_count: record.stages.len(),
+                remaining_seconds: progress.remaining_seconds,
+                is_entering: progress.is_entering,
+            })
+        });
+        (state, scene, session)
     }
 
     fn update_confirmed_scene(&mut self, applied_command: u32) {
         while self
             .scene_changes
             .front()
-            .is_some_and(|(sequence, _)| applied_command.wrapping_sub(*sequence) < (1 << 31))
+            .is_some_and(|(sequence, _)| command_applied(applied_command, *sequence))
         {
             match self.scene_changes.pop_front().unwrap().1 {
-                SceneChange::Load(scene) => self.confirmed_scene = Some(scene),
-                SceneChange::Knob(id, value) => {
-                    if let Some(scene) = &mut self.confirmed_scene {
-                        scene.knobs.insert(id, value);
+                SceneChange::Knob { key, id, position } => {
+                    if let Some(record) = self.records.get_mut(&key) {
+                        record.state.knobs.insert(id, position);
                     }
                 }
-                SceneChange::ResetKnobs(knobs) => {
-                    if let Some(scene) = &mut self.confirmed_scene {
-                        scene.knobs = knobs;
+                SceneChange::ResetKnobs { key } => {
+                    if let Some(record) = self.records.get_mut(&key) {
+                        for knob in &record.knobs {
+                            record.state.knobs.insert(knob.id.clone(), knob.default);
+                        }
                     }
                 }
             }
@@ -427,8 +624,7 @@ impl Controller {
     }
 
     fn send(&mut self, command: Command) -> Result<(), EngineError> {
-        self.collect_garbage();
-        self.update_confirmed_scene(self.state().applied_command);
+        self.synchronize();
         self.commands.try_send(command).map_err(|error| match error {
             TrySendError::Full(_) => EngineError::QueueFull,
             TrySendError::Disconnected(_) => EngineError::ProcessorGone,
@@ -437,27 +633,53 @@ impl Controller {
         Ok(())
     }
 
-    /// Освобождает сцены, которые аудиопоток вернул после смены. Освобождать их в аудиопотоке нельзя.
-    fn collect_garbage(&mut self) {
-        while self.garbage.try_recv().is_ok() {
-            self.outstanding_scenes -= 1;
+    /// Сохраняет метаданные, пока на них ещё может ссылаться последний опубликованный снимок.
+    fn synchronize(&mut self) -> PlayerState {
+        while let Ok(retired) = self.garbage.try_recv() {
+            self.outstanding -= 1;
+            match retired {
+                Retired::Scene(scene) => self.records.get_mut(&scene.key).unwrap().retired = true,
+                Retired::Session(session) => {
+                    self.sessions.get_mut(&session.id).unwrap().retired = true;
+                    for scene in session.scenes.iter().filter_map(|(_, scene)| scene.as_ref()) {
+                        self.records.get_mut(&scene.key).unwrap().retired = true;
+                        self.outstanding -= 1;
+                    }
+                }
+            }
         }
+        let state = self.state();
+        self.update_confirmed_scene(state.applied_command);
+        if self.queued_scene.is_some_and(|(sequence, _)| command_applied(state.applied_command, sequence)) {
+            self.queued_scene = None;
+        }
+        self.records
+            .retain(|&key, record| !record.retired || key == state.current_scene_key || key == state.pending_scene_key);
+        self.sessions
+            .retain(|&id, session| !session.retired || state.session.is_some_and(|progress| progress.id == id));
+        state
     }
+}
+
+fn command_applied(applied: u32, sequence: u32) -> bool {
+    applied.wrapping_sub(sequence) < (1 << 31)
 }
 
 /// Сторона аудиопотока. [`Processor::render`] не выделяет память и не берёт блокировок.
 pub struct Processor {
     commands: Receiver<Command>,
-    garbage: SyncSender<Box<SceneRuntime>>,
-    stalled_garbage: [Option<Box<SceneRuntime>>; SCENE_CAPACITY],
+    garbage: SyncSender<Retired>,
+    stalled_garbage: [Option<Retired>; SCENE_CAPACITY],
     stalled_count: usize,
     applied_command: u32,
     shared: Arc<SharedState>,
     sample_rate: f32,
     status: PlaybackStatus,
-    current: Option<Box<SceneRuntime>>,
-    outgoing: Option<Box<SceneRuntime>>,
-    pending_scene: Option<Box<SceneRuntime>>,
+    current: Option<LoadedScene>,
+    outgoing: Option<LoadedScene>,
+    pending_scene: Option<LoadedScene>,
+    session: Option<Box<SessionRuntime>>,
+    session_automation_frames: u64,
     crossfade_position: f32,
     crossfade_step: f32,
     transport_gain: f32,
@@ -494,10 +716,12 @@ impl Processor {
                 *right_sample = 0.0;
                 continue;
             }
+            self.apply_session_sound();
             let (left_value, right_value) = self.render_frame();
             *left_sample = left_value;
             *right_sample = right_value;
             sum_of_squares += left_value * left_value + right_value * right_value;
+            self.advance_session();
         }
         self.publish_state(sum_of_squares, frame_count);
     }
@@ -513,18 +737,38 @@ impl Processor {
             };
             self.applied_command = self.applied_command.wrapping_add(1);
             match command {
-                Command::LoadScene(runtime) => self.load(runtime),
+                Command::LoadScene(scene) => {
+                    self.cancel_session();
+                    self.load(scene);
+                }
+                Command::StartSession(session) => self.start_session(session),
+                Command::ExtendStage { id, stage, frames } => {
+                    if let Some(session) =
+                        self.session.as_mut().filter(|session| session.id == id && session.index == stage)
+                    {
+                        session.extend(frames);
+                    }
+                }
+                Command::NextStage { id, stage } => {
+                    if self.session.as_ref().is_some_and(|session| session.id == id && session.index == stage) {
+                        self.next_stage();
+                    }
+                }
+                Command::EndSession(id) => {
+                    if self.session.as_ref().is_some_and(|session| session.id == id) {
+                        self.cancel_session();
+                        self.begin_stopping(PAUSE_FADE_SECONDS);
+                    }
+                }
                 Command::Play => self.start_playing(),
                 Command::Pause => self.begin_stopping(PAUSE_FADE_SECONDS),
-                Command::SetKnob { index, position } => {
-                    let is_silent = !self.is_audible() || self.pending_scene.is_some();
-                    if let Some(target) = self.pending_scene.as_mut().or(self.current.as_mut()) {
+                Command::SetKnob { key, index, position } => {
+                    if let Some((target, is_silent)) = self.knob_target(key) {
                         target.set_knob(index, position, is_silent);
                     }
                 }
-                Command::ResetKnobs => {
-                    let is_silent = !self.is_audible() || self.pending_scene.is_some();
-                    if let Some(target) = self.pending_scene.as_mut().or(self.current.as_mut()) {
+                Command::ResetKnobs(key) => {
+                    if let Some((target, is_silent)) = self.knob_target(key) {
                         target.reset_knobs(is_silent);
                     }
                 }
@@ -545,36 +789,115 @@ impl Processor {
         }
     }
 
-    fn load(&mut self, runtime: Box<SceneRuntime>) {
+    fn knob_target(&mut self, key: u32) -> Option<(&mut SceneRuntime, bool)> {
+        let is_silent = !self.is_audible();
+        if let Some(scene) = self.pending_scene.as_mut().filter(|scene| scene.key == key) {
+            return Some((scene.runtime.as_mut(), true));
+        }
+        self.current
+            .as_mut()
+            .filter(|scene| scene.key == key)
+            .map(|scene| (scene.runtime.as_mut(), is_silent))
+    }
+
+    fn start_session(&mut self, session: Box<SessionRuntime>) {
+        self.cancel_session();
+        self.session = Some(session);
+        self.load_stage_scene();
+        self.start_playing();
+    }
+
+    fn load_stage_scene(&mut self) {
+        let Some(session) = &mut self.session else { return };
+        self.session_automation_frames = 0;
+        let Some(mut scene) = session.take_stage_scene() else { return };
+        if let Some(sound) = session.sound() {
+            scene.runtime.apply_session_sound(sound, true);
+        }
+        self.load(scene);
+    }
+
+    fn cancel_session(&mut self) {
+        let Some(session) = self.session.take() else { return };
+        if self.pending_scene.as_ref().is_some_and(|scene| scene.key == session.scene_key()) {
+            let scene = self.pending_scene.take().unwrap();
+            self.dispose(Retired::Scene(scene));
+        }
+        self.dispose(Retired::Session(session));
+    }
+
+    fn next_stage(&mut self) {
+        let Some(session) = &mut self.session else { return };
+        if session.next() {
+            self.load_stage_scene();
+            return;
+        }
+        let finale = session.take_final_scene();
+        self.cancel_session();
+        if let Some(scene) = finale {
+            self.load(scene);
+        } else {
+            self.begin_stopping(SESSION_FINAL_FADE_SECONDS);
+        }
+    }
+
+    fn apply_session_sound(&mut self) {
+        let (Some(session), Some(scene)) = (&self.session, &mut self.current) else { return };
+        if self.status != PlaybackStatus::Playing || scene.key != session.scene_key() {
+            return;
+        }
+        if self.session_automation_frames == 0 {
+            if let Some(sound) = session.sound() {
+                scene.runtime.apply_session_sound(sound, false);
+            }
+            self.session_automation_frames = SESSION_AUTOMATION_FRAMES;
+        }
+        self.session_automation_frames -= 1;
+    }
+
+    fn advance_session(&mut self) {
+        let Some(session) = &mut self.session else { return };
+        if self.status != PlaybackStatus::Playing || self.timer_samples_left == Some(0)
+            || self.current.as_ref().is_none_or(|scene| scene.key != session.scene_key())
+        {
+            return;
+        }
+        session.tick();
+        if session.remaining == 0 {
+            self.next_stage();
+        }
+    }
+
+    fn load(&mut self, scene: LoadedScene) {
         if self.is_audible() && self.current.is_some() {
             if self.outgoing.is_some() {
-                if let Some(previous) = self.pending_scene.replace(runtime) {
-                    self.dispose(previous);
+                if let Some(previous) = self.pending_scene.replace(scene) {
+                    self.dispose(Retired::Scene(previous));
                 }
                 return;
             }
             if let Some(previous) = self.pending_scene.take() {
-                self.dispose(previous);
+                self.dispose(Retired::Scene(previous));
             }
-            self.outgoing = self.current.replace(runtime);
+            self.outgoing = self.current.replace(scene);
             self.crossfade_position = 0.0;
             return;
         }
 
         if let Some(previous) = self.pending_scene.take() {
-            self.dispose(previous);
+            self.dispose(Retired::Scene(previous));
         }
         // Звук стоит, поэтому хвост прошлой сцены не нужен, а реверберация сразу берёт новые настройки
         self.reverb.clear();
-        let settings = runtime.reverb_settings();
+        let settings = scene.runtime.reverb_settings();
         self.reverb_decay.set_immediate(settings.decay_seconds);
         self.reverb_damping.set_immediate(settings.damping);
         self.reverb_level.set_immediate(settings.level);
-        if let Some(previous) = self.current.replace(runtime) {
-            self.dispose(previous);
+        if let Some(previous) = self.current.replace(scene) {
+            self.dispose(Retired::Scene(previous));
         }
         if let Some(previous) = self.outgoing.take() {
-            self.dispose(previous);
+            self.dispose(Retired::Scene(previous));
         }
         self.crossfade_position = 1.0;
         if self.status == PlaybackStatus::Idle {
@@ -588,7 +911,7 @@ impl Processor {
             return;
         };
         if is_silent {
-            current.finish_choice_transitions();
+            current.runtime.finish_choice_transitions();
         }
         self.status = PlaybackStatus::Playing;
         self.timer_expired = false;
@@ -608,10 +931,10 @@ impl Processor {
         let Some(current) = self.current.as_mut() else {
             return (0.0, 0.0);
         };
-        let mut frame = current.render_frame();
-        let settings = current.reverb_settings();
+        let mut frame = current.runtime.render_frame();
+        let settings = current.runtime.reverb_settings();
         if let Some(outgoing) = self.outgoing.as_mut() {
-            let outgoing_frame = outgoing.render_frame();
+            let outgoing_frame = outgoing.runtime.render_frame();
             self.crossfade_position = (self.crossfade_position + self.crossfade_step).min(1.0);
             let angle = self.crossfade_position * FRAC_PI_2;
             frame = frame.scaled(angle.sin());
@@ -619,7 +942,7 @@ impl Processor {
             if self.crossfade_position >= 1.0
                 && let Some(finished) = self.outgoing.take()
             {
-                self.dispose(finished);
+                self.dispose(Retired::Scene(finished));
             }
         }
 
@@ -664,6 +987,7 @@ impl Processor {
             Some(0) => {
                 self.timer_samples_left = None;
                 self.timer_expired = true;
+                self.cancel_session();
                 self.begin_stopping(TIMER_FADE_SECONDS);
             }
             Some(samples_left) => self.timer_samples_left = Some(samples_left - 1),
@@ -671,8 +995,8 @@ impl Processor {
         }
     }
 
-    /// Отдаёт отыгравшую сцену управляющей стороне, чтобы память освободилась вне аудиопотока.
-    fn dispose(&mut self, runtime: Box<SceneRuntime>) {
+    /// Отдаёт отыгравшие сцены и сеансы управляющей стороне для освобождения памяти.
+    fn dispose(&mut self, runtime: Retired) {
         let Err(TrySendError::Full(runtime) | TrySendError::Disconnected(runtime)) = self.garbage.try_send(runtime)
         else {
             return;
@@ -714,7 +1038,7 @@ impl Processor {
                 * self.transport_gain
                 * self.transport_gain
                 * (self.crossfade_position * FRAC_PI_2).sin();
-            for note in scene.sounding_bells().take(VOICE_COUNT) {
+            for note in scene.runtime.sounding_bells().take(VOICE_COUNT) {
                 bells[count] = BellNote { level: note.level * gain, ..note };
                 count += 1;
             }
@@ -730,6 +1054,16 @@ impl Processor {
         self.shared.timer_expired.store(self.timer_expired, Ordering::SeqCst);
         self.shared.level.store(self.level.to_bits(), Ordering::SeqCst);
         self.shared.applied_command.store(self.applied_command, Ordering::SeqCst);
+        self.shared.current_scene_key.store(self.current.as_ref().map_or(0, |scene| scene.key), Ordering::SeqCst);
+        self.shared.pending_scene_key.store(self.pending_scene.as_ref().map_or(0, |scene| scene.key), Ordering::SeqCst);
+        self.shared.session_id.store(self.session.as_ref().map_or(0, |session| session.id), Ordering::SeqCst);
+        if let Some(session) = &self.session {
+            let remaining = (session.remaining as f64 * 1000.0 / f64::from(self.sample_rate)).ceil();
+            self.shared.stage_index.store(session.index as u8, Ordering::SeqCst);
+            self.shared.stage_remaining_milliseconds.store(remaining as u32, Ordering::SeqCst);
+            let is_entering = self.current.as_ref().is_none_or(|scene| scene.key != session.scene_key());
+            self.shared.stage_entering.store(is_entering, Ordering::SeqCst);
+        }
         self.shared.snapshot_version.fetch_add(1, Ordering::SeqCst);
     }
 }

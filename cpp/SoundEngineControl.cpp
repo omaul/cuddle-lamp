@@ -52,6 +52,22 @@ uint32_t SoundEngineControl::loadScene(const std::string &json, const std::strin
     });
 }
 
+uint32_t SoundEngineControl::startSession(const std::string &json) {
+    return submit([&](auto *engine) { return sound_engine_start_session(engine, json.c_str()); });
+}
+
+uint32_t SoundEngineControl::extendStage(uint32_t id, uint32_t stage, double seconds) {
+    return submit([&](auto *engine) { return sound_engine_extend_stage(engine, id, stage, seconds); });
+}
+
+uint32_t SoundEngineControl::nextStage(uint32_t id, uint32_t stage) {
+    return submit([&](auto *engine) { return sound_engine_next_stage(engine, id, stage); });
+}
+
+uint32_t SoundEngineControl::endSession(uint32_t id) {
+    return submit([&](auto *engine) { return sound_engine_end_session(engine, id); }, true);
+}
+
 uint32_t SoundEngineControl::setPlaying(bool playing) {
     return submit([&](auto *engine) {
         return playing ? sound_engine_play(engine) : sound_engine_pause(engine);

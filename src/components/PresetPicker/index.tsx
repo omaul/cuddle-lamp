@@ -8,7 +8,6 @@ interface PresetPickerProps {
     choices: KnobChoices;
     position: number;
     isDisabled: boolean;
-    heading?: string;
     isCompact?: boolean;
     onSelect: (position: number) => void;
 }
@@ -18,7 +17,6 @@ const PresetPicker: React.FC<PresetPickerProps> = ({
     choices,
     position,
     isDisabled,
-    heading,
     isCompact,
     onSelect,
 }) => {
@@ -54,12 +52,7 @@ const PresetPicker: React.FC<PresetPickerProps> = ({
 
     return (
         <View style={styles.container}>
-            <View style={styles.header}>
-                <Text accessibilityRole={heading ? 'header' : undefined} style={styles.title}>
-                    {heading ?? groupLabel}
-                </Text>
-                {heading && choices.unit !== '' && <Text style={styles.unit}>{choices.unit}</Text>}
-            </View>
+            <Text style={styles.title}>{groupLabel}</Text>
             <View accessibilityRole="radiogroup" accessibilityLabel={groupLabel} style={styles.grid}>
                 {rows.map((row, rowIndex) => {
                     const isPartialRow = isCompact && row.length < columnCount;

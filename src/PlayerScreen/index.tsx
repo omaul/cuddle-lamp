@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
     Animated,
+    BackHandler,
     Easing,
+    Image,
     Keyboard,
     KeyboardAvoidingView,
     Modal,
@@ -20,6 +22,7 @@ import Choice from '../components/Choice';
 import Knob from '../components/Knob';
 import PresetPicker from '../components/PresetPicker';
 import SceneOrder from '../components/SceneOrder';
+import SceneTabs, { getSceneTabIcon, MAX_SCENE_TABS } from '../components/SceneTabs';
 import { isVignetteScene } from '../components/SceneVignette';
 import SceneVisual, { type SceneVisualInput } from '../components/SceneVisual';
 import { getKnobChoice, type Scene } from '../player/catalog';
@@ -35,7 +38,7 @@ interface PlayerScreenProps {
     onArtworkStatic: (value: boolean) => void;
     isSceneOrderDefault: boolean;
     onSceneOrder: (ids: readonly string[]) => void;
-    onScene: (scene: Scene) => void;
+    onScene: (scene: Scene) => Promise<void>;
     onPlaying: (isPlaying: boolean) => void;
     onKnob: (id: string, value: number) => void;
     onResetKnobs: () => void;
@@ -92,6 +95,7 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
     const [selectedKnobBySceneId, setSelectedKnobBySceneId] = useState<Record<string, string>>({});
     const [sceneJson, setSceneJson] = useState('');
     const [timerMinutesInput, setTimerMinutesInput] = useState('');
+    const [isShowingMoreScenes, setIsShowingMoreScenes] = useState(false);
     const [openPanel, setOpenPanel] = useState<keyof typeof PANEL_TITLES | null>(null);
     const [sheetOffset] = useState(() => new Animated.Value(0));
     const [sheetProgress] = useState(() => new Animated.Value(0));
@@ -115,9 +119,7 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
     const visualInput = useRef<SceneVisualInput>(null);
     const visualArea = useRef({ width: 0, height: 0 });
     const gripStartY = useRef(0);
-    const sceneStrip = useRef<React.ComponentRef<typeof ScrollView>>(null);
-    const sceneStripWidth = useRef(0);
-    const sceneTabs = useRef(new Map<string, { x: number; width: number }>());
+    const pendingScene = useRef<{ id: string }>(null);
     const resetSheetOffset = useCallback(() => {
         Animated.spring(sheetOffset, { toValue: 0, useNativeDriver: true }).start();
     }, [sheetOffset]);
@@ -135,19 +137,21 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
             onPanResponderTerminate: resetSheetOffset,
         });
     }, [handleClosePanel, resetSheetOffset, sheetOffset]);
-    const revealScene = useCallback((id: string | null) => {
-        const tab = id === null ? undefined : sceneTabs.current.get(id);
-        if (tab && sceneStripWidth.current > 0) {
-            const x = Math.max(0, tab.x + (tab.width - sceneStripWidth.current) / 2);
-            sceneStrip.current?.scrollTo({ x, animated: false });
-        }
-    }, []);
     useEffect(() => {
-        revealScene(snapshot.sceneId);
-    }, [revealScene, snapshot.sceneId]);
+        if (!isShowingMoreScenes) return;
+        const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+            setIsShowingMoreScenes(false);
+            return true;
+        });
+        return () => subscription.remove();
+    }, [isShowingMoreScenes]);
     const isScrollablePanel = openPanel === 'tools' || openPanel === 'timer' || openPanel === 'sceneOrder';
     const PanelContent = isScrollablePanel ? ScrollView : View;
-    const scene = scenes.find((item) => item.id === snapshot.sceneId);
+    const scene = scenes.find(item => item.id === snapshot.sceneId);
+    const hasMoreScenes = scenes.length > MAX_SCENE_TABS;
+    const directScenes = hasMoreScenes ? scenes.slice(0, MAX_SCENE_TABS - 1) : scenes;
+    const moreScenes = hasMoreScenes ? scenes.slice(MAX_SCENE_TABS - 1) : [];
+    const isMoreSelected = isShowingMoreScenes || moreScenes.some(item => item.id === snapshot.sceneId);
     const knobLabels = (snapshot.knobLabels ?? scene?.knobs ?? []).filter(
         (knob) => snapshot.knobs[knob.id] !== undefined,
     );
@@ -163,6 +167,7 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
         ? getKnobChoice(frequencyKnob.choices, snapshot.knobs[frequencyKnob.id])
         : undefined;
     const overlayPointerEvents = Platform.OS === 'ios' && sceneId === 'relax' ? 'box-none' : 'auto';
+    const contentPointerEvents = isShowingMoreScenes ? 'auto' : overlayPointerEvents;
     const activeKnob = knobLabels.find((knob) => knob.id === selectedKnobBySceneId[sceneId]) ?? knobLabels[0];
     const hasStandaloneFrequency = frequencyKnob !== undefined && knobLabels.length === 1;
     const isPlaying = snapshot.status === 'playing' || snapshot.status === 'fading';
@@ -184,8 +189,24 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
         }
     };
 
+    const handleSelectScene = async (nextScene: Scene) => {
+        setIsShowingMoreScenes(false);
+        if (nextScene.id === (pendingScene.current?.id ?? snapshot.sceneId) && snapshot.status !== 'error') {
+            return;
+        }
+        const request = { id: nextScene.id };
+        pendingScene.current = request;
+        try {
+            await onScene(nextScene);
+        } finally {
+            if (pendingScene.current === request) {
+                pendingScene.current = null;
+            }
+        }
+    };
+
     const renderTimer = () => (
-        <View style={[styles.panel, styles.timerPanel, isToneScene && styles.toneTimerPanel]}>
+        <View style={[styles.panel, styles.timerPanel]}>
             <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`Таймер сна, ${timerLabel}`}
@@ -225,7 +246,6 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
             onPress={() => onPlaying(!isPlaying)}
             style={({ pressed }) => [
                 styles.play,
-                isToneScene && styles.tonePlay,
                 (pressed || !canPlay) && styles.pressed,
             ]}
         >
@@ -256,165 +276,177 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
         />
     );
 
-    return (
-        <View style={[styles.screen, isToneScene && styles.toneScreen]}>
-            {!isArtworkInVisualSpace && artwork}
-            <Overlay pointerEvents={overlayPointerEvents} style={styles.screen}>
-                <View pointerEvents={overlayPointerEvents} style={styles.content}>
-                    <View style={styles.topBar}>
+    const renderMoreScenes = () => (
+        <View style={styles.morePage}>
+            <Text accessibilityRole="header" style={styles.moreTitle}>Ещё</Text>
+            <ScrollView bounces={false} style={styles.moreScroll}>
+                <View style={styles.panel}>
+                    {moreScenes.map((item, index) => {
+                        const isSelected = item.id === snapshot.sceneId;
+                        return (
+                            <Pressable
+                                key={item.id}
+                                accessibilityRole="button"
+                                accessibilityLabel={item.name}
+                                accessibilityState={{ selected: isSelected }}
+                                onPress={() => void handleSelectScene(item)}
+                                style={({ pressed }) => [
+                                    styles.row,
+                                    index > 0 && styles.moreDivider,
+                                    pressed && styles.pressed,
+                                ]}
+                            >
+                                <Image
+                                    accessible={false}
+                                    source={getSceneTabIcon(item.id)}
+                                    style={[styles.moreIcon, isSelected && styles.moreSelectedIcon]}
+                                />
+                                <Text style={[styles.rowTitle, styles.moreRowTitle, isSelected && styles.accentText]}>
+                                    {item.name}
+                                </Text>
+                                {isSelected && <Text style={[styles.secondary, styles.accentText]}>✓</Text>}
+                            </Pressable>
+                        );
+                    })}
+                </View>
+            </ScrollView>
+        </View>
+    );
+
+    const renderPlayerContent = () => (
+        <>
+            <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Настройки"
+                accessibilityState={{ expanded: openPanel === 'settings' || openPanel === 'tools' || openPanel === 'sceneOrder' }}
+                onPress={() => {
+                    sheetOffset.setValue(0);
+                    setOpenPanel('settings');
+                }}
+                style={({ pressed }) => [styles.settingsButton, pressed && styles.pressed]}
+            >
+                <Text style={styles.gear}>{'⚙︎'}</Text>
+            </Pressable>
+            <View
+                style={[styles.visualSpace, hasToneArtwork && styles.toneVisualSpace]}
+                pointerEvents={sceneId === 'sleep' ? 'auto' : 'none'}
+                onLayout={({ nativeEvent }) => {
+                    visualArea.current = nativeEvent.layout;
+                }}
+                onTouchStart={(event) => visualInput.current?.handleTouches(event, visualArea.current)}
+                onTouchMove={(event) => visualInput.current?.handleTouches(event, visualArea.current)}
+                onTouchEnd={(event) => visualInput.current?.handleTouchEnd(event)}
+                onTouchCancel={(event) => visualInput.current?.handleTouchEnd(event)}
+            >
+                {isArtworkInVisualSpace && artwork}
+            </View>
+            <View style={styles.sceneHeading}>
+                <Text accessibilityRole="header" style={styles.sceneTitle}>
+                    {sceneName}
+                </Text>
+                {!isToneScene && (
+                    <Text accessibilityLiveRegion="polite" style={[styles.secondary, styles.sceneStatus]}>
+                        {[scene?.purpose, STATUS_LABELS[snapshot.status]].filter(Boolean).join(' · ')}
+                    </Text>
+                )}
+            </View>
+            {error && (
+                <Text accessibilityRole="alert" style={styles.error}>
+                    {error}
+                </Text>
+            )}
+            {!isToneScene && (
+                <View style={styles.transport}>
+                    {renderTimer()}
+                    {renderPlayButton()}
+                </View>
+            )}
+            {activeKnob && (
+                <View style={[styles.soundPanel, hasStandaloneFrequency && styles.standalonePresetPanel]}>
+                    {activeKnob.choices ? (
+                        <PresetPicker
+                            key={`${sceneId}/${activeKnob.id}`}
+                            title={activeKnob.name}
+                            choices={activeKnob.choices}
+                            position={snapshot.knobs[activeKnob.id]}
+                            isDisabled={!canPlay}
+                            isCompact={hasStandaloneFrequency}
+                            onSelect={next => onKnob(activeKnob.id, next)}
+                        />
+                    ) : (
+                        <Knob
+                            key={`${sceneId}/${activeKnob.id}`}
+                            title={activeKnob.name}
+                            value={snapshot.knobs[activeKnob.id]}
+                            disabled={!canPlay}
+                            onChange={(next) => onKnob(activeKnob.id, next)}
+                        />
+                    )}
+                    {(!activeKnob.choices || knobLabels.length > 1) && (
                         <ScrollView
-                            ref={sceneStrip}
                             horizontal
-                            bounces={false}
-                            style={styles.sceneStrip}
                             showsHorizontalScrollIndicator={false}
-                            contentContainerStyle={styles.scenes}
-                            onLayout={({ nativeEvent }) => {
-                                sceneStripWidth.current = nativeEvent.layout.width;
-                                revealScene(snapshot.sceneId);
-                            }}
+                            contentContainerStyle={styles.parameters}
                         >
-                            {scenes.map((item) => {
-                                const isSelected = item.id === snapshot.sceneId;
+                            {knobLabels.map((knob) => {
+                                const isSelected = knob.id === activeKnob.id;
                                 return (
                                     <Pressable
-                                        key={item.id}
+                                        key={knob.id}
                                         accessibilityRole="tab"
-                                        accessibilityLabel={item.name}
                                         accessibilityState={{ selected: isSelected }}
-                                        onPress={() => onScene(item)}
-                                        onLayout={({ nativeEvent }) => {
-                                            sceneTabs.current.set(item.id, nativeEvent.layout);
-                                            if (isSelected) revealScene(item.id);
-                                        }}
-                                        style={({ pressed }) => [
-                                            styles.scene,
-                                            isSelected && styles.activeScene,
-                                            pressed && styles.pressed,
-                                        ]}
+                                        onPress={() =>
+                                            setSelectedKnobBySceneId((items) => ({
+                                                ...items,
+                                                [sceneId]: knob.id,
+                                            }))
+                                        }
+                                        style={[styles.parameter, isSelected && styles.selectedParameter]}
                                     >
-                                        <Text style={[styles.sceneLabel, isSelected && styles.accentText]}>
-                                            {item.shortName ?? item.name}
+                                        <Text style={[styles.parameterLabel, isSelected && styles.accentText]}>
+                                            {knob.name}
                                         </Text>
                                     </Pressable>
                                 );
                             })}
                         </ScrollView>
+                    )}
+                    {!hasStandaloneFrequency && (
                         <Pressable
                             accessibilityRole="button"
-                            accessibilityLabel="Настройки"
-                            accessibilityState={{ expanded: openPanel === 'settings' || openPanel === 'tools' || openPanel === 'sceneOrder' }}
-                            onPress={() => {
-                                sheetOffset.setValue(0);
-                                setOpenPanel('settings');
-                            }}
-                            style={({ pressed }) => [styles.settingsButton, pressed && styles.pressed]}
+                            accessibilityState={{ disabled: !canPlay }}
+                            disabled={!canPlay}
+                            onPress={onResetKnobs}
+                            style={({ pressed }) => [styles.resetKnobs, (pressed || !canPlay) && styles.pressed]}
                         >
-                            <Text style={styles.gear}>{'⚙︎'}</Text>
+                            <Text style={styles.secondary}>Вернуть авторский звук</Text>
                         </Pressable>
-                    </View>
-                    <View
-                        style={[styles.visualSpace, hasToneArtwork && styles.toneVisualSpace]}
-                        pointerEvents={sceneId === 'sleep' ? 'auto' : 'none'}
-                        onLayout={({ nativeEvent }) => {
-                            visualArea.current = nativeEvent.layout;
-                        }}
-                        onTouchStart={(event) => visualInput.current?.handleTouches(event, visualArea.current)}
-                        onTouchMove={(event) => visualInput.current?.handleTouches(event, visualArea.current)}
-                        onTouchEnd={(event) => visualInput.current?.handleTouchEnd(event)}
-                        onTouchCancel={(event) => visualInput.current?.handleTouchEnd(event)}
-                    >
-                        {isArtworkInVisualSpace && artwork}
-                    </View>
-                    {!isToneScene && (
-                        <View style={styles.hero}>
-                            <View style={styles.heroText}>
-                                <Text accessibilityRole="header" style={styles.title}>
-                                    {sceneName}
-                                </Text>
-                                <Text accessibilityLiveRegion="polite" style={styles.secondary}>
-                                    {[scene?.purpose, STATUS_LABELS[snapshot.status]].filter(Boolean).join(' · ')}
-                                </Text>
-                            </View>
-                            {renderPlayButton()}
-                        </View>
                     )}
-                    {error && (
-                        <Text accessibilityRole="alert" style={styles.error}>
-                            {error}
-                        </Text>
-                    )}
-                    {!isToneScene && renderTimer()}
-                    {activeKnob && (
-                        <View style={[styles.soundPanel, hasStandaloneFrequency && styles.standalonePresetPanel]}>
-                            {activeKnob.choices ? (
-                                <PresetPicker
-                                    key={`${sceneId}/${activeKnob.id}`}
-                                    title={activeKnob.name}
-                                    choices={activeKnob.choices}
-                                    position={snapshot.knobs[activeKnob.id]}
-                                    isDisabled={!canPlay}
-                                    heading={hasStandaloneFrequency ? sceneName : undefined}
-                                    isCompact={hasStandaloneFrequency}
-                                    onSelect={next => onKnob(activeKnob.id, next)}
-                                />
-                            ) : (
-                                <Knob
-                                    key={`${sceneId}/${activeKnob.id}`}
-                                    title={activeKnob.name}
-                                    value={snapshot.knobs[activeKnob.id]}
-                                    disabled={!canPlay}
-                                    onChange={(next) => onKnob(activeKnob.id, next)}
-                                />
-                            )}
-                            {(!activeKnob.choices || knobLabels.length > 1) && (
-                                <ScrollView
-                                    horizontal
-                                    showsHorizontalScrollIndicator={false}
-                                    contentContainerStyle={styles.parameters}
-                                >
-                                    {knobLabels.map((knob) => {
-                                        const isSelected = knob.id === activeKnob.id;
-                                        return (
-                                            <Pressable
-                                                key={knob.id}
-                                                accessibilityRole="tab"
-                                                accessibilityState={{ selected: isSelected }}
-                                                onPress={() =>
-                                                    setSelectedKnobBySceneId((items) => ({
-                                                        ...items,
-                                                        [sceneId]: knob.id,
-                                                    }))
-                                                }
-                                                style={[styles.parameter, isSelected && styles.activeScene]}
-                                            >
-                                                <Text style={[styles.sceneLabel, isSelected && styles.accentText]}>
-                                                    {knob.name}
-                                                </Text>
-                                            </Pressable>
-                                        );
-                                    })}
-                                </ScrollView>
-                            )}
-                            {!hasStandaloneFrequency && (
-                                <Pressable
-                                    accessibilityRole="button"
-                                    accessibilityState={{ disabled: !canPlay }}
-                                    disabled={!canPlay}
-                                    onPress={onResetKnobs}
-                                    style={({ pressed }) => [styles.resetKnobs, (pressed || !canPlay) && styles.pressed]}
-                                >
-                                    <Text style={styles.secondary}>Вернуть авторский звук</Text>
-                                </Pressable>
-                            )}
-                        </View>
-                    )}
-                    {isToneScene && (
-                        <View style={styles.toneTransport}>
-                            {renderTimer()}
-                            {renderPlayButton()}
-                        </View>
-                    )}
+                </View>
+            )}
+            {isToneScene && (
+                <View style={styles.transport}>
+                    {renderTimer()}
+                    {renderPlayButton()}
+                </View>
+            )}
+        </>
+    );
+
+    return (
+        <View style={[styles.screen, isToneScene && !isShowingMoreScenes && styles.toneScreen]}>
+            {!isShowingMoreScenes && !isArtworkInVisualSpace && artwork}
+            <Overlay pointerEvents={contentPointerEvents} style={styles.screen}>
+                <View pointerEvents={contentPointerEvents} style={styles.content}>
+                    {isShowingMoreScenes ? renderMoreScenes() : renderPlayerContent()}
+                    <SceneTabs
+                        scenes={directScenes}
+                        selectedId={isShowingMoreScenes ? null : snapshot.sceneId}
+                        hasMoreScenes={hasMoreScenes}
+                        isMoreSelected={isMoreSelected}
+                        onSelect={item => void handleSelectScene(item)}
+                        onMorePress={() => setIsShowingMoreScenes(isShowing => !isShowing)}
+                    />
                 </View>
             </Overlay>
             <Modal

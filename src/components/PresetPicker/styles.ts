@@ -3,20 +3,12 @@ import { colors } from '../../theme';
 
 const styles = StyleSheet.create({
     container: { gap: 8, padding: 12 },
-    header: {
-        flexDirection: 'row',
-        alignItems: 'baseline',
-        justifyContent: 'space-between',
-        gap: 8,
-        paddingHorizontal: 4,
-    },
     title: {
         color: colors.text,
         fontSize: 16,
         fontWeight: '600',
-        flexShrink: 1,
+        paddingHorizontal: 4,
     },
-    unit: { color: colors.secondary, fontSize: 14 },
     grid: {
         gap: 4,
         padding: 4,

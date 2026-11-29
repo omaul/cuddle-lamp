@@ -71,7 +71,7 @@ const PlayerContainer: React.FC<PlayerContainerProps> = ({ player, preferences, 
             isSceneOrderDefault={isSceneOrderDefault}
             onSceneOrder={handleSceneOrder}
             error={error ?? snapshot.error}
-            onScene={scene => { void handleCommand(() => player.loadScene(scene)); }}
+            onScene={scene => handleCommand(() => player.loadScene(scene))}
             onPlaying={isPlaying => { void handleCommand(() => player.setPlaying(isPlaying)); }}
             onKnob={(id, value) => {
                 if (snapshot.sceneId !== null) {

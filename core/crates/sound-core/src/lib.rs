@@ -23,6 +23,6 @@ pub use scene::{
     SimpleLayerSpec,
 };
 pub use session::{
-    BrightnessTarget, Scenario, ScenarioScene, SceneAutomation, SessionProgress, SessionRequest, SessionScene,
-    SessionSnapshot, StageSound, StageSpec,
+    BrightnessTarget, Scenario, ScenarioScene, SceneAutomation, SessionEndReason, SessionProgress, SessionRequest,
+    SessionResult, SessionScene, SessionSnapshot, StageSound, StageSpec,
 };

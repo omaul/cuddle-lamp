@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { AccessibilityInfo, Platform, View, type GestureResponderEvent } from 'react-native';
+import React, { useState } from 'react';
+import { Platform, View, type GestureResponderEvent } from 'react-native';
 import type { BellNote } from '../../player/Player';
 import GestureField from './GestureField';
 import SceneArtwork from './SceneArtwork';
@@ -21,13 +21,13 @@ interface SceneVisualProps {
     localMinute: number;
     isForeground: boolean;
     isStatic: boolean;
+    isMotionAllowed: boolean;
     inputRef: React.Ref<SceneVisualInput>;
 }
 
 export interface SceneArtworkProps extends Omit<SceneVisualProps, 'inputRef' | 'isStatic' | 'isForeground'> {
     width: number;
     height: number;
-    isMotionAllowed: boolean;
 }
 
 export interface SceneImpulse {
@@ -37,30 +37,10 @@ export interface SceneImpulse {
 }
 
 const SceneVisual: React.FC<SceneVisualProps> = ({
-    sceneId, isPlaying, rms, bells, frequencyHz, space, trainSpeed, localMinute, isForeground, isStatic, inputRef,
+    sceneId, isPlaying, rms, bells, frequencyHz, space, trainSpeed, localMinute, isForeground, isStatic,
+    isMotionAllowed, inputRef,
 }) => {
     const [size, setSize] = useState({ width: 0, height: 0 });
-    const [isMotionAllowed, setIsMotionAllowed] = useState(false);
-
-    useEffect(() => {
-        let isMounted = true;
-        let hasPreferenceChanged = false;
-        const preference = AccessibilityInfo.addEventListener('reduceMotionChanged', (isReduced) => {
-            hasPreferenceChanged = true;
-            setIsMotionAllowed(!isReduced);
-        });
-        AccessibilityInfo.isReduceMotionEnabled()
-            .then((isReduced) => {
-                if (isMounted && !hasPreferenceChanged) {
-                    setIsMotionAllowed(!isReduced);
-                }
-            })
-            .catch(() => {});
-        return () => {
-            isMounted = false;
-            preference.remove();
-        };
-    }, []);
 
     return (
         <View

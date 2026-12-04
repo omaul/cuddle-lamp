@@ -24,17 +24,18 @@ export interface Scene {
     json: string;
     shortName?: string;
     purpose?: string;
+    description?: string;
     knobs?: readonly (KnobLabel & { default?: number })[];
 }
 
 export const scenes: readonly Scene[] = [
-    { scene: focus },
-    { scene: relax },
-    { scene: sleep },
-    { scene: rain, shortName: 'Дождь', purpose: 'Чтение' },
-    { scene: groove, shortName: 'Грув', purpose: 'Рутинная работа' },
-    { scene: nightTrain, purpose: 'Отдых' },
-    { scene: solfeggio, shortName: 'Тоны' },
+    { scene: focus, description: 'Мягкий музыкальный фон для работы.' },
+    { scene: relax, description: 'Протяжные аккорды и редкие звонкие ноты.' },
+    { scene: sleep, description: 'Приглушённый фон без ритма.' },
+    { scene: rain, shortName: 'Дождь', purpose: 'Чтение', description: 'Дождь за окном с мягким шумом.' },
+    { scene: groove, shortName: 'Грув', purpose: 'Рутинная работа', description: 'Музыка с негромким ритмом.' },
+    { scene: nightTrain, purpose: 'Отдых', description: 'Шум вагона и мерный стук колёс.' },
+    { scene: solfeggio, shortName: 'Тоны', description: 'Ровный тон с выбором частоты.' },
 ].map(({ scene, ...metadata }) => ({
     id: scene.id,
     name: scene.name,

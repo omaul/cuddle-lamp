@@ -19,6 +19,7 @@ interface EngineSnapshot {
         knobs: Record<string, number>;
     } | null;
     session?: PlayerSnapshot['session'] | null;
+    sessionResult?: PlayerSnapshot['sessionResult'] | null;
 }
 
 const STATUS_BY_CODE: readonly PlayerStatus[] = ['loading', 'paused', 'playing', 'fading'];
@@ -73,6 +74,7 @@ export function createNativePlayer(module: Spec, initialScene: Scene, preference
             knobs: engine.scene?.knobs ?? {},
             remainingSeconds: engine.remainingSeconds === null ? null : Math.ceil(engine.remainingSeconds),
             session: engine.session ?? undefined,
+            sessionResult: engine.sessionResult ?? undefined,
             rms: engine.rms,
             bells: engine.bells,
             error: initialSceneError,

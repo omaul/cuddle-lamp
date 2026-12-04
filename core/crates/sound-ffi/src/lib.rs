@@ -359,6 +359,7 @@ pub unsafe extern "C" fn sound_engine_copy_snapshot(engine: *mut SoundEngine) ->
         "appliedCommand": state.applied_command,
         "scene": scene,
         "session": session,
+        "sessionResult": state.session_result,
     });
     CString::new(snapshot.to_string()).map_or(std::ptr::null_mut(), CString::into_raw)
 }

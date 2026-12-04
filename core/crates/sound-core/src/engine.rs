@@ -12,7 +12,8 @@ use crate::layers::{BellNote, LayerFrame, VOICE_COUNT};
 use crate::runtime::SceneRuntime;
 use crate::scene::{Scene, SceneError};
 use crate::session::{
-    LoadedScene, SessionProgress, SessionRequest, SessionRuntime, SessionSnapshot, Stage, is_stage_duration,
+    LoadedScene, SessionEndReason, SessionProgress, SessionRequest, SessionResult, SessionRuntime, SessionSnapshot,
+    Stage, is_stage_duration,
 };
 
 pub const PLAY_FADE_SECONDS: f32 = 2.5;
@@ -71,6 +72,7 @@ pub struct PlayerState {
     /// Номер последней команды, которую обработал аудиопоток.
     pub applied_command: u32,
     pub session: Option<SessionProgress>,
+    pub session_result: Option<SessionResult>,
     current_scene_key: u32,
     pending_scene_key: u32,
 }
@@ -182,6 +184,9 @@ struct SharedState {
     stage_index: AtomicU8,
     stage_remaining_milliseconds: AtomicU32,
     stage_entering: AtomicBool,
+    ended_session_id: AtomicU32,
+    session_end_reason: AtomicU8,
+    session_finishing: AtomicBool,
 }
 
 /// Читает состояние плеера из любого потока.
@@ -222,6 +227,12 @@ impl StateReader {
                         / 1000.0,
                     is_entering: self.shared.stage_entering.load(Ordering::SeqCst),
                 }),
+                session_result: SessionEndReason::from_u8(self.shared.session_end_reason.load(Ordering::SeqCst))
+                    .map(|reason| SessionResult {
+                        id: self.shared.ended_session_id.load(Ordering::SeqCst),
+                        reason,
+                        is_finishing: self.shared.session_finishing.load(Ordering::SeqCst),
+                    }),
             };
             if version == self.shared.snapshot_version.load(Ordering::SeqCst) {
                 return state;
@@ -250,6 +261,9 @@ pub fn create(sample_rate: f32) -> (Controller, Processor) {
         stage_index: AtomicU8::new(0),
         stage_remaining_milliseconds: AtomicU32::new(0),
         stage_entering: AtomicBool::new(false),
+        ended_session_id: AtomicU32::new(0),
+        session_end_reason: AtomicU8::new(0),
+        session_finishing: AtomicBool::new(false),
     });
 
     let controller = Controller {
@@ -278,6 +292,7 @@ pub fn create(sample_rate: f32) -> (Controller, Processor) {
         outgoing: None,
         pending_scene: None,
         session: None,
+        ended_session: None,
         session_automation_frames: 0,
         crossfade_position: 1.0,
         crossfade_step: 1.0 / (SCENE_CROSSFADE_SECONDS * sample_rate),
@@ -679,6 +694,7 @@ pub struct Processor {
     outgoing: Option<LoadedScene>,
     pending_scene: Option<LoadedScene>,
     session: Option<Box<SessionRuntime>>,
+    ended_session: Option<(u32, SessionEndReason)>,
     session_automation_frames: u64,
     crossfade_position: f32,
     crossfade_step: f32,
@@ -738,7 +754,8 @@ impl Processor {
             self.applied_command = self.applied_command.wrapping_add(1);
             match command {
                 Command::LoadScene(scene) => {
-                    self.cancel_session();
+                    self.ended_session = None;
+                    self.finish_session(SessionEndReason::Replaced);
                     self.load(scene);
                 }
                 Command::StartSession(session) => self.start_session(session),
@@ -756,11 +773,18 @@ impl Processor {
                 }
                 Command::EndSession(id) => {
                     if self.session.as_ref().is_some_and(|session| session.id == id) {
-                        self.cancel_session();
+                        self.finish_session(SessionEndReason::Stopped);
                         self.begin_stopping(PAUSE_FADE_SECONDS);
                     }
                 }
-                Command::Play => self.start_playing(),
+                Command::Play => {
+                    if self.ended_session.is_some_and(|(_, reason)| {
+                        matches!(reason, SessionEndReason::Silence | SessionEndReason::Stopped | SessionEndReason::Timer)
+                    }) {
+                        self.ended_session = None;
+                    }
+                    self.start_playing();
+                }
                 Command::Pause => self.begin_stopping(PAUSE_FADE_SECONDS),
                 Command::SetKnob { key, index, position } => {
                     if let Some((target, is_silent)) = self.knob_target(key) {
@@ -801,7 +825,8 @@ impl Processor {
     }
 
     fn start_session(&mut self, session: Box<SessionRuntime>) {
-        self.cancel_session();
+        self.ended_session = None;
+        self.finish_session(SessionEndReason::Replaced);
         self.session = Some(session);
         self.load_stage_scene();
         self.start_playing();
@@ -817,8 +842,9 @@ impl Processor {
         self.load(scene);
     }
 
-    fn cancel_session(&mut self) {
+    fn finish_session(&mut self, reason: SessionEndReason) {
         let Some(session) = self.session.take() else { return };
+        self.ended_session = Some((session.id, reason));
         if self.pending_scene.as_ref().is_some_and(|scene| scene.key == session.scene_key()) {
             let scene = self.pending_scene.take().unwrap();
             self.dispose(Retired::Scene(scene));
@@ -833,10 +859,11 @@ impl Processor {
             return;
         }
         let finale = session.take_final_scene();
-        self.cancel_session();
         if let Some(scene) = finale {
+            self.finish_session(SessionEndReason::FinalScene);
             self.load(scene);
         } else {
+            self.finish_session(SessionEndReason::Silence);
             self.begin_stopping(SESSION_FINAL_FADE_SECONDS);
         }
     }
@@ -987,7 +1014,7 @@ impl Processor {
             Some(0) => {
                 self.timer_samples_left = None;
                 self.timer_expired = true;
-                self.cancel_session();
+                self.finish_session(SessionEndReason::Timer);
                 self.begin_stopping(TIMER_FADE_SECONDS);
             }
             Some(samples_left) => self.timer_samples_left = Some(samples_left - 1),
@@ -1063,6 +1090,18 @@ impl Processor {
             self.shared.stage_remaining_milliseconds.store(remaining as u32, Ordering::SeqCst);
             let is_entering = self.current.as_ref().is_none_or(|scene| scene.key != session.scene_key());
             self.shared.stage_entering.store(is_entering, Ordering::SeqCst);
+        }
+        if let Some((id, reason)) = self.ended_session {
+            let is_finishing = match reason {
+                SessionEndReason::FinalScene => self.outgoing.is_some() || self.pending_scene.is_some(),
+                SessionEndReason::Replaced => false,
+                _ => self.status == PlaybackStatus::Stopping,
+            };
+            self.shared.ended_session_id.store(id, Ordering::SeqCst);
+            self.shared.session_finishing.store(is_finishing, Ordering::SeqCst);
+            self.shared.session_end_reason.store(reason as u8, Ordering::SeqCst);
+        } else {
+            self.shared.session_end_reason.store(0, Ordering::SeqCst);
         }
         self.shared.snapshot_version.fetch_add(1, Ordering::SeqCst);
     }

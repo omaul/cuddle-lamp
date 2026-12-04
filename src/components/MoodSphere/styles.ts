@@ -1,0 +1,81 @@
+import { StyleSheet } from 'react-native';
+
+export const SPHERE_SIZE = 178;
+
+export default StyleSheet.create({
+    touchArea: { alignSelf: 'stretch', alignItems: 'center' },
+    sphereArea: { alignSelf: 'stretch', alignItems: 'center', paddingTop: 18, paddingBottom: 10 },
+    shadow: {
+        position: 'absolute',
+        bottom: 1,
+        alignSelf: 'center',
+        height: 23,
+        backgroundImage: 'radial-gradient(ellipse at center, #070605cf 0%, #08060460 48%, #08060400 74%)',
+    },
+    lamp: { position: 'relative' },
+    fallbackLamp: {
+        borderWidth: StyleSheet.hairlineWidth,
+        borderColor: '#f5ebe456',
+        overflow: 'hidden',
+    },
+    glass: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
+    lighting: {
+        position: 'absolute',
+        top: 0,
+        right: 0,
+        bottom: 0,
+        left: 0,
+        backgroundImage: 'radial-gradient(ellipse at 40% 36%, #17121e00 0%, #17121e00 36%, #17121e18 57%, #120e1a58 79%, #110d1770 100%)',
+    },
+    surfaceReflection: {
+        position: 'absolute',
+        top: 0,
+        right: 0,
+        bottom: 0,
+        left: 0,
+        backgroundImage: 'radial-gradient(ellipse at 24% 19%, #fff8ef44 0%, #fff3e818 22%, #fcf1ec06 42%, #fff7ec00 62%)',
+    },
+    deepGlow: {
+        position: 'absolute',
+        top: '16%',
+        left: '12%',
+        width: '94%',
+        height: '90%',
+        backgroundImage: 'radial-gradient(ellipse at 54% 54%, #e8e5ffab 0%, #e3dcff6e 26%, #d2cdff2e 46%, #d4cbff00 71%)',
+    },
+    glow: {
+        position: 'absolute',
+        top: '8%',
+        left: '4%',
+        width: '86%',
+        height: '82%',
+        backgroundImage: 'radial-gradient(ellipse at 41% 43%, #fff9eedb 0%, #fff4df93 22%, #fff0db45 41%, #ffeece0d 60%, #ffeecd00 74%)',
+    },
+    echo: {
+        position: 'absolute',
+        top: '34%',
+        left: '29%',
+        width: '71%',
+        height: '62%',
+        backgroundImage: 'radial-gradient(ellipse at 53% 48%, #edf1ff08 0%, #edf1ff2e 23%, #edf1ff96 39%, #edf1ff38 55%, #edf1ff00 75%)',
+    },
+    moodMatrix: {
+        position: 'absolute',
+        top: 10,
+        left: 0,
+        borderRadius: 9,
+        overflow: 'hidden',
+        backgroundColor: '#211c1899',
+        borderWidth: StyleSheet.hairlineWidth,
+        borderColor: '#3e332c',
+    },
+    moodRow: { flexDirection: 'row' },
+    moodStop: {
+        width: 26,
+        height: 26,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    moodDot: { width: 6, height: 6, borderRadius: 3 },
+    selectedMoodDot: { width: 10, height: 10, borderRadius: 5, borderWidth: 1, borderColor: '#f1ded0' },
+});

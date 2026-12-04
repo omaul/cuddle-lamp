@@ -21,6 +21,12 @@ export interface SessionSnapshot extends SessionStageId {
     isEntering: boolean;
 }
 
+export interface SessionResult {
+    id: number;
+    reason: 'silence' | 'finalScene' | 'stopped' | 'timer' | 'replaced';
+    isFinishing: boolean;
+}
+
 export interface PlayerSnapshot {
     status: PlayerStatus;
     sceneId: string | null;
@@ -30,6 +36,7 @@ export interface PlayerSnapshot {
     knobs: Readonly<Record<string, number>>;
     remainingSeconds: number | null;
     session?: SessionSnapshot;
+    sessionResult?: SessionResult;
     rms: number;
     bells?: readonly BellNote[];
     error?: string;

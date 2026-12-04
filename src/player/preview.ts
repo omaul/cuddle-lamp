@@ -1,5 +1,5 @@
 import { getInitialKnobs, scenes, snapKnobPosition } from './catalog';
-import type { Player, PlayerSnapshot, PlayerStatus } from './Player';
+import type { Player, PlayerSnapshot, PlayerStatus, SessionResult } from './Player';
 import { createPlayerPreferences } from './preferences';
 import { getStageSeconds, type SessionRequest } from './sessions';
 
@@ -72,23 +72,31 @@ export function createPreviewPlayer(preferences = createPlayerPreferences()): Pl
     };
 
     const finishSession = (now: number, useFinale: boolean) => {
-        const request = activeSession?.request;
+        if (!activeSession) {
+            return;
+        }
+        const { id, request } = activeSession;
         activeSession = undefined;
-        const finalScene = request?.scenario.finalScene;
-        if (useFinale && request?.playFinalScene && finalScene !== undefined) {
+        const finalScene = request.scenario.finalScene;
+        if (useFinale && request.playFinalScene && finalScene !== undefined) {
             loadedScene = request.scenes[finalScene];
             update({
                 session: undefined,
+                sessionResult: { id, reason: 'finalScene', isFinishing: false },
                 sceneId: loadedScene.id,
                 sceneName: loadedScene.name,
                 knobs: { ...getInitialKnobs(loadedScene), ...preferences.getKnobs(loadedScene) },
             });
-        } else if (snapshot.status === 'playing' || snapshot.status === 'fading') {
+            return;
+        }
+        const isFinishing = snapshot.status === 'playing' || snapshot.status === 'fading';
+        const sessionResult: SessionResult = { id, reason: useFinale ? 'silence' : 'stopped', isFinishing };
+        if (isFinishing) {
             timerDeadline = null;
             fadeDeadline = now + PAUSE_FADE_MILLISECONDS;
-            update({ session: undefined, status: 'fading', rms: 0.04 * volume });
+            update({ session: undefined, sessionResult, status: 'fading', rms: 0.04 * volume });
         } else {
-            update({ session: undefined });
+            update({ session: undefined, sessionResult });
         }
     };
 
@@ -107,7 +115,12 @@ export function createPreviewPlayer(preferences = createPlayerPreferences()): Pl
         const now = Date.now();
         if (fadeDeadline !== null && now >= fadeDeadline) {
             fadeDeadline = null;
-            update({ status: 'paused', rms: 0 });
+            const result = snapshot.sessionResult;
+            update({
+                status: 'paused',
+                rms: 0,
+                sessionResult: result?.isFinishing ? { ...result, isFinishing: false } : result,
+            });
         } else if (timerDeadline !== null) {
             timerMilliseconds = Math.max(0, timerDeadline - now);
             const remainingSeconds = Math.ceil(timerMilliseconds / 1000);
@@ -115,13 +128,21 @@ export function createPreviewPlayer(preferences = createPlayerPreferences()): Pl
                 const expiresAt = timerDeadline + PREVIEW_TIMER_FADE_MILLISECONDS;
                 timerDeadline = null;
                 timerMilliseconds = null;
+                const isFinishing = now < expiresAt;
+                const sessionResult: SessionResult | undefined = activeSession
+                    ? { id: activeSession.id, reason: 'timer', isFinishing }
+                    : snapshot.sessionResult;
                 activeSession = undefined;
-                if (now >= expiresAt) {
-                    update({ status: 'paused', remainingSeconds: null, rms: 0, session: undefined });
-                } else {
+                if (isFinishing) {
                     fadeDeadline = expiresAt;
-                    update({ status: 'fading', remainingSeconds: null, rms: 0.04 * volume, session: undefined });
                 }
+                update({
+                    status: isFinishing ? 'fading' : 'paused',
+                    remainingSeconds: null,
+                    rms: isFinishing ? 0.04 * volume : 0,
+                    session: undefined,
+                    sessionResult,
+                });
             } else if (remainingSeconds !== snapshot.remainingSeconds) {
                 update({ remainingSeconds });
             }
@@ -158,6 +179,7 @@ export function createPreviewPlayer(preferences = createPlayerPreferences()): Pl
         },
         async loadScene(scene) {
             const canContinue = snapshot.status === 'playing' || snapshot.status === 'fading';
+            const replaced = activeSession;
             loadedScene = scene;
             activeSession = undefined;
             preferences.rememberScene(scene);
@@ -166,6 +188,7 @@ export function createPreviewPlayer(preferences = createPlayerPreferences()): Pl
                 sceneName: undefined,
                 isSessionScene: false,
                 session: undefined,
+                sessionResult: replaced ? { id: replaced.id, reason: 'replaced', isFinishing: false } : undefined,
                 knobs: { ...getInitialKnobs(scene), ...preferences.getKnobs(scene) },
                 status: canContinue ? snapshot.status : 'paused',
                 error: undefined,
@@ -176,6 +199,7 @@ export function createPreviewPlayer(preferences = createPlayerPreferences()): Pl
             const now = Date.now();
             fadeDeadline = null;
             timerDeadline = timerMilliseconds === null ? null : now + timerMilliseconds;
+            const replaced = activeSession;
             activeSession = {
                 request,
                 id: ++nextSessionId,
@@ -191,6 +215,7 @@ export function createPreviewPlayer(preferences = createPlayerPreferences()): Pl
                 isSessionScene: true,
                 knobs: { ...getInitialKnobs(loadedScene), ...preferences.getKnobs(loadedScene) },
                 session: getStageSnapshot(activeSession),
+                sessionResult: replaced ? { id: replaced.id, reason: 'replaced', isFinishing: false } : undefined,
                 rms: 0.12 * volume,
                 error: undefined,
             });
@@ -227,7 +252,12 @@ export function createPreviewPlayer(preferences = createPlayerPreferences()): Pl
                 if (activeSession) {
                     activeSession.tickedAt = now;
                 }
-                update({ status: 'playing', rms: 0.12 * volume });
+                const result = snapshot.sessionResult;
+                update({
+                    status: 'playing',
+                    rms: 0.12 * volume,
+                    sessionResult: result?.reason === 'finalScene' || result?.reason === 'replaced' ? result : undefined,
+                });
             } else if (snapshot.status === 'playing' || snapshot.status === 'fading') {
                 timerDeadline = null;
                 fadeDeadline = now + PAUSE_FADE_MILLISECONDS;
@@ -291,6 +321,7 @@ export function createPreviewPlayer(preferences = createPlayerPreferences()): Pl
                 status,
                 remainingSeconds: null,
                 session: undefined,
+                sessionResult: undefined,
                 rms: LEVEL_BY_STATUS[status] * volume,
                 error: status === 'error' ? 'Не удалось открыть сцену. Выберите сцену ещё раз.' : undefined,
             });

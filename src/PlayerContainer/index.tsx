@@ -17,9 +17,11 @@ interface PlayerContainerProps {
 const PlayerContainer: React.FC<PlayerContainerProps> = ({ player, preferences, isArtworkStatic, onArtworkStatic, onScenario }) => {
     const snapshot = useSyncExternalStore(player.subscribe, player.getSnapshot);
     const [error, setError] = useState<string>();
+    const [isStartingScenario, setIsStartingScenario] = useState(false);
     const [catalog, setCatalog] = useState<readonly Scene[]>(scenes);
     const [sceneOrder, setSceneOrder] = useState(() => preferences.getSceneOrder());
     const commandVersion = useRef(0);
+    const startingScenario = useRef(false);
     const orderedScenes = useMemo(() => orderScenes(catalog, sceneOrder), [catalog, sceneOrder]);
     const isSceneOrderDefault = orderedScenes.every((scene, index) => scene === catalog[index]);
 
@@ -42,8 +44,18 @@ const PlayerContainer: React.FC<PlayerContainerProps> = ({ player, preferences, 
         }
     };
 
-    const handleStartScenario = (options: SessionOptions) => {
-        return handleCommand(() => player.startSession(createSessionRequest(options, catalog)));
+    const handleStartScenario = async (options: SessionOptions) => {
+        if (startingScenario.current) {
+            return false;
+        }
+        startingScenario.current = true;
+        setIsStartingScenario(true);
+        try {
+            return await handleCommand(() => player.startSession(createSessionRequest(options, catalog)));
+        } finally {
+            startingScenario.current = false;
+            setIsStartingScenario(false);
+        }
     };
 
     const handleScenario = onScenario ? (status: PlayerStatus) => {
@@ -74,11 +86,22 @@ const PlayerContainer: React.FC<PlayerContainerProps> = ({ player, preferences, 
         <PlayerScreen
             scenes={orderedScenes}
             snapshot={snapshot}
+            lastScene={preferences.getLastScene()}
+            isStartingScenario={isStartingScenario}
             {...{ isArtworkStatic, onArtworkStatic }}
             isSceneOrderDefault={isSceneOrderDefault}
             onSceneOrder={handleSceneOrder}
             error={error ?? snapshot.error}
-            onScene={scene => handleCommand(() => player.loadScene(scene))}
+            onScene={(scene, shouldPlay) => handleCommand(async () => {
+                const current = player.getSnapshot();
+                if (!shouldPlay || current.sceneId !== scene.id || current.session || current.isSessionScene
+                    || current.status === 'error') {
+                    await player.loadScene(scene);
+                }
+                if (shouldPlay && player.getSnapshot().status !== 'playing') {
+                    await player.setPlaying(true);
+                }
+            })}
             onPlaying={isPlaying => { void handleCommand(() => player.setPlaying(isPlaying)); }}
             onKnob={(id, value) => {
                 if (snapshot.sceneId !== null) {

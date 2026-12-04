@@ -51,6 +51,39 @@ test('при возврате на экран загружает сцену по
     expect(remove).toHaveBeenCalledTimes(1);
 });
 
+test('при возврате из фона показывает финал, даже если опрос пропустил затухание', () => {
+    let activate;
+    AppState.addEventListener.mockImplementation((_event, listener) => {
+        activate = listener;
+        return { remove() {} };
+    });
+    const engine = {
+        status: 2,
+        remainingSeconds: null,
+        rms: 0.1,
+        appliedCommand: 1,
+        scene: { sceneId: 'evening-lamp', name: 'Вечерняя лампа', isSessionScene: true, knobs: {} },
+        session: { id: 1, name: 'Вечерняя лампа', stageName: 'Мягкий фон', remainingSeconds: 1 },
+    };
+    const player = createNativePlayer({ readSnapshot: () => JSON.stringify(engine) }, scenes[0]);
+    const unsubscribe = player.subscribe(() => {});
+    try {
+        expect(player.getSnapshot().session?.id).toBe(1);
+        engine.status = 1;
+        engine.rms = 0;
+        engine.session = null;
+        engine.sessionResult = { id: 1, reason: 'silence', isFinishing: false };
+        activate('active');
+        expect(player.getSnapshot()).toMatchObject({
+            status: 'paused',
+            session: undefined,
+            sessionResult: { id: 1, reason: 'silence', isFinishing: false },
+        });
+    } finally {
+        unsubscribe();
+    }
+});
+
 test('восстанавливает встроенные сцены на паузе и сбрасывает ручки только у открытой сцены', async () => {
     AppState.addEventListener.mockReturnValue({ remove() {} });
     const focus = scenes.find(scene => scene.id === 'focus');

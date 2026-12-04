@@ -182,6 +182,38 @@ pub struct SessionSnapshot<'a> {
     pub is_entering: bool,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[repr(u8)]
+#[serde(rename_all = "camelCase")]
+pub enum SessionEndReason {
+    Silence = 1,
+    FinalScene,
+    Stopped,
+    Timer,
+    Replaced,
+}
+
+impl SessionEndReason {
+    pub(crate) fn from_u8(value: u8) -> Option<Self> {
+        match value {
+            1 => Some(Self::Silence),
+            2 => Some(Self::FinalScene),
+            3 => Some(Self::Stopped),
+            4 => Some(Self::Timer),
+            5 => Some(Self::Replaced),
+            _ => None,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SessionResult {
+    pub id: u32,
+    pub reason: SessionEndReason,
+    pub is_finishing: bool,
+}
+
 pub(crate) struct LoadedScene {
     pub key: u32,
     pub runtime: Box<SceneRuntime>,

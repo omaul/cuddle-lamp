@@ -2,6 +2,8 @@ import React, { useRef, useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 import {
     EVENING_DURATIONS,
+    DEFAULT_EVENING_SESSION,
+    DEFAULT_FOCUS_SESSION,
     MAX_SESSION_MINUTES,
     isSessionMinutes,
     type EveningDuration,
@@ -20,10 +22,10 @@ interface ScenarioSetupProps {
 }
 
 const ScenarioSetup: React.FC<ScenarioSetupProps> = ({ kind, canStart, error, onStart, onStarted }) => {
-    const [minutes, setMinutes] = useState<EveningDuration>(20);
-    const [finale, setFinale] = useState<'silence' | 'sleep'>('silence');
-    const [workInput, setWorkInput] = useState('25');
-    const [breakInput, setBreakInput] = useState('5');
+    const [minutes, setMinutes] = useState<EveningDuration>(DEFAULT_EVENING_SESSION.minutes);
+    const [finale, setFinale] = useState<'silence' | 'sleep'>(DEFAULT_EVENING_SESSION.finale);
+    const [workInput, setWorkInput] = useState(String(DEFAULT_FOCUS_SESSION.workMinutes));
+    const [breakInput, setBreakInput] = useState(String(DEFAULT_FOCUS_SESSION.breakMinutes));
     const [isStarting, setIsStarting] = useState(false);
     const starting = useRef(false);
     const workMinutes = Number(workInput);

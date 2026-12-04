@@ -1,0 +1,43 @@
+{
+  "fill-specializations": [
+    {
+      "value": {
+        "linear-gradient": [
+          "extended-srgb:0.471,0.412,0.529,1.000",
+          "extended-srgb:0.267,0.220,0.310,1.000"
+        ],
+        "orientation": {
+          "start": { "x": 0.5, "y": 1 },
+          "stop": { "x": 0.5, "y": 0 }
+        }
+      }
+    },
+    {
+      "appearance": "dark",
+      "value": {
+        "linear-gradient": [
+          "extended-srgb:0.161,0.125,0.196,1.000",
+          "extended-srgb:0.082,0.075,0.122,1.000"
+        ],
+        "orientation": {
+          "start": { "x": 0.5, "y": 1 },
+          "stop": { "x": 0.5, "y": 0 }
+        }
+      }
+    }
+  ],
+  "groups": [
+    {
+      "layers": [
+        {
+          "image-name": "Ripple.png",
+          "name": "Свет и волна",
+          "position": { "scale": 1.04, "translation-in-points": [ 0, 0 ] }
+        }
+      ]
+    }
+  ],
+  "supported-platforms": {
+    "squares": [ "iOS" ]
+  }
+}

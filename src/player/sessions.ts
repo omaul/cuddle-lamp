@@ -4,6 +4,8 @@ import eveningScene from '../../scenes/evening-lamp.json';
 import { readSceneMetadata, type Scene } from './catalog';
 
 export const EVENING_DURATIONS = [10, 20, 40] as const;
+export const DEFAULT_EVENING_SESSION = { kind: 'evening', minutes: 20, finale: 'silence' } as const;
+export const DEFAULT_FOCUS_SESSION = { kind: 'focus', workMinutes: 25, breakMinutes: 5 } as const;
 export const STAGE_EXTENSION_MINUTES = 5;
 export const MAX_SESSION_MINUTES = 1440;
 

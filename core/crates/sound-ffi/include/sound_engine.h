@@ -107,6 +107,7 @@ SoundEngineState sound_engine_get_state(const SoundEngine *engine);
 uint32_t sound_engine_queued_command(const SoundEngine *engine);
 
 /* Снимок в JSON со сценой, ручками, текущим этапом сеанса и звучащими колокольчиками. */
+// Поле sessionResult содержит идентификатор сеанса, причину завершения и признак незаконченного финала.
 char *sound_engine_copy_snapshot(SoundEngine *engine);
 
 /* Освобождает строку, полученную через sound_engine_copy_snapshot. */

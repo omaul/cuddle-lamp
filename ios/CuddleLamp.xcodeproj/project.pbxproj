@@ -10,7 +10,9 @@
 		000000000000000000000009 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000006 /* AppDelegate.swift */; };
 		A03F0C010000000000000000 /* LampSceneComponentView.mm in Sources */ = {isa = PBXBuildFile; fileRef = A03F0C000000000000000000 /* LampSceneComponentView.mm */; settings = {COMPILER_FLAGS = "-fobjc-arc"; }; };
 		A03F0C010000000000000001 /* SceneDrawing.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A03F0C000000000000000001 /* SceneDrawing.cpp */; };
+		A08F0C010000000000000000 /* MoodLampMaskComponentView.mm in Sources */ = {isa = PBXBuildFile; fileRef = A08F0C000000000000000000 /* MoodLampMaskComponentView.mm */; settings = {COMPILER_FLAGS = "-fobjc-arc"; }; };
 		A05F0C010000000000000001 /* FocusGallery.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A05F0C000000000000000001 /* FocusGallery.cpp */; };
+		A06F0C010000000000000000 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = A06F0C000000000000000000 /* AppIcon.icon */; };
 		E7876168DA3C8B8B8D9FF00E /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 0FEB5161647A301DFAEC01A8 /* PrivacyInfo.xcprivacy */; };
 		FB5037632E1AE84AB7863989 /* libPods-CuddleLamp.a in Frameworks */ = {isa = PBXBuildFile; fileRef = EB8212A7B4E87D6EC5E70F8C /* libPods-CuddleLamp.a */; };
 /* End PBXBuildFile section */
@@ -24,8 +26,10 @@
 		A03F0C000000000000000000 /* LampSceneComponentView.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = LampSceneComponentView.mm; sourceTree = "<group>"; };
 		A03F0C000000000000000001 /* SceneDrawing.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SceneDrawing.cpp; sourceTree = "<group>"; };
 		A03F0C000000000000000002 /* SceneDrawing.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SceneDrawing.h; sourceTree = "<group>"; };
+		A08F0C000000000000000000 /* MoodLampMaskComponentView.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = MoodLampMaskComponentView.mm; sourceTree = "<group>"; };
 		A05F0C000000000000000001 /* FocusGallery.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = FocusGallery.cpp; sourceTree = "<group>"; };
 		A05F0C000000000000000002 /* FocusGallery.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = FocusGallery.h; sourceTree = "<group>"; };
+		A06F0C000000000000000000 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AppIcon.icon; sourceTree = "<group>"; };
 		DA69C34E400A888F597ED081 /* Pods-CuddleLamp.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-CuddleLamp.release.xcconfig"; path = "Target Support Files/Pods-CuddleLamp/Pods-CuddleLamp.release.xcconfig"; sourceTree = "<group>"; };
 		EB8212A7B4E87D6EC5E70F8C /* libPods-CuddleLamp.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-CuddleLamp.a"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -56,11 +60,13 @@
 			isa = PBXGroup;
 			children = (
 				000000000000000000000006 /* AppDelegate.swift */,
+				A06F0C000000000000000000 /* AppIcon.icon */,
 				A03F0C000000000000000002 /* SceneDrawing.h */,
 				A05F0C000000000000000002 /* FocusGallery.h */,
 				A03F0C000000000000000001 /* SceneDrawing.cpp */,
 				A05F0C000000000000000001 /* FocusGallery.cpp */,
 				A03F0C000000000000000000 /* LampSceneComponentView.mm */,
+				A08F0C000000000000000000 /* MoodLampMaskComponentView.mm */,
 				000000000000000000000007 /* Info.plist */,
 				0FEB5161647A301DFAEC01A8 /* PrivacyInfo.xcprivacy */,
 			);
@@ -146,6 +152,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A06F0C010000000000000000 /* AppIcon.icon in Resources */,
 				E7876168DA3C8B8B8D9FF00E /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -242,6 +249,7 @@
 				A03F0C010000000000000001 /* SceneDrawing.cpp in Sources */,
 				A05F0C010000000000000001 /* FocusGallery.cpp in Sources */,
 				A03F0C010000000000000000 /* LampSceneComponentView.mm in Sources */,
+				A08F0C010000000000000000 /* MoodLampMaskComponentView.mm in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -298,6 +306,7 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 93D331DF29CDD068AF262FF8 /* Pods-CuddleLamp.debug.xcconfig */;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = H3U35L96WY;
 				INFOPLIST_FILE = CuddleLamp/Info.plist;
@@ -323,6 +332,7 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = DA69C34E400A888F597ED081 /* Pods-CuddleLamp.release.xcconfig */;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = H3U35L96WY;
 				INFOPLIST_FILE = CuddleLamp/Info.plist;

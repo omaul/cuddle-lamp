@@ -1,7 +1,7 @@
 mod common;
 
 use common::{SAMPLE_RATE, evening_session, render, seconds_to_frames};
-use sound_core::{PlaybackStatus, Scenario, Scene, SessionRequest, SessionScene, create};
+use sound_core::{PlaybackStatus, Scenario, Scene, SessionEndReason, SessionRequest, SessionScene, create};
 
 #[test]
 fn evening_scales_duration_and_is_independent_of_block_size() {
@@ -80,30 +80,76 @@ fn stage_commands_are_scoped_and_pause_freezes_the_countdown() {
     assert_eq!(controller.state().session.unwrap().remaining_seconds, 4.0);
 
     controller.end_session(id).unwrap();
+    processor.render(&mut [], &mut []);
+    let result = controller.state().session_result.unwrap();
+    assert_eq!(result.id, id);
+    assert_eq!(result.reason, SessionEndReason::Stopped);
+    assert!(result.is_finishing);
     render(&mut processor, seconds_to_frames(2.0), 512);
     let (state, scene, session) = controller.playback_snapshot();
     assert_eq!(state.status, PlaybackStatus::Paused);
     assert!(session.is_none());
+    assert!(!state.session_result.unwrap().is_finishing);
     assert_eq!(scene.unwrap().scene_id, "evening-lamp");
 }
 
 #[test]
 fn both_finales_and_the_global_timer_are_owned_by_the_engine() {
-    for (sleep, timer, expected, status) in [
-        (true, None, "sleep", PlaybackStatus::Playing),
-        (false, None, "evening-lamp", PlaybackStatus::Stopping),
-        (true, Some(3.0), "evening-lamp", PlaybackStatus::Stopping),
+    for (sleep, timer, expected, status, reason, final_status) in [
+        (true, None, "sleep", PlaybackStatus::Playing, SessionEndReason::FinalScene, PlaybackStatus::Playing),
+        (false, None, "evening-lamp", PlaybackStatus::Stopping, SessionEndReason::Silence, PlaybackStatus::Paused),
+        (true, Some(3.0), "evening-lamp", PlaybackStatus::Stopping, SessionEndReason::Timer, PlaybackStatus::Paused),
     ] {
         let (mut controller, mut processor) = create(SAMPLE_RATE);
         controller.set_timer(timer).unwrap();
         controller.start_session(&evening_session([1.0; 3], sleep)).unwrap();
+        processor.render(&mut [], &mut []);
+        let session_id = controller.state().session.unwrap().id;
         render(&mut processor, seconds_to_frames(3.25), 512);
         let (state, scene, session) = controller.playback_snapshot();
         assert_eq!(state.status, status);
         assert_eq!(state.timer_expired, timer.is_some());
         assert!(session.is_none());
         assert_eq!(scene.unwrap().scene_id, expected);
+        let result = state.session_result.unwrap();
+        assert_eq!((result.id, result.reason), (session_id, reason));
+        assert!(result.is_finishing);
+
+        render(&mut processor, seconds_to_frames(21.0), 512);
+        let state = controller.state();
+        assert_eq!(state.status, final_status);
+        let result = state.session_result.unwrap();
+        assert_eq!((result.id, result.reason), (session_id, reason));
+        assert!(!result.is_finishing);
     }
+}
+
+#[test]
+fn replaces_a_session_without_reporting_a_fade_to_silence() {
+    let (mut controller, mut processor) = create(SAMPLE_RATE);
+    let request = evening_session([5.0; 3], false);
+    controller.start_session(&request).unwrap();
+    processor.render(&mut [], &mut []);
+    let first_id = controller.state().session.unwrap().id;
+
+    controller.start_session(&request).unwrap();
+    processor.render(&mut [], &mut []);
+    let state = controller.state();
+    let result = state.session_result.unwrap();
+    let second_id = state.session.unwrap().id;
+    assert_ne!(first_id, second_id);
+    assert_eq!((result.id, result.reason), (first_id, SessionEndReason::Replaced));
+    assert!(!result.is_finishing);
+
+    let next_scene = Scene::from_json(include_str!("../../../../scenes/focus.json")).unwrap();
+    controller.load_scene(&next_scene).unwrap();
+    processor.render(&mut [], &mut []);
+    let state = controller.state();
+    let result = state.session_result.unwrap();
+    assert!(state.session.is_none());
+    assert_eq!((result.id, result.reason), (second_id, SessionEndReason::Replaced));
+    assert!(!result.is_finishing);
+    assert_eq!(state.status, PlaybackStatus::Playing);
 }
 
 #[test]

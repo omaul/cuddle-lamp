@@ -3,6 +3,8 @@ import { colors } from '../theme';
 
 export default StyleSheet.create({
     screen: { flex: 1 },
+    mainView: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
+    homeScreen: { backgroundColor: '#191613' },
     toneScreen: { backgroundColor: '#231f1c' },
     content: {
         flex: 1,
@@ -14,6 +16,8 @@ export default StyleSheet.create({
         gap: 8,
     },
     visualSpace: { flex: 1 },
+    playerScroll: { flexGrow: 0, flexShrink: 1 },
+    playerScrollContent: { gap: 8 },
     toneVisualSpace: { marginHorizontal: -20 },
     modalLayout: { flex: 1, justifyContent: 'flex-end' },
     backdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#00000070' },
@@ -39,12 +43,14 @@ export default StyleSheet.create({
     sheetAction: {
         position: 'absolute',
         top: 0,
-        left: 12,
         width: 44,
         height: 44,
         alignItems: 'center',
         justifyContent: 'center',
     },
+    sheetBackAction: { left: 12 },
+    sheetCloseAction: { right: 12 },
+    closeIcon: { color: colors.text, fontSize: 24 },
     backIcon: {
         width: 10,
         height: 10,
@@ -60,8 +66,10 @@ export default StyleSheet.create({
     parameter: { minHeight: 44, paddingHorizontal: 10, justifyContent: 'center', borderRadius: 24 },
     selectedParameter: { backgroundColor: colors.selected },
     parameterLabel: { color: colors.secondary, fontSize: 15, fontWeight: '600' },
+    mainHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+    brand: { flexShrink: 1, color: colors.text, fontSize: 20, fontWeight: '600' },
+    homeButton: { flexShrink: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, gap: 10 },
     settingsButton: {
-        alignSelf: 'flex-end',
         minWidth: 46,
         minHeight: 44,
         justifyContent: 'center',
@@ -73,8 +81,10 @@ export default StyleSheet.create({
     scenarioRow: { borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, borderRadius: 18 },
     scenarioRowContent: { flex: 1, gap: 4 },
     sessionPanel: { gap: 8, padding: 12 },
-    sessionStatus: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+    sessionStatus: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
     sessionActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    stageTime: { gap: 2 },
+    stageCountdown: { color: colors.accent, fontSize: 24, fontVariant: ['tabular-nums'], fontWeight: '600' },
     gear: { color: colors.text, fontSize: 24 },
     accentText: { color: colors.accent },
     sceneHeading: { gap: 3, paddingVertical: 4 },
@@ -92,7 +102,6 @@ export default StyleSheet.create({
     moreDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
     moreIcon: { width: 24, height: 24, tintColor: colors.secondary },
     moreSelectedIcon: { tintColor: colors.accent },
-    moreRowTitle: { flex: 1 },
     play: {
         backgroundColor: colors.accent,
         width: 52,

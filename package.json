@@ -47,7 +47,8 @@
         "jsSrcsDir": "src/native/specs",
         "ios": {
             "components": {
-                "LampSceneView": { "className": "LampSceneComponentView" }
+                "LampSceneView": { "className": "LampSceneComponentView" },
+                "MoodLampMaskView": { "className": "MoodLampMaskComponentView" }
             },
             "modulesProvider": {
                 "NativeSoundEngine": "SoundEngineModuleProvider"

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, FadeIn, FadeOut } from 'react-native-reanimated';
 import { getInitialKnobs, getKnobChoice, type Scene } from '../../player/catalog';
+import MoodMatrix from '../MoodMatrix';
 import MoodSphere from '../MoodSphere';
 import { MOODS } from '../MoodSphere/moods';
 import { SPHERE_SIZE } from '../MoodSphere/styles';
@@ -31,9 +32,11 @@ export interface HomeShortcut {
 }
 
 interface SessionHomeProps {
+    header: React.ReactNode;
     scenes: readonly Scene[];
     localMinute: number;
     moodIndex?: number;
+    isMoodMatrixEnabled: boolean;
     recommendation?: string;
     canPlayRecommendation: boolean;
     activeSceneId?: string | null;
@@ -90,9 +93,11 @@ const SceneTileArtwork = React.memo<SceneTileArtworkProps>(({ scene, localMinute
 });
 
 const SessionHome: React.FC<SessionHomeProps> = ({
+    header,
     scenes,
     localMinute,
     moodIndex,
+    isMoodMatrixEnabled,
     recommendation,
     canPlayRecommendation,
     activeSceneId,
@@ -111,6 +116,7 @@ const SessionHome: React.FC<SessionHomeProps> = ({
 }) => {
     const { width, height, fontScale } = useWindowDimensions();
     const [moodPhase, setMoodPhase] = useState<MoodPhase>(moodIndex === undefined ? 'intro' : 'settling');
+    const [isAdjustingMatrixMood, setIsAdjustingMatrixMood] = useState(false);
 
     const handleRotationStart = useCallback((index: number) => {
         setMoodPhase('rotating');
@@ -131,128 +137,160 @@ const SessionHome: React.FC<SessionHomeProps> = ({
     const areActionsDisabled = isBusy || isLoading;
     const isRecommendationDisabled = areActionsDisabled || !canPlayRecommendation;
     const moodLabel = moodIndex === undefined ? 'Как ваше настроение?' : MOODS[moodIndex].name;
-    const isLandscape = width > height;
-    const sphereSize = isLandscape ? Math.min(SPHERE_SIZE, Math.max(80, height - 175 - 60 * fontScale)) : SPHERE_SIZE;
+    const isSphereLandscape = width > height && !isMoodMatrixEnabled;
+    const isRecommendationVisible = isMoodMatrixEnabled || moodPhase === 'recommendation';
+    const sphereSize = isSphereLandscape ? Math.min(SPHERE_SIZE, Math.max(80, height - 175 - 60 * fontScale)) : SPHERE_SIZE;
 
-    return (
-        <View style={[styles.home, isLandscape && styles.homeLandscape]}>
-            <View style={[styles.moodSection, isLandscape && styles.moodSectionLandscape]}>
+    const handleMatrixMood = (index: number) => {
+        onChangeMood(index);
+        setMoodPhase('recommendation');
+    };
+
+    const moodSection = (
+        <View style={[styles.moodSection, isMoodMatrixEnabled && styles.matrixSection, isSphereLandscape && styles.sphereSectionLandscape]}>
+            {!isMoodMatrixEnabled && <View pointerEvents="none" style={styles.sphereGlow} />}
+            {isMoodMatrixEnabled ? (
+                <MoodMatrix
+                    moodIndex={moodIndex}
+                    isMotionAllowed={isMotionAllowed}
+                    onChangeMood={handleMatrixMood}
+                    onAdjustingMood={setIsAdjustingMatrixMood}
+                />
+            ) : (
                 <MoodSphere
                     {...{ moodIndex, isMotionAllowed, onChangeMood }}
                     size={sphereSize}
                     onRotationStart={handleRotationStart}
                     onRotationEnd={handleRotationEnd}
                 />
-                <Text accessibilityRole="header" style={styles.moodLabel}>{moodLabel}</Text>
-                <View collapsable={false} style={styles.recommendationSlot}>
-                    {moodPhase === 'recommendation' && recommendation && (
-                        <Animated.View
-                            entering={isMotionAllowed ? RECOMMENDATION_ENTER : undefined}
-                            exiting={isMotionAllowed ? RECOMMENDATION_EXIT : undefined}
-                        >
-                            <Pressable
-                                accessibilityRole="button"
-                                accessibilityLabel={`Слушать «${recommendation}»`}
-                                accessibilityState={{ disabled: isRecommendationDisabled }}
-                                disabled={isRecommendationDisabled}
-                                onPress={onPlayRecommendation}
-                                style={({ pressed }) => [styles.recommendationButton, (pressed || isRecommendationDisabled) && styles.dimmed]}
-                            >
-                                <View style={styles.playIcon} />
-                                <Text style={styles.recommendationLabel}>{recommendation}</Text>
-                            </Pressable>
-                        </Animated.View>
-                    )}
-                </View>
-            </View>
-            <ScrollView
-                bounces={false}
-                scrollEnabled={moodPhase !== 'rotating'}
-                style={styles.sceneList}
-                contentContainerStyle={styles.content}
-            >
-                {(currentTitle || timerLabel || isLoading || error) && (
-                    <View style={styles.status}>
-                        {currentTitle && (
-                            <Pressable
-                                accessibilityRole="button"
-                                accessibilityHint="Открывает плеер"
-                                accessibilityState={{ disabled: isBusy }}
-                                disabled={isBusy}
-                                onPress={onOpenCurrent}
-                                style={({ pressed }) => [styles.current, pressed && styles.dimmed]}
-                            >
-                                <Text style={styles.currentLabel}>{currentTitle}</Text>
-                                <View style={styles.arrow} />
-                            </Pressable>
-                        )}
-                        {timerLabel && <Text style={styles.secondary}>Таймер сна · {timerLabel}</Text>}
-                        {isLoading && <Text accessibilityLiveRegion="polite" style={styles.secondary}>Загрузка звука…</Text>}
-                        {error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
-                    </View>
+            )}
+            <Text accessibilityRole="header" style={styles.moodLabel}>{moodLabel}</Text>
+            <View collapsable={false} style={[styles.recommendationSlot, !isMoodMatrixEnabled && styles.sphereRecommendationSlot]}>
+                {!isMoodMatrixEnabled && moodIndex === undefined && (
+                    <Text style={styles.moodHint}>Начните движение вбок, чтобы повернуть шар</Text>
                 )}
-                <View style={styles.section}>
-                    <Text accessibilityRole="header" style={styles.sectionTitle}>Сцены</Text>
-                    <View style={styles.sceneGrid}>
-                        {scenes.map(scene => {
-                            const isPlaying = scene.id === activeSceneId;
-                            const backgroundColor = SCENE_TILE_BACKGROUNDS[scene.id] ?? styles.sceneTile.backgroundColor;
-                            return (
-                                <View key={scene.id} style={styles.sceneColumn}>
-                                    <Pressable
-                                        accessibilityRole="button"
-                                        accessibilityLabel={scene.name}
-                                        accessibilityHint="Открывает сцену и включает звук"
-                                        accessibilityState={{ selected: isPlaying, disabled: areActionsDisabled }}
-                                        disabled={areActionsDisabled}
-                                        onPress={() => onSelectScene(scene)}
-                                        style={({ pressed }) => [styles.sceneTile, { backgroundColor }, isPlaying && styles.activeTile, pressed && styles.dimmed]}
-                                    >
-                                        <SceneTileArtwork {...{ scene, localMinute }} />
-                                        <View style={styles.sceneCaption}>
-                                            <Text style={styles.sceneLabel}>{scene.shortName ?? scene.name}</Text>
-                                        </View>
-                                    </Pressable>
-                                </View>
-                            );
-                        })}
-                    </View>
-                </View>
-                <View style={styles.section}>
-                    <View style={styles.sectionHeading}>
-                        <Text accessibilityRole="header" style={styles.sectionTitle}>Быстрые сценарии</Text>
+                {isRecommendationVisible && recommendation && (
+                    <Animated.View
+                        entering={isMotionAllowed ? RECOMMENDATION_ENTER : undefined}
+                        exiting={isMotionAllowed ? RECOMMENDATION_EXIT : undefined}
+                    >
                         <Pressable
                             accessibilityRole="button"
-                            accessibilityLabel="Настроить сценарии"
+                            accessibilityLabel={`Слушать «${recommendation}»`}
+                            accessibilityState={{ disabled: isRecommendationDisabled }}
+                            disabled={isRecommendationDisabled}
+                            onPress={onPlayRecommendation}
+                            style={({ pressed }) => [styles.recommendationButton, (pressed || isRecommendationDisabled) && styles.dimmed]}
+                        >
+                            <View style={styles.playIcon} />
+                            <Text style={styles.recommendationLabel}>{recommendation}</Text>
+                        </Pressable>
+                    </Animated.View>
+                )}
+            </View>
+        </View>
+    );
+
+    const sceneSections = (
+        <View style={[styles.sceneSections, isMoodMatrixEnabled && styles.matrixSceneSections, isSphereLandscape && styles.sceneSectionsLandscape]}>
+            {(currentTitle || timerLabel || isLoading || error) && (
+                <View style={styles.status}>
+                    {currentTitle && (
+                        <Pressable
+                            accessibilityRole="button"
+                            accessibilityHint="Открывает плеер"
                             accessibilityState={{ disabled: isBusy }}
                             disabled={isBusy}
-                            onPress={onConfigureScenarios}
-                            style={({ pressed }) => [styles.configure, pressed && styles.dimmed]}
+                            onPress={onOpenCurrent}
+                            style={({ pressed }) => [styles.current, pressed && styles.dimmed]}
                         >
-                            <Text style={styles.secondary}>Настроить</Text>
+                            <Text style={styles.currentLabel}>{currentTitle}</Text>
+                            <View style={styles.arrow} />
                         </Pressable>
-                    </View>
-                    <View style={styles.shortcuts}>
-                        {shortcuts.map(({ title, iconId, disabled, onPress }) => {
-                            const isDisabled = areActionsDisabled || disabled;
-                            return (
-                                <Pressable
-                                    key={title}
-                                    accessibilityRole="button"
-                                    accessibilityState={{ disabled: isDisabled }}
-                                    disabled={isDisabled}
-                                    onPress={onPress}
-                                    style={({ pressed }) => [styles.shortcut, (pressed || disabled) && styles.dimmed]}
-                                >
-                                    <Image accessible={false} source={getSceneTabIcon(iconId)} style={styles.shortcutIcon} />
-                                    <Text style={styles.shortcutLabel}>{title}</Text>
-                                </Pressable>
-                            );
-                        })}
-                    </View>
+                    )}
+                    {timerLabel && <Text style={styles.secondary}>Таймер сна · {timerLabel}</Text>}
+                    {isLoading && <Text accessibilityLiveRegion="polite" style={styles.secondary}>Загрузка звука…</Text>}
+                    {error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
                 </View>
-            </ScrollView>
+            )}
+            <View style={styles.section}>
+                <Text accessibilityRole="header" style={styles.sectionTitle}>Сцены</Text>
+                <View style={styles.sceneGrid}>
+                    {scenes.map(scene => {
+                        const isPlaying = scene.id === activeSceneId;
+                        const backgroundColor = SCENE_TILE_BACKGROUNDS[scene.id] ?? styles.sceneTile.backgroundColor;
+                        return (
+                            <View key={scene.id} style={styles.sceneColumn}>
+                                <Pressable
+                                    accessibilityRole="button"
+                                    accessibilityLabel={scene.name}
+                                    accessibilityHint="Открывает сцену и включает звук"
+                                    accessibilityState={{ selected: isPlaying, disabled: areActionsDisabled }}
+                                    disabled={areActionsDisabled}
+                                    onPress={() => onSelectScene(scene)}
+                                    style={({ pressed }) => [styles.sceneTile, { backgroundColor }, isPlaying && styles.activeTile, pressed && styles.dimmed]}
+                                >
+                                    <SceneTileArtwork {...{ scene, localMinute }} />
+                                    <View style={styles.sceneCaption}>
+                                        <Text style={styles.sceneLabel}>{scene.shortName ?? scene.name}</Text>
+                                    </View>
+                                </Pressable>
+                            </View>
+                        );
+                    })}
+                </View>
+            </View>
+            <View style={styles.section}>
+                <View style={styles.sectionHeading}>
+                    <Text accessibilityRole="header" style={styles.sectionTitle}>Быстрые сценарии</Text>
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="Настроить сценарии"
+                        accessibilityState={{ disabled: isBusy }}
+                        disabled={isBusy}
+                        onPress={onConfigureScenarios}
+                        style={({ pressed }) => [styles.configure, pressed && styles.dimmed]}
+                    >
+                        <Text style={styles.secondary}>Настроить</Text>
+                    </Pressable>
+                </View>
+                <View style={styles.shortcuts}>
+                    {shortcuts.map(({ title, iconId, disabled, onPress }) => {
+                        const isDisabled = areActionsDisabled || disabled;
+                        return (
+                            <Pressable
+                                key={title}
+                                accessibilityRole="button"
+                                accessibilityState={{ disabled: isDisabled }}
+                                disabled={isDisabled}
+                                onPress={onPress}
+                                style={({ pressed }) => [styles.shortcut, (pressed || disabled) && styles.dimmed]}
+                            >
+                                <Image accessible={false} source={getSceneTabIcon(iconId)} style={styles.shortcutIcon} />
+                                <Text style={styles.shortcutLabel}>{title}</Text>
+                            </Pressable>
+                        );
+                    })}
+                </View>
+            </View>
         </View>
+    );
+
+    return (
+        <ScrollView
+            key={isMoodMatrixEnabled ? 'matrix' : 'sphere'}
+            bounces={false}
+            directionalLockEnabled
+            scrollEnabled={isMoodMatrixEnabled ? !isAdjustingMatrixMood : moodPhase !== 'rotating'}
+            style={styles.home}
+            contentContainerStyle={styles.content}
+        >
+            {header}
+            <View style={[styles.body, isSphereLandscape && styles.bodyLandscape, isMoodMatrixEnabled && styles.matrixBody]}>
+                {moodSection}
+                {sceneSections}
+            </View>
+        </ScrollView>
     );
 };
 

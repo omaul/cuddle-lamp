@@ -52,6 +52,8 @@ interface PlayerScreenProps {
     error?: string;
     isArtworkStatic: boolean;
     onArtworkStatic: (value: boolean) => void;
+    isMoodMatrixEnabled: boolean;
+    onMoodMatrix: (value: boolean) => void;
     isSceneOrderDefault: boolean;
     onSceneOrder: (ids: readonly string[]) => void;
     onScene: (scene: Scene, shouldPlay?: boolean) => Promise<boolean>;
@@ -129,6 +131,8 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
     error,
     isArtworkStatic,
     onArtworkStatic,
+    isMoodMatrixEnabled,
+    onMoodMatrix,
     isSceneOrderDefault,
     onSceneOrder,
     onScene,
@@ -602,7 +606,7 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
     );
 
     const renderMainHeader = () => (
-        <View style={styles.mainHeader}>
+        <View style={[styles.mainHeader, mainView === 'home' && styles.homeHeader]}>
             {mainView === 'home' ? (
                 <Text accessibilityRole="header" style={styles.brand}>Cuddle Lamp</Text>
             ) : (
@@ -756,9 +760,11 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
 
         return (
             <SessionHome
+                header={renderMainHeader()}
                 scenes={homeScenes}
                 localMinute={localMinute}
                 moodIndex={homeMoodIndex}
+                isMoodMatrixEnabled={isMoodMatrixEnabled}
                 recommendation={isEveningRecommendation ? SCENARIO_TITLES.evening : recommendedScene?.name}
                 canPlayRecommendation={isEveningRecommendation ? canPlay : recommendedScene !== undefined}
                 activeSceneId={isPlaying ? snapshot.sceneId : null}
@@ -815,8 +821,8 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
             >
                 {isShowingPlayer && !isArtworkInVisualSpace && artwork}
                 <Overlay pointerEvents={contentPointerEvents} style={styles.screen}>
-                    <View pointerEvents={contentPointerEvents} style={styles.content}>
-                        {!isShowingMoreScenes && renderMainHeader()}
+                    <View pointerEvents={contentPointerEvents} style={[styles.content, mainView === 'home' && styles.homeContent]}>
+                        {mainView !== 'home' && !isShowingMoreScenes && renderMainHeader()}
                         {renderMainContent()}
                         {(isShowingPlayer || isShowingMoreScenes) && (
                             <SceneTabs
@@ -933,6 +939,15 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
                                             <Text style={styles.rowTitle}>Порядок сцен</Text>
                                             <View style={[styles.backIcon, styles.forwardIcon]} />
                                         </Pressable>
+                                        <View style={styles.row}>
+                                            <Text style={styles.rowTitle}>Матрица настроений</Text>
+                                            <Switch
+                                                accessibilityLabel="Матрица настроений"
+                                                accessibilityHint="Заменяет шар на главном экране"
+                                                value={isMoodMatrixEnabled}
+                                                onValueChange={onMoodMatrix}
+                                            />
+                                        </View>
                                         <View style={styles.row}>
                                             <Text style={styles.rowTitle}>Статичный облик</Text>
                                             <Switch

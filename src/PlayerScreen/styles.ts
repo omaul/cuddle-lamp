@@ -15,6 +15,7 @@ export default StyleSheet.create({
         paddingVertical: 8,
         gap: 8,
     },
+    homeContent: { paddingHorizontal: 0, paddingVertical: 0 },
     visualSpace: { flex: 1 },
     playerScroll: { flexGrow: 0, flexShrink: 1 },
     playerScrollContent: { gap: 8 },
@@ -67,6 +68,7 @@ export default StyleSheet.create({
     selectedParameter: { backgroundColor: colors.selected },
     parameterLabel: { color: colors.secondary, fontSize: 15, fontWeight: '600' },
     mainHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+    homeHeader: { zIndex: 1 },
     brand: { flexShrink: 1, color: colors.text, fontSize: 20, fontWeight: '600' },
     homeButton: { flexShrink: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, gap: 10 },
     settingsButton: {

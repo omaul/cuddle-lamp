@@ -3,7 +3,6 @@ import { StyleSheet } from 'react-native';
 export const SPHERE_SIZE = 178;
 
 export default StyleSheet.create({
-    touchArea: { alignSelf: 'stretch', alignItems: 'center' },
     sphereArea: { alignSelf: 'stretch', alignItems: 'center', paddingTop: 18, paddingBottom: 10 },
     shadow: {
         position: 'absolute',
@@ -39,23 +38,4 @@ export default StyleSheet.create({
         position: 'absolute', top: '32%', left: '23%', width: '3.2%', height: '3.2%',
         backgroundImage: 'radial-gradient(circle closest-side, #fffefaee 0%, #fff9eb85 48%, #fff9eb00 100%)',
     },
-    moodMatrix: {
-        position: 'absolute',
-        top: 10,
-        left: 0,
-        borderRadius: 9,
-        overflow: 'hidden',
-        backgroundColor: '#211c1899',
-        borderWidth: StyleSheet.hairlineWidth,
-        borderColor: '#3e332c',
-    },
-    moodRow: { flexDirection: 'row' },
-    moodStop: {
-        width: 26,
-        height: 26,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    moodDot: { width: 6, height: 6, borderRadius: 3 },
-    selectedMoodDot: { width: 10, height: 10, borderRadius: 5, borderWidth: 1, borderColor: '#f1ded0' },
 });

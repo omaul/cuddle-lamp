@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
-import { PanResponder, Pressable, View } from 'react-native';
+import { PanResponder, View } from 'react-native';
 import Animated, {
-    interpolateColor,
     useAnimatedStyle,
     useDerivedValue,
     useFrameCallback,
@@ -11,12 +10,12 @@ import Animated, {
 import {
     DEFAULT_MOOD_INDEX,
     MOOD_COLUMN_COUNT,
-    MOOD_MATRIX,
     MOOD_ROW_COUNT,
     MOODS,
     getMoodCoordinates,
     getMoodIndex,
 } from './moods';
+import { getMoodBlend, interpolateMoodColor } from './moodBlend';
 import MoodGlass from './MoodGlass';
 import styles, { SPHERE_SIZE } from './styles';
 
@@ -29,7 +28,6 @@ const POSITION_EPSILON = 0.001;
 const LAST_ROW = MOOD_ROW_COUNT - 1;
 const LAST_COLUMN = MOOD_COLUMN_COUNT - 1;
 const DEFAULT_COORDINATES = getMoodCoordinates(DEFAULT_MOOD_INDEX);
-const COLOR_RANGE = [0, 1];
 type LightParameter = keyof typeof MOODS[number]['light'];
 
 function getLightMotion(motion: typeof MOODS[number]['motion'], phase: number) {
@@ -109,18 +107,8 @@ const MoodSphere: React.FC<MoodSphereProps> = ({
     const ambientFrames = useFrameCallback(handleFrame, false);
     const visualProfile = useDerivedValue(() => {
         const { row, column } = isMotionAllowed ? drawnPosition.get() : targetPosition.get();
-        const top = Math.floor(row);
-        const left = Math.floor(column);
-        const bottom = Math.min(top + 1, LAST_ROW);
-        const right = Math.min(left + 1, LAST_COLUMN);
-        const rowFraction = row - top;
-        const columnFraction = column - left;
-        const rowMix = rowFraction ** 2 * (3 - 2 * rowFraction);
-        const columnMix = columnFraction ** 2 * (3 - 2 * columnFraction);
-        const surroundingMoods = [
-            MOOD_MATRIX[top][left], MOOD_MATRIX[top][right],
-            MOOD_MATRIX[bottom][left], MOOD_MATRIX[bottom][right],
-        ];
+        const moodBlend = getMoodBlend(row, column);
+        const { surroundingMoods, rowMix, columnMix } = moodBlend;
         const weights = [
             (1 - rowMix) * (1 - columnMix), (1 - rowMix) * columnMix,
             rowMix * (1 - columnMix), rowMix * columnMix,
@@ -128,17 +116,11 @@ const MoodSphere: React.FC<MoodSphereProps> = ({
         const blendLight = (key: LightParameter) => {
             return surroundingMoods.reduce((value, mood, index) => value + mood.light[key] * weights[index], 0);
         };
-        const blendColor = (key: 'color' | 'glow') => {
-            const [a, b, c, d] = surroundingMoods;
-            const upper = interpolateColor(columnMix, COLOR_RANGE, [a[key], b[key]]);
-            const lower = interpolateColor(columnMix, COLOR_RANGE, [c[key], d[key]]);
-            return interpolateColor(rowMix, COLOR_RANGE, [upper, lower]);
-        };
         const heading = (column - DEFAULT_COORDINATES.column) * 0.88;
         const tilt = REST_PITCH + (row - DEFAULT_COORDINATES.row) * 0.52;
         return {
-            color: blendColor('color'),
-            glowColor: blendColor('glow'),
+            color: interpolateMoodColor(moodBlend, 'color'),
+            glowColor: interpolateMoodColor(moodBlend, 'glow'),
             foldAngle: surroundingMoods.reduce((sum, mood, index) => sum + mood.fold.angle * weights[index], 0),
             elevation: surroundingMoods.reduce((sum, mood, index) => sum + mood.fold.elevation * weights[index], 0),
             heading,
@@ -208,9 +190,22 @@ const MoodSphere: React.FC<MoodSphereProps> = ({
             settle(activeIndex.current);
             onRotationEnd();
         };
+        let isScrollGesture = false;
         const responder = PanResponder.create({
+            onStartShouldSetPanResponderCapture: () => {
+                isScrollGesture = false;
+                return false;
+            },
             onMoveShouldSetPanResponder: (_, { dx, dy, numberActiveTouches }) => {
-                return numberActiveTouches === 1 && Math.max(Math.abs(dx), Math.abs(dy)) >= DRAG_THRESHOLD;
+                if (isScrollGesture || numberActiveTouches !== 1) return false;
+
+                const horizontalDistance = Math.abs(dx);
+                const verticalDistance = Math.abs(dy);
+                if (verticalDistance >= DRAG_THRESHOLD && verticalDistance >= horizontalDistance) {
+                    isScrollGesture = true;
+                    return false;
+                }
+                return horizontalDistance >= DRAG_THRESHOLD;
             },
             onPanResponderGrant: () => {
                 const origin = isMotionAllowed ? drawnPosition.get() : targetPosition.get();
@@ -235,21 +230,23 @@ const MoodSphere: React.FC<MoodSphereProps> = ({
             onPanResponderTerminationRequest: () => false,
             onPanResponderTerminate: finishRotation,
         });
-        const choose = (index: number) => {
-            onRotationStart(activeIndex.current);
-            settle(index);
-            onRotationEnd();
-        };
         const step = (direction: number) => {
             const index = activeIndex.current + direction;
-            if (index >= 0 && index < MOODS.length) choose(index);
+            if (index >= 0 && index < MOODS.length) {
+                onRotationStart(activeIndex.current);
+                settle(index);
+                onRotationEnd();
+            }
         };
-        return { responder, choose, step };
+        return { responder, step };
     }, [drawnPosition, isDragging, isMotionAllowed, onChangeMood, onRotationEnd, onRotationStart, targetPosition, touchOffset]);
 
     return (
-        <View {...gestures.responder.panHandlers} style={styles.touchArea}>
+        <View style={styles.sphereArea}>
+            <View pointerEvents="none" style={[styles.shadow, { width: size * 0.77 }]} />
             <View
+                {...gestures.responder.panHandlers}
+                pointerEvents="box-only"
                 accessible
                 accessibilityRole="adjustable"
                 accessibilityLabel="Шар настроения"
@@ -259,35 +256,10 @@ const MoodSphere: React.FC<MoodSphereProps> = ({
                     if (nativeEvent.actionName === 'increment') gestures.step(1);
                     if (nativeEvent.actionName === 'decrement') gestures.step(-1);
                 }}
-                style={styles.sphereArea}
+                style={{ width: size, height: size }}
             >
-                <View pointerEvents="none" style={[styles.shadow, { width: size * 0.77 }]} />
-                <View pointerEvents="none" style={{ width: size, height: size }}>
-                    <Animated.Image source={require('./assets/radiance.png')} style={[styles.texture, halo]} />
-                    <MoodGlass size={size} visualProfile={visualProfile} light={light} />
-                </View>
-            </View>
-            <View style={styles.moodMatrix}>
-                {MOOD_MATRIX.map((row, rowIndex) => (
-                    <View key={row[0].name} style={styles.moodRow}>
-                        {row.map((mood, columnIndex) => {
-                            const index = getMoodIndex(rowIndex, columnIndex);
-                            const isSelected = index === (moodIndex ?? DEFAULT_MOOD_INDEX);
-                            return (
-                                <Pressable
-                                    key={mood.name}
-                                    accessibilityRole="button"
-                                    accessibilityLabel={mood.name}
-                                    accessibilityState={{ selected: moodIndex !== undefined && isSelected }}
-                                    onPress={() => gestures.choose(index)}
-                                    style={styles.moodStop}
-                                >
-                                    <View style={[styles.moodDot, { backgroundColor: mood.glow }, isSelected && styles.selectedMoodDot]} />
-                                </Pressable>
-                            );
-                        })}
-                    </View>
-                ))}
+                <Animated.Image source={require('./assets/radiance.png')} style={[styles.texture, halo]} />
+                <MoodGlass size={size} visualProfile={visualProfile} light={light} />
             </View>
         </View>
     );

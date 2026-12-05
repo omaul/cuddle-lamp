@@ -11,10 +11,14 @@ import styles from './styles';
 const soundEngine = typeof nativeSoundEngine?.readSnapshot === 'function' ? nativeSoundEngine : null;
 const PLAYER_SETTINGS_KEY = 'CuddleLampPlayerPreferences';
 const STATIC_ARTWORK_KEY = 'CuddleLampStaticArtwork';
+const MOOD_MATRIX_KEY = 'CuddleLampMoodMatrix';
 
 const App: React.FC = () => {
     const [isArtworkStatic, setIsArtworkStatic] = useState(() =>
         Platform.OS === 'ios' && Settings.get(STATIC_ARTWORK_KEY) === true,
+    );
+    const [isMoodMatrixEnabled, setIsMoodMatrixEnabled] = useState(() =>
+        Platform.OS === 'ios' && Settings.get(MOOD_MATRIX_KEY) === true,
     );
     const [preferences] = useState(() => createPlayerPreferences(Platform.OS === 'ios' ? {
         read() {
@@ -44,6 +48,13 @@ const App: React.FC = () => {
         }
     };
 
+    const handleMoodMatrix = (value: boolean) => {
+        setIsMoodMatrixEnabled(value);
+        if (Platform.OS === 'ios') {
+            Settings.set({ [MOOD_MATRIX_KEY]: value });
+        }
+    };
+
     return (
         <View style={styles.screen}>
             <StatusBar barStyle="light-content" />
@@ -52,6 +63,8 @@ const App: React.FC = () => {
                 preferences={preferences}
                 isArtworkStatic={isArtworkStatic}
                 onArtworkStatic={handleArtworkStatic}
+                isMoodMatrixEnabled={isMoodMatrixEnabled}
+                onMoodMatrix={handleMoodMatrix}
                 onScenario={preview?.setScenario}
             />
         </View>

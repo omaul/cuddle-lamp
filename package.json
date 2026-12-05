@@ -48,6 +48,7 @@
         "ios": {
             "components": {
                 "LampSceneView": { "className": "LampSceneComponentView" },
+                "MoodGlassView": { "className": "MoodGlassComponentView" },
                 "MoodLampMaskView": { "className": "MoodLampMaskComponentView" }
             },
             "modulesProvider": {

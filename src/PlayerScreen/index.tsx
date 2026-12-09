@@ -260,6 +260,7 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
         (knob) => snapshot.knobs[knob.id] !== undefined,
     );
     const sceneId = snapshot.sceneId ?? '';
+    const isThermalScene = sceneId === 'thermal-matter';
     const isToneScene = sceneId === 'solfeggio';
     const hasToneArtwork = Platform.OS === 'ios' && isToneScene;
     const isArtworkInVisualSpace = hasToneArtwork || isVignetteScene(sceneId);
@@ -270,7 +271,7 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
     const frequencyHz = frequencyKnob?.choices
         ? getKnobChoice(frequencyKnob.choices, snapshot.knobs[frequencyKnob.id])
         : undefined;
-    const overlayPointerEvents = Platform.OS === 'ios' && sceneId === 'relax' ? 'box-none' : 'auto';
+    const overlayPointerEvents = Platform.OS === 'ios' && (sceneId === 'relax' || isThermalScene) ? 'box-none' : 'auto';
     const contentPointerEvents = isShowingPlayer ? overlayPointerEvents : 'auto';
     const activeKnob = knobLabels.find((knob) => knob.id === selectedKnobBySceneId[sceneId]) ?? knobLabels[0];
     const hasStandaloneFrequency = frequencyKnob !== undefined && knobLabels.length === 1;
@@ -515,12 +516,13 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
         <Pressable
             accessibilityRole="button"
             accessibilityLabel={isPlaying ? 'Приостановить' : 'Воспроизвести'}
-            accessibilityValue={isToneScene ? { text: STATUS_LABELS[snapshot.status] } : undefined}
+            accessibilityValue={isToneScene || isThermalScene ? { text: STATUS_LABELS[snapshot.status] } : undefined}
             accessibilityState={{ disabled: !canPlay }}
             disabled={!canPlay}
             onPress={() => onPlaying(!isPlaying)}
             style={({ pressed }) => [
                 styles.play,
+                isThermalScene && styles.thermalPlay,
                 (pressed || !canPlay) && styles.pressed,
             ]}
         >
@@ -789,6 +791,19 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
         if (!isShowingPlayer) {
             return renderSceneList();
         }
+        if (isThermalScene) {
+            return (
+                <>
+                    <View pointerEvents="none" style={styles.visualSpace} />
+                    {error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
+                    {renderSessionResult()}
+                    <View pointerEvents="box-none" style={styles.thermalTransport}>
+                        <Text accessibilityRole="header" style={styles.thermalTitle}>{sceneName}</Text>
+                        {renderPlayButton()}
+                    </View>
+                </>
+            );
+        }
         return (
             <>
                 <View
@@ -922,6 +937,9 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
                             >
                                 {openPanel === 'settings' && (
                                     <>
+                                        {isThermalScene && (
+                                            <View style={styles.transport}>{renderTimer()}</View>
+                                        )}
                                         <Pressable
                                             accessibilityRole="button"
                                             onPress={() => handleOpenScenarios(false)}

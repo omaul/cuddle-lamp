@@ -227,6 +227,22 @@ impl SceneRuntime {
         frame.scaled(self.params.get(GAIN) * self.session_gain)
     }
 
+    pub fn handle_stroke(&mut self, id: u64, event: crate::StrokeEvent) {
+        for layer in &mut self.layers {
+            if let Layer::Stroke(layer) = layer {
+                layer.handle(id, event);
+            }
+        }
+    }
+
+    pub fn release_strokes(&mut self) {
+        for layer in &mut self.layers {
+            if let Layer::Stroke(layer) = layer {
+                layer.release();
+            }
+        }
+    }
+
     pub fn sounding_bells(&self) -> impl Iterator<Item = BellNote> + '_ {
         let gain = self.params.get(GAIN) * self.session_gain;
         self.layers
@@ -316,6 +332,7 @@ fn validate_notes(scene: &Scene) -> Result<(), SceneError> {
             LayerSpec::Bells(bells) => harmony.scale.iter().all(|degree| {
                 bells.octaves.iter().all(|octave| is_midi_note(root + i64::from(*degree) + i64::from(*octave)))
             }),
+            LayerSpec::Stroke(_) => harmony.chords.iter().all(|chord| is_midi_note(root + i64::from(chord[0]) + 12)),
             LayerSpec::Noise(_) | LayerSpec::Tone(_) | LayerSpec::Rhythm(_) | LayerSpec::WoodChimes(_) => true,
         };
         if !valid {

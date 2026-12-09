@@ -1,0 +1,28 @@
+{
+    "id": "thermal-matter",
+    "name": "Тепловая материя",
+    "seed": 1741,
+    "harmony": {
+        "root": 47,
+        "scale": [0, 2, 5, 7, 9],
+        "chords": [[0, 7, 14], [-5, 2, 9], [-3, 4, 12], [0, 5, 14]],
+        "chordSeconds": [26, 43]
+    },
+    "params": { "gain": 0.79, "reverbDecay": 7, "reverbDamping": 0.72, "reverbLevel": 0.54 },
+    "layers": [
+        {
+            "id": "body", "type": "pad",
+            "params": { "level": 0.14, "cutoff": 730, "cutoffLfoDepth": 0.42, "attack": 8, "release": 11, "reverbSend": 0.48 }
+        },
+        {
+            "id": "surface", "type": "noise",
+            "params": { "level": 0.048, "cutoff": 570, "waveDepth": 0.34 }
+        },
+        {
+            "id": "copper", "type": "bells", "octaves": [0, 12],
+            "params": { "level": 0.052, "gapMin": 6, "gapMax": 15, "attack": 0.16, "releaseMin": 4, "releaseMax": 8, "doubleChance": 0.09, "overtone": 0.23, "overtoneRatio": 2.71, "reverbSend": 0.78 }
+        },
+        { "type": "stroke", "id": "trace", "params": { "level": 0.085 } }
+    ],
+    "knobs": []
+}

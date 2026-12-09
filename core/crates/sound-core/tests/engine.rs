@@ -273,3 +273,26 @@ fn bell_meter_follows_the_sounding_scene() {
     render(&mut processor, 64, 64);
     assert!(controller.state().bells.iter().all(|note| note.level == 0.0));
 }
+
+#[test]
+fn stroke_echo_follows_the_path_and_stops_at_its_end() {
+    use sound_core::StrokeEvent;
+    let mut scene = Scene::from_json(TEST_SCENE).unwrap();
+    scene.knobs.clear();
+    scene.layers.retain(|layer| matches!(layer, LayerSpec::Stroke(_)));
+    scene.params.insert("reverbLevel".into(), 0.0);
+    let (mut controller, mut processor) = create(SAMPLE_RATE);
+    controller.load_scene(&scene).unwrap();
+    controller.play().unwrap();
+    let (silence, _) = render(&mut processor, seconds_to_frames(3.0), 256);
+    assert_eq!(peak(&silence), 0.0);
+    controller.stroke(1, StrokeEvent::Begin { x: 0.1, y: 1.0 }).unwrap();
+    controller.stroke(1, StrokeEvent::Move { x: 0.9, y: 1.0 }).unwrap();
+    controller.stroke(1, StrokeEvent::End).unwrap();
+    let (left, right) = render(&mut processor, seconds_to_frames(2.0), 256);
+    let early = seconds_to_frames(0.1)..seconds_to_frames(0.3);
+    let late = seconds_to_frames(1.2)..seconds_to_frames(1.4);
+    assert!(rms(&left[early.clone()]) > 1.5 * rms(&right[early]));
+    assert!(rms(&right[late.clone()]) > 1.5 * rms(&left[late]));
+    assert!(peak(&left[seconds_to_frames(1.9)..]) < 0.0001);
+}

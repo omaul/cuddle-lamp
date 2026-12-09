@@ -164,6 +164,7 @@ enum Command {
     Pause,
     SetKnob { key: u32, index: usize, position: f32 },
     ResetKnobs(u32),
+    Stroke(u64, crate::StrokeEvent),
     SetTimer(Option<f32>),
     ExtendTimer(f32),
 }
@@ -638,6 +639,15 @@ impl Controller {
         }
     }
 
+    pub fn stroke(&mut self, id: u64, event: crate::StrokeEvent) -> Result<(), EngineError> {
+        if let crate::StrokeEvent::Begin { x, y } | crate::StrokeEvent::Move { x, y } = event
+            && (!(0.0..=1.0).contains(&x) || !(0.0..=16.0).contains(&y))
+        {
+            return Err(SceneError::invalid("Координаты штриха вне поверхности").into());
+        }
+        self.send(Command::Stroke(id, event))
+    }
+
     fn send(&mut self, command: Command) -> Result<(), EngineError> {
         self.synchronize();
         self.commands.try_send(command).map_err(|error| match error {
@@ -784,6 +794,14 @@ impl Processor {
                         self.ended_session = None;
                     }
                     self.start_playing();
+                }
+                Command::Stroke(id, event) => {
+                    if self.status == PlaybackStatus::Playing
+                        && self.pending_scene.is_none()
+                        && let Some(scene) = self.current.as_mut()
+                    {
+                        scene.runtime.handle_stroke(id, event);
+                    }
                 }
                 Command::Pause => self.begin_stopping(PAUSE_FADE_SECONDS),
                 Command::SetKnob { key, index, position } => {
@@ -948,6 +966,9 @@ impl Processor {
     fn begin_stopping(&mut self, fade_seconds: f32) {
         if !self.is_audible() {
             return;
+        }
+        if let Some(scene) = self.current.as_mut() {
+            scene.runtime.release_strokes();
         }
         self.status = PlaybackStatus::Stopping;
         self.transport_step = -1.0 / (fade_seconds * self.sample_rate);

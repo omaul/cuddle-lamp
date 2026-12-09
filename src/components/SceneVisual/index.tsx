@@ -44,7 +44,7 @@ const SceneVisual: React.FC<SceneVisualProps> = ({
 
     return (
         <View
-            pointerEvents={Platform.OS === 'ios' && sceneId === 'relax' ? 'box-none' : 'none'}
+            pointerEvents={Platform.OS === 'ios' && (sceneId === 'relax' || sceneId === 'thermal-matter') ? 'box-none' : 'none'}
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
             style={styles.canvas}

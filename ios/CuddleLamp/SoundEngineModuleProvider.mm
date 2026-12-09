@@ -1,5 +1,7 @@
 #import <ReactCommon/RCTTurboModule.h>
 
+#include "ThermalStrokeAudio.h"
+
 #if CUDDLE_LAMP_NATIVE_AUDIO
 #import <AVFoundation/AVFoundation.h>
 #import <MediaPlayer/MediaPlayer.h>
@@ -319,6 +321,12 @@ using facebook::react::SoundEngineModule;
 
 @end
 #endif
+
+void sendThermalStroke(uint64_t id, ThermalStrokePhase phase, float x, float y) {
+#if CUDDLE_LAMP_NATIVE_AUDIO
+  SoundEngineControl::shared().stroke(id, static_cast<uint32_t>(phase), x, y);
+#endif
+}
 
 @interface SoundEngineModuleProvider : NSObject <RCTModuleProvider>
 @end

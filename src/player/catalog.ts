@@ -5,6 +5,7 @@ import rain from '../../scenes/rain.json';
 import groove from '../../scenes/groove.json';
 import nightTrain from '../../scenes/night-train.json';
 import solfeggio from '../../scenes/solfeggio.json';
+import thermalMatter from '../../scenes/thermal-matter.json';
 
 export interface KnobChoices {
     param: string;
@@ -36,6 +37,7 @@ export const scenes: readonly Scene[] = [
     { scene: groove, shortName: 'Грув', purpose: 'Рутинная работа', description: 'Музыка с негромким ритмом.' },
     { scene: nightTrain, purpose: 'Отдых', description: 'Шум вагона и мерный стук колёс.' },
     { scene: solfeggio, shortName: 'Тоны', description: 'Ровный тон с выбором частоты.' },
+    { scene: thermalMatter, shortName: 'Тепло', description: 'Янтарное свечение, низкий гул и редкие медные отзвуки.' },
 ].map(({ scene, ...metadata }) => ({
     id: scene.id,
     name: scene.name,

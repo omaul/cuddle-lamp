@@ -92,6 +92,13 @@ uint32_t SoundEngineControl::extendTimer(double seconds) {
     return submit([&](auto *engine) { return sound_engine_extend_timer(engine, seconds); });
 }
 
+void SoundEngineControl::stroke(uint64_t id, uint32_t phase, float x, float y) {
+    std::lock_guard lock(mutex_);
+    if (outputAvailable_ && sound_engine_get_state(engine_).status == SOUND_ENGINE_STATUS_PLAYING) {
+        sound_engine_stroke(engine_, id, phase, x, y);
+    }
+}
+
 void SoundEngineControl::setVolume(double volume) {
     submit([&](auto *engine) { return sound_engine_set_volume(engine, volume); });
 }

@@ -5,7 +5,10 @@ mod bells;
 mod noise;
 mod pad;
 mod rhythm;
+mod stroke;
 mod tone;
+pub use stroke::StrokeEvent;
+use stroke::StrokeLayer;
 mod wood_chimes;
 
 use std::ops::AddAssign;
@@ -70,6 +73,7 @@ pub enum Layer {
     Noise(NoiseLayer),
     Bells(BellsLayer),
     Tone(ToneLayer),
+    Stroke(StrokeLayer),
     Rhythm(RhythmLayer),
     WoodChimes(WoodChimesLayer),
 }
@@ -82,6 +86,7 @@ impl Layer {
             LayerSpec::Noise(_) => noise::PARAMS,
             LayerSpec::Bells(_) => bells::PARAMS,
             LayerSpec::Tone(_) => tone::PARAMS,
+            LayerSpec::Stroke(_) => stroke::PARAMS,
             LayerSpec::Rhythm(_) => rhythm::PARAMS,
             LayerSpec::WoodChimes(_) => wood_chimes::PARAMS,
         }
@@ -94,6 +99,7 @@ impl Layer {
         let layer = match spec {
             LayerSpec::Pad(_) => Self::Pad(PadLayer::new(params, rng, sample_rate)),
             LayerSpec::Noise(_) => Self::Noise(NoiseLayer::new(params, rng, sample_rate)),
+            LayerSpec::Stroke(_) => Self::Stroke(StrokeLayer::new(params, rng, sample_rate)),
             LayerSpec::Tone(_) => Self::Tone(ToneLayer::new(params, sample_rate)),
             LayerSpec::Rhythm(spec) => Self::Rhythm(RhythmLayer::new(params, spec, &owner, sample_rate)?),
             LayerSpec::WoodChimes(_) => Self::WoodChimes(WoodChimesLayer::new(params, rng, sample_rate)),
@@ -113,13 +119,17 @@ impl Layer {
             Self::Noise(layer) => &mut layer.params,
             Self::Bells(layer) => &mut layer.params,
             Self::Tone(layer) => &mut layer.params,
+            Self::Stroke(layer) => &mut layer.params,
             Self::Rhythm(layer) => &mut layer.params,
             Self::WoodChimes(layer) => &mut layer.params,
         }
     }
 
-    /// Сообщает слою о смене аккорда. Пока на аккорды реагирует только пэд.
+    /// Сообщает слою о смене аккорда.
     pub fn start_chord(&mut self, chord: &[i32], harmony: &Harmony) {
+        if let Self::Stroke(layer) = self {
+            layer.tune(harmony.root + chord[0]);
+        }
         if let Self::Pad(layer) = self {
             layer.start_chord(chord, harmony);
         }
@@ -138,6 +148,7 @@ impl Layer {
             Self::Noise(layer) => layer.render(),
             Self::Bells(layer) => layer.render(harmony),
             Self::Tone(layer) => layer.render(),
+            Self::Stroke(layer) => layer.render(),
             Self::Rhythm(layer) => layer.render(),
             Self::WoodChimes(layer) => layer.render(harmony),
         }

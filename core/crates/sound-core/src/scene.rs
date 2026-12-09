@@ -51,6 +51,7 @@ pub enum LayerSpec {
     Noise(SimpleLayerSpec),
     Bells(BellsSpec),
     Tone(SimpleLayerSpec),
+    Stroke(SimpleLayerSpec),
     Rhythm(RhythmSpec),
     WoodChimes(SimpleLayerSpec),
 }
@@ -58,7 +59,9 @@ pub enum LayerSpec {
 impl LayerSpec {
     pub fn id(&self) -> &str {
         match self {
-            Self::Pad(spec) | Self::Noise(spec) | Self::Tone(spec) | Self::WoodChimes(spec) => &spec.id,
+            Self::Pad(spec) | Self::Noise(spec) | Self::Tone(spec) | Self::Stroke(spec) | Self::WoodChimes(spec) => {
+                &spec.id
+            }
             Self::Bells(spec) => &spec.id,
             Self::Rhythm(spec) => &spec.id,
         }
@@ -66,7 +69,9 @@ impl LayerSpec {
 
     pub fn params(&self) -> &BTreeMap<String, f32> {
         match self {
-            Self::Pad(spec) | Self::Noise(spec) | Self::Tone(spec) | Self::WoodChimes(spec) => &spec.params,
+            Self::Pad(spec) | Self::Noise(spec) | Self::Tone(spec) | Self::Stroke(spec) | Self::WoodChimes(spec) => {
+                &spec.params
+            }
             Self::Bells(spec) => &spec.params,
             Self::Rhythm(spec) => &spec.params,
         }

@@ -116,7 +116,7 @@ const SessionHome: React.FC<SessionHomeProps> = ({
 }) => {
     const { width, height, fontScale } = useWindowDimensions();
     const [moodPhase, setMoodPhase] = useState<MoodPhase>(moodIndex === undefined ? 'intro' : 'settling');
-    const [isAdjustingMatrixMood, setIsAdjustingMatrixMood] = useState(false);
+    const [isAdjustingMood, setIsAdjustingMood] = useState(false);
 
     const handleRotationStart = useCallback((index: number) => {
         setMoodPhase('rotating');
@@ -154,12 +154,13 @@ const SessionHome: React.FC<SessionHomeProps> = ({
                     moodIndex={moodIndex}
                     isMotionAllowed={isMotionAllowed}
                     onChangeMood={handleMatrixMood}
-                    onAdjustingMood={setIsAdjustingMatrixMood}
+                    onAdjustingMood={setIsAdjustingMood}
                 />
             ) : (
                 <MoodSphere
                     {...{ moodIndex, isMotionAllowed, onChangeMood }}
                     size={sphereSize}
+                    onAdjustingMood={setIsAdjustingMood}
                     onRotationStart={handleRotationStart}
                     onRotationEnd={handleRotationEnd}
                 />
@@ -167,7 +168,7 @@ const SessionHome: React.FC<SessionHomeProps> = ({
             <Text accessibilityRole="header" style={styles.moodLabel}>{moodLabel}</Text>
             <View collapsable={false} style={[styles.recommendationSlot, !isMoodMatrixEnabled && styles.sphereRecommendationSlot]}>
                 {!isMoodMatrixEnabled && moodIndex === undefined && (
-                    <Text style={styles.moodHint}>Начните движение вбок, чтобы повернуть шар</Text>
+                    <Text style={styles.moodHint}>Проведите пальцем в любую сторону, чтобы повернуть шар</Text>
                 )}
                 {isRecommendationVisible && recommendation && (
                     <Animated.View
@@ -281,7 +282,7 @@ const SessionHome: React.FC<SessionHomeProps> = ({
             key={isMoodMatrixEnabled ? 'matrix' : 'sphere'}
             bounces={false}
             directionalLockEnabled
-            scrollEnabled={isMoodMatrixEnabled ? !isAdjustingMatrixMood : moodPhase !== 'rotating'}
+            scrollEnabled={!isAdjustingMood}
             style={styles.home}
             contentContainerStyle={styles.content}
         >

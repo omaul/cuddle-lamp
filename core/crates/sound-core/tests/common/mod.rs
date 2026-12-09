@@ -40,6 +40,7 @@ pub const TEST_SCENE: &str = r#"{
             "octaves": [12, 24],
             "params": { "gapMin": 0.3, "gapMax": 0.8, "overtoneRatio": 2.42, "doubleGapMin": 0.12, "doubleGapMax": 0.36 }
         },
+        { "type": "stroke", "id": "brush" },
         { "type": "tone", "id": "tone", "params": { "level": 0 } },
         { "type": "woodChimes", "id": "chimes", "params": { "level": 0.025, "gustStrength": 0.82 } },
         {

@@ -23,6 +23,7 @@ public:
     uint32_t resetKnobs(const std::string &sceneId);
     uint32_t setTimer(double seconds);
     uint32_t extendTimer(double seconds);
+    void stroke(uint64_t id, uint32_t phase, float x, float y);
     void setVolume(double volume);
 
 private:

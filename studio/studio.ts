@@ -12,6 +12,7 @@ import groove from '../scenes/groove.json?raw';
 import nightTrain from '../scenes/night-train.json?raw';
 import relax from '../scenes/relax.json?raw';
 import sleep from '../scenes/sleep.json?raw';
+import thermalMatter from '../scenes/thermal-matter.json?raw';
 import solfeggio from '../scenes/solfeggio.json?raw';
 
 type Knob = {
@@ -26,7 +27,7 @@ type Scene = {
     id: string;
     name: string;
     seed?: number;
-    layers: { id: string; type: 'pad' | 'noise' | 'bells' | 'tone' | 'rhythm' | 'woodChimes'; params?: Record<string, number> }[];
+    layers: { id: string; type: 'pad' | 'noise' | 'bells' | 'tone' | 'rhythm' | 'woodChimes' | 'stroke'; params?: Record<string, number> }[];
     knobs?: Knob[];
 };
 
@@ -51,6 +52,7 @@ const layerSettings = {
     bells: { name: 'Колокольчики', description: 'Отдельные звенящие ноты.', level: 0.07 },
     tone: { name: 'Тон', description: 'Синусоида заданной частоты.', level: 0.12 },
     rhythm: { name: 'Ритм', description: 'Рисунок из ударов и щелчков.', level: 0.12 },
+    stroke: { name: 'Штрихи', description: 'Шелест под пальцем и отзвук вдоль нарисованной линии.', level: 0.085 },
     woodChimes: { name: 'Деревянные подвески', description: 'Трубки резонируют при столкновениях на ветру.', level: 0.18 },
 };
 const knobDescriptions: Record<string, string> = {
@@ -93,7 +95,7 @@ const parameterLabels: Record<string, [string, string]> = {
 };
 const formatParameter = new Intl.NumberFormat('ru', { maximumSignificantDigits: 4 });
 const presets = new Map(Object.entries({
-    focus, relax, sleep, rain, groove, 'night-train': nightTrain, solfeggio,
+    focus, relax, sleep, rain, groove, 'night-train': nightTrain, solfeggio, 'thermal-matter': thermalMatter,
 }));
 const referenceKnobs = [...presets.values()].flatMap(text => (JSON.parse(text) as Scene).knobs ?? []);
 

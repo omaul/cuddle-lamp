@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		000000000000000000000009 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000006 /* AppDelegate.swift */; };
 		A03F0C010000000000000000 /* LampSceneComponentView.mm in Sources */ = {isa = PBXBuildFile; fileRef = A03F0C000000000000000000 /* LampSceneComponentView.mm */; settings = {COMPILER_FLAGS = "-fobjc-arc"; }; };
+		C78EBC010000000000000000 /* ThermalMatterView.mm in Sources */ = {isa = PBXBuildFile; fileRef = C78EBC000000000000000000 /* ThermalMatterView.mm */; settings = {COMPILER_FLAGS = "-fobjc-arc"; }; };
 		A03F0C010000000000000001 /* SceneDrawing.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A03F0C000000000000000001 /* SceneDrawing.cpp */; };
 		A08F0C010000000000000000 /* MoodLampMaskComponentView.mm in Sources */ = {isa = PBXBuildFile; fileRef = A08F0C000000000000000000 /* MoodLampMaskComponentView.mm */; settings = {COMPILER_FLAGS = "-fobjc-arc"; }; };
 		A09F0C010000000000000000 /* MoodGlassComponentView.mm in Sources */ = {isa = PBXBuildFile; fileRef = A09F0C000000000000000000 /* MoodGlassComponentView.mm */; settings = {COMPILER_FLAGS = "-fobjc-arc"; }; };
@@ -28,6 +29,7 @@
 		0FEB5161647A301DFAEC01A8 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xml; name = PrivacyInfo.xcprivacy; path = ../PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		93D331DF29CDD068AF262FF8 /* Pods-CuddleLamp.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-CuddleLamp.debug.xcconfig"; path = "Target Support Files/Pods-CuddleLamp/Pods-CuddleLamp.debug.xcconfig"; sourceTree = "<group>"; };
 		A03F0C000000000000000000 /* LampSceneComponentView.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = LampSceneComponentView.mm; sourceTree = "<group>"; };
+		C78EBC000000000000000000 /* ThermalMatterView.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = ThermalMatterView.mm; sourceTree = "<group>"; };
 		A03F0C000000000000000001 /* SceneDrawing.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SceneDrawing.cpp; sourceTree = "<group>"; };
 		A03F0C000000000000000002 /* SceneDrawing.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SceneDrawing.h; sourceTree = "<group>"; };
 		A08F0C000000000000000000 /* MoodLampMaskComponentView.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = MoodLampMaskComponentView.mm; sourceTree = "<group>"; };
@@ -76,6 +78,7 @@
 				A03F0C000000000000000001 /* SceneDrawing.cpp */,
 				A05F0C000000000000000001 /* FocusGallery.cpp */,
 				A03F0C000000000000000000 /* LampSceneComponentView.mm */,
+				C78EBC000000000000000000 /* ThermalMatterView.mm */,
 				A08F0C000000000000000000 /* MoodLampMaskComponentView.mm */,
 				A09F0C000000000000000000 /* MoodGlassComponentView.mm */,
 				A10F0C000000000000000000 /* MoodGlass.metal */,
@@ -264,6 +267,7 @@
 				A03F0C010000000000000001 /* SceneDrawing.cpp in Sources */,
 				A05F0C010000000000000001 /* FocusGallery.cpp in Sources */,
 				A03F0C010000000000000000 /* LampSceneComponentView.mm in Sources */,
+				C78EBC010000000000000000 /* ThermalMatterView.mm in Sources */,
 				A08F0C010000000000000000 /* MoodLampMaskComponentView.mm in Sources */,
 				A09F0C010000000000000000 /* MoodGlassComponentView.mm in Sources */,
 			);

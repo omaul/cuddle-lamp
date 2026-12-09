@@ -90,6 +90,19 @@ fn render_does_not_allocate() {
 }
 
 #[test]
+fn drawing_and_replaying_strokes_do_not_allocate() {
+    use sound_core::StrokeEvent;
+    let (mut controller, mut processor) = create(SAMPLE_RATE);
+    controller.load_scene_json(TEST_SCENE).unwrap();
+    controller.play().unwrap();
+    controller.stroke(5, StrokeEvent::Begin { x: 0.15, y: 1.1 }).unwrap();
+    controller.stroke(5, StrokeEvent::Move { x: 0.28, y: 1.3 }).unwrap();
+    assert_eq!(count_allocations_while_rendering(&mut processor, 0.1), 0);
+    controller.stroke(5, StrokeEvent::End).unwrap();
+    assert_eq!(count_allocations_while_rendering(&mut processor, 0.8), 0);
+}
+
+#[test]
 fn retuning_tone_does_not_allocate() {
     let (mut controller, mut processor) = create(SAMPLE_RATE);
     controller.load_scene_json(include_str!("../../../../scenes/solfeggio.json")).unwrap();

@@ -3,10 +3,10 @@ import { StyleSheet } from 'react-native';
 export const SPHERE_SIZE = 178;
 
 export default StyleSheet.create({
-    sphereArea: { alignSelf: 'stretch', alignItems: 'center', paddingTop: 18, paddingBottom: 10 },
+    sphereArea: { alignSelf: 'center', alignItems: 'center', paddingHorizontal: 24, paddingTop: 18, paddingBottom: 18 },
     shadow: {
         position: 'absolute',
-        bottom: 3,
+        bottom: 11,
         alignSelf: 'center',
         height: 15,
         backgroundImage: 'radial-gradient(ellipse closest-side at 50% 40%, #070605e6 0%, #0806048c 46%, #08060400 100%)',

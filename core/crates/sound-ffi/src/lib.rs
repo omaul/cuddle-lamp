@@ -251,6 +251,28 @@ pub unsafe extern "C" fn sound_engine_extend_timer(engine: *mut SoundEngine, sec
     unsafe { with_controller(engine, |controller| controller.extend_timer(seconds).map_err(ControlError::Engine)) }
 }
 
+/// Передаёт начало, точку, завершение или отмену штриха. Координаты заданы в ширинах поверхности.
+///
+/// # Safety
+///
+/// `engine` — живой движок, вызов синхронизирован с остальными командами управления.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn sound_engine_stroke(engine: *mut SoundEngine, id: u64, phase: u32, x: f32, y: f32) -> i32 {
+    use sound_core::StrokeEvent;
+    unsafe {
+        with_controller(engine, |controller| {
+            let event = match phase {
+                0 => StrokeEvent::Begin { x, y },
+                1 => StrokeEvent::Move { x, y },
+                2 => StrokeEvent::End,
+                3 => StrokeEvent::Cancel,
+                _ => return Err(ControlError::InvalidArgument("Неизвестная фаза штриха")),
+            };
+            controller.stroke(id, event).map_err(ControlError::Engine)
+        })
+    }
+}
+
 /// Задаёт общую громкость от 0 до 1.
 ///
 /// # Safety

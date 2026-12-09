@@ -3,6 +3,7 @@
 #import <react/renderer/components/CuddleLampSpecs/ComponentDescriptors.h>
 
 #import "SceneDrawing.h"
+#import "ThermalMatterView.h"
 #import "FocusGallery.h"
 #import "ToneGrains.h"
 
@@ -303,7 +304,26 @@ using namespace facebook::react;
 }
 
 - (void)updateProps:(const Props::Shared &)props oldProps:(const Props::Shared &)oldProps {
-    [(LampSceneSurface *)self.contentView applyProps:*std::static_pointer_cast<const LampSceneViewProps>(props)];
+    const auto &next = *std::static_pointer_cast<const LampSceneViewProps>(props);
+    if (next.scene == "thermal-matter") {
+        if (![self.contentView isKindOfClass:ThermalMatterView.class]) {
+            self.contentView = [[ThermalMatterView alloc] initWithFrame:self.bounds];
+        }
+        ThermalMatterView *surface = (ThermalMatterView *)self.contentView;
+        [surface setMotionAllowed:next.motionAllowed];
+        NSMutableIndexSet *notes = [NSMutableIndexSet indexSet];
+        if (next.playing) {
+            for (const auto &bell : next.bells) {
+                if (bell.midi >= 0 && bell.level > 0) [notes addIndex:bell.midi];
+            }
+        }
+        [surface updateResonances:notes];
+    } else {
+        if (![self.contentView isKindOfClass:LampSceneSurface.class]) {
+            self.contentView = [[LampSceneSurface alloc] initWithFrame:self.bounds];
+        }
+        [(LampSceneSurface *)self.contentView applyProps:next];
+    }
     [super updateProps:props oldProps:oldProps];
 }
 

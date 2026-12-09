@@ -86,6 +86,9 @@ int32_t sound_engine_set_timer(SoundEngine *engine, float seconds);
 /* Добавляет секунды к включённому таймеру. */
 int32_t sound_engine_extend_timer(SoundEngine *engine, float seconds);
 
+/* Фазы штриха: 0 — начало, 1 — движение, 2 — конец, 3 — отмена. Обе координаты в ширинах экрана. */
+int32_t sound_engine_stroke(SoundEngine *engine, uint64_t id, uint32_t phase, float x, float y);
+
 /* Задаёт общую громкость от 0 до 1. */
 int32_t sound_engine_set_volume(SoundEngine *engine, float volume);
 

@@ -64,12 +64,13 @@ interface MoodSphereProps {
     size?: number;
     isMotionAllowed: boolean;
     onChangeMood: (index: number) => void;
+    onAdjustingMood: (isAdjusting: boolean) => void;
     onRotationStart: (index: number) => void;
     onRotationEnd: () => void;
 }
 
 const MoodSphere: React.FC<MoodSphereProps> = ({
-    moodIndex, size = SPHERE_SIZE, isMotionAllowed, onChangeMood, onRotationStart, onRotationEnd,
+    moodIndex, size = SPHERE_SIZE, isMotionAllowed, onChangeMood, onAdjustingMood, onRotationStart, onRotationEnd,
 }) => {
     const initialIndex = moodIndex ?? DEFAULT_MOOD_INDEX;
     const initialPosition = getMoodCoordinates(initialIndex);
@@ -173,6 +174,10 @@ const MoodSphere: React.FC<MoodSphereProps> = ({
         return () => { ambientFrames.setActive(false); };
     }, [ambientFrames, isMotionAllowed, touchOffset]);
 
+    useEffect(() => {
+        return () => onAdjustingMood(false);
+    }, [onAdjustingMood]);
+
     const gestures = useMemo(() => {
         const select = (index: number) => {
             if (activeIndex.current !== index) {
@@ -187,40 +192,32 @@ const MoodSphere: React.FC<MoodSphereProps> = ({
             targetPosition.set(getMoodCoordinates(index));
         };
         const finishRotation = () => {
-            settle(activeIndex.current);
-            onRotationEnd();
+            onAdjustingMood(false);
+            if (isDragging.get()) {
+                settle(activeIndex.current);
+                onRotationEnd();
+            }
         };
-        let isScrollGesture = false;
         const responder = PanResponder.create({
-            onStartShouldSetPanResponderCapture: () => {
-                isScrollGesture = false;
-                return false;
-            },
-            onMoveShouldSetPanResponder: (_, { dx, dy, numberActiveTouches }) => {
-                if (isScrollGesture || numberActiveTouches !== 1) return false;
-
-                const horizontalDistance = Math.abs(dx);
-                const verticalDistance = Math.abs(dy);
-                if (verticalDistance >= DRAG_THRESHOLD && verticalDistance >= horizontalDistance) {
-                    isScrollGesture = true;
-                    return false;
-                }
-                return horizontalDistance >= DRAG_THRESHOLD;
-            },
+            onStartShouldSetPanResponder: () => true,
             onPanResponderGrant: () => {
+                onAdjustingMood(true);
                 const origin = isMotionAllowed ? drawnPosition.get() : targetPosition.get();
                 const cell = { row: Math.round(origin.row), column: Math.round(origin.column) };
                 dragStart.current = { origin, cell };
-                isDragging.set(true);
-                targetPosition.set(origin);
-                activeIndex.current = getMoodIndex(cell.row, cell.column);
-                onRotationStart(activeIndex.current);
             },
-            onPanResponderMove: (_, { dx, dy }) => {
+            onPanResponderMove: (_, { dx, dy, numberActiveTouches }) => {
+                if (numberActiveTouches !== 1) return;
+                const { origin, cell } = dragStart.current;
+                if (!isDragging.get()) {
+                    if (Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
+                    isDragging.set(true);
+                    activeIndex.current = getMoodIndex(cell.row, cell.column);
+                    onRotationStart(activeIndex.current);
+                }
                 if (isMotionAllowed) {
                     touchOffset.set({ x: Math.tanh(dx / POINTS_PER_CELL), y: Math.tanh(dy / POINTS_PER_CELL) });
                 }
-                const { origin, cell } = dragStart.current;
                 const row = Math.max(Math.max(0, cell.row - 1), Math.min(LAST_ROW, cell.row + 1, origin.row + dy / POINTS_PER_CELL));
                 const column = Math.max(Math.max(0, cell.column - 1), Math.min(LAST_COLUMN, cell.column + 1, origin.column + dx / POINTS_PER_CELL));
                 targetPosition.set({ row, column });
@@ -239,25 +236,25 @@ const MoodSphere: React.FC<MoodSphereProps> = ({
             }
         };
         return { responder, step };
-    }, [drawnPosition, isDragging, isMotionAllowed, onChangeMood, onRotationEnd, onRotationStart, targetPosition, touchOffset]);
+    }, [drawnPosition, isDragging, isMotionAllowed, onAdjustingMood, onChangeMood, onRotationEnd, onRotationStart, targetPosition, touchOffset]);
 
     return (
-        <View style={styles.sphereArea}>
+        <View
+            {...gestures.responder.panHandlers}
+            pointerEvents="box-only"
+            accessible
+            accessibilityRole="adjustable"
+            accessibilityLabel="Шар настроения"
+            accessibilityValue={moodIndex === undefined ? undefined : { text: MOODS[moodIndex].name }}
+            accessibilityActions={[{ name: 'decrement' }, { name: 'increment' }]}
+            onAccessibilityAction={({ nativeEvent }) => {
+                if (nativeEvent.actionName === 'increment') gestures.step(1);
+                if (nativeEvent.actionName === 'decrement') gestures.step(-1);
+            }}
+            style={styles.sphereArea}
+        >
             <View pointerEvents="none" style={[styles.shadow, { width: size * 0.77 }]} />
-            <View
-                {...gestures.responder.panHandlers}
-                pointerEvents="box-only"
-                accessible
-                accessibilityRole="adjustable"
-                accessibilityLabel="Шар настроения"
-                accessibilityValue={moodIndex === undefined ? undefined : { text: MOODS[moodIndex].name }}
-                accessibilityActions={[{ name: 'decrement' }, { name: 'increment' }]}
-                onAccessibilityAction={({ nativeEvent }) => {
-                    if (nativeEvent.actionName === 'increment') gestures.step(1);
-                    if (nativeEvent.actionName === 'decrement') gestures.step(-1);
-                }}
-                style={{ width: size, height: size }}
-            >
+            <View style={{ width: size, height: size }}>
                 <Animated.Image source={require('./assets/radiance.png')} style={[styles.texture, halo]} />
                 <MoodGlass size={size} visualProfile={visualProfile} light={light} />
             </View>

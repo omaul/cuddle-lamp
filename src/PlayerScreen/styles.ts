@@ -112,6 +112,9 @@ export default StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'center',
     },
+    thermalTransport: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingVertical: 8 },
+    thermalTitle: { flexShrink: 1, color: '#ffead2', fontSize: 24, fontWeight: '600' },
+    thermalPlay: { backgroundColor: '#f5bc79', borderWidth: 1, borderColor: '#ffe5ba' },
     transport: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     pressed: { opacity: 0.58 },
     playIcon: {

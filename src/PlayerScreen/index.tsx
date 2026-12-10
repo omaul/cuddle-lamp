@@ -5,7 +5,6 @@ import {
     Animated,
     BackHandler,
     Easing,
-    Image,
     Keyboard,
     KeyboardAvoidingView,
     Modal,
@@ -605,6 +604,7 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
                 <View style={styles.panel}>
                     {moreScenes.map((item, index) => {
                         const isSelected = item.id === snapshot.sceneId;
+                        const SceneIcon = getSceneTabIcon(item.id);
                         return (
                             <Pressable
                                 key={item.id}
@@ -620,10 +620,10 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
                                     pressed && styles.pressed,
                                 ]}
                             >
-                                <Image
+                                <SceneIcon
                                     accessible={false}
-                                    source={getSceneTabIcon(item.id)}
-                                    style={[styles.moreIcon, isSelected && styles.moreSelectedIcon]}
+                                    color={isSelected ? colors.accent : colors.secondary}
+                                    style={styles.moreIcon}
                                 />
                                 <View style={styles.scenarioRowContent}>
                                     <Text style={[styles.rowTitle, isSelected && styles.accentText]}>{item.name}</Text>

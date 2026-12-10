@@ -1,7 +1,20 @@
 import React from 'react';
-import { Image, Pressable, Text, View, type ImageSourcePropType } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
+import type { SvgProps } from 'react-native-svg';
 import type { Scene } from '../../player/catalog';
+import { colors } from '../../theme';
+import FocusIcon from './icons/focus.svg';
+import MoreIcon from './icons/more.svg';
+import MusicIcon from './icons/music.svg';
+import RainIcon from './icons/rain.svg';
+import RelaxIcon from './icons/relax.svg';
+import SleepIcon from './icons/sleep.svg';
+import ThermalIcon from './icons/thermal.svg';
+import ToneIcon from './icons/tone.svg';
+import TrainIcon from './icons/train.svg';
 import styles from './styles';
+
+export type SceneIcon = React.FC<SvgProps>;
 
 interface SceneTabsProps {
     scenes: readonly Scene[];
@@ -12,22 +25,21 @@ interface SceneTabsProps {
     onMorePress: () => void;
 }
 
-const SCENE_ICONS: Readonly<Record<string, ImageSourcePropType>> = {
-    focus: require('./icons/focus.png'),
-    relax: require('./icons/relax.png'),
-    sleep: require('./icons/sleep.png'),
-    'evening-lamp': require('./icons/sleep.png'),
-    rain: require('./icons/rain.png'),
-    groove: require('./icons/music.png'),
-    'night-train': require('./icons/train.png'),
-    solfeggio: require('./icons/tone.png'),
-    'thermal-matter': require('./icons/thermal.png'),
+const SCENE_ICONS: Readonly<Record<string, SceneIcon>> = {
+    focus: FocusIcon,
+    relax: RelaxIcon,
+    sleep: SleepIcon,
+    'evening-lamp': SleepIcon,
+    rain: RainIcon,
+    groove: MusicIcon,
+    'night-train': TrainIcon,
+    solfeggio: ToneIcon,
+    'thermal-matter': ThermalIcon,
 };
-const MORE_ICON: ImageSourcePropType = require('./icons/more.png');
 
 export const MAX_SCENE_TABS = 5;
 
-export function getSceneTabIcon(sceneId: string): ImageSourcePropType {
+export function getSceneTabIcon(sceneId: string): SceneIcon {
     return Object.hasOwn(SCENE_ICONS, sceneId) ? SCENE_ICONS[sceneId] : SCENE_ICONS.groove;
 }
 
@@ -38,7 +50,7 @@ const SceneTabs: React.FC<SceneTabsProps> = ({
         key: string,
         title: string,
         accessibilityLabel: string,
-        icon: ImageSourcePropType,
+        Icon: SceneIcon,
         isSelected: boolean,
         onPress: () => void,
     ) => (
@@ -50,7 +62,7 @@ const SceneTabs: React.FC<SceneTabsProps> = ({
             onPress={onPress}
             style={({ pressed }) => [styles.tab, isSelected && styles.selectedTab, pressed && styles.pressed]}
         >
-            <Image source={icon} accessible={false} style={[styles.icon, isSelected && styles.selectedIcon]} />
+            <Icon accessible={false} color={isSelected ? colors.accent : colors.secondary} style={styles.icon} />
             <Text numberOfLines={1} style={[styles.label, isSelected && styles.selectedLabel]}>{title}</Text>
         </Pressable>
     );
@@ -65,7 +77,7 @@ const SceneTabs: React.FC<SceneTabsProps> = ({
                 scene.id === selectedId,
                 () => onSelect(scene),
             ))}
-            {hasMoreScenes && renderTab('more', 'Ещё', 'Ещё сцены', MORE_ICON, isMoreSelected, onMorePress)}
+            {hasMoreScenes && renderTab('more', 'Ещё', 'Ещё сцены', MoreIcon, isMoreSelected, onMorePress)}
         </View>
     );
 };

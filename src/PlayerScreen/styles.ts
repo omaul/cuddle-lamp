@@ -117,8 +117,7 @@ export default StyleSheet.create({
     moreTitle: { color: colors.text, fontSize: 32, fontWeight: '700', letterSpacing: -0.8 },
     moreScroll: { flex: 1 },
     moreDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-    moreIcon: { width: 24, height: 24, tintColor: colors.secondary },
-    moreSelectedIcon: { tintColor: colors.accent },
+    moreIcon: { width: 24, height: 24 },
     play: {
         backgroundColor: colors.accent,
         width: 52,

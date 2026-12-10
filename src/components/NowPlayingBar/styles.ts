@@ -26,7 +26,7 @@ export default StyleSheet.create({
     },
     hidden: { opacity: 0 },
     info: { flex: 1, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 20 },
-    icon: { width: 22, height: 22, tintColor: colors.accent },
+    icon: { width: 22, height: 22 },
     play: {
         width: 40,
         height: 40,

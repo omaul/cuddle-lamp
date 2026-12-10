@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Image, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, FadeIn, FadeOut } from 'react-native-reanimated';
 import { getInitialKnobs, getKnobChoice, type Scene } from '../../player/catalog';
 import MoodMatrix from '../MoodMatrix';
@@ -8,6 +8,7 @@ import { MOODS } from '../MoodSphere/moods';
 import { SPHERE_SIZE } from '../MoodSphere/styles';
 import { getSceneTabIcon } from '../SceneTabs';
 import SceneArtwork from '../SceneVisual/SceneArtwork';
+import { colors } from '../../theme';
 import styles from './styles';
 
 const RECOMMENDATION_DELAY_MS = 1500;
@@ -256,6 +257,7 @@ const SessionHome: React.FC<SessionHomeProps> = ({
                 <View style={styles.shortcuts}>
                     {shortcuts.map(({ title, iconId, disabled, onPress }) => {
                         const isDisabled = areActionsDisabled || disabled;
+                        const ShortcutIcon = getSceneTabIcon(iconId);
                         return (
                             <Pressable
                                 key={title}
@@ -265,7 +267,7 @@ const SessionHome: React.FC<SessionHomeProps> = ({
                                 onPress={onPress}
                                 style={({ pressed }) => [styles.shortcut, (pressed || disabled) && styles.dimmed]}
                             >
-                                <Image accessible={false} source={getSceneTabIcon(iconId)} style={styles.shortcutIcon} />
+                                <ShortcutIcon accessible={false} color={colors.accent} style={styles.shortcutIcon} />
                                 <Text style={styles.shortcutLabel}>{title}</Text>
                             </Pressable>
                         );

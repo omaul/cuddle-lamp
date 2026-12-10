@@ -1,5 +1,6 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Image, PanResponder, Pressable, View, type ImageSourcePropType } from 'react-native';
+import { Animated, PanResponder, Pressable, View } from 'react-native';
+import type { SvgProps } from 'react-native-svg';
 import PlayPauseIcon, { type PlaybackPhase } from '../PlayPauseIcon';
 import { colors } from '../../theme';
 import styles, { BAR_EDGE, BAR_WIDTH } from './styles';
@@ -13,7 +14,7 @@ export interface NowPlayingDock {
 interface NowPlayingBarProps {
     title: string;
     subtitle?: string;
-    icon: ImageSourcePropType;
+    icon: React.ComponentType<SvgProps>;
     phase: PlaybackPhase;
     canPlay: boolean;
     dock: NowPlayingDock;
@@ -42,7 +43,7 @@ const getDockPosition = (dock: NowPlayingDock, area: Size, barHeight: number) =>
 const NowPlayingBar: React.FC<NowPlayingBarProps> = ({
     title,
     subtitle,
-    icon,
+    icon: Icon,
     phase,
     canPlay,
     dock,
@@ -111,7 +112,7 @@ const NowPlayingBar: React.FC<NowPlayingBarProps> = ({
                         onPress={onOpen}
                         style={({ pressed }) => [styles.info, pressed && styles.pressed]}
                     >
-                        <Image accessible={false} source={icon} style={styles.icon} />
+                        <Icon accessible={false} color={colors.accent} style={styles.icon} />
                     </Pressable>
                     <Pressable
                         accessibilityRole="button"

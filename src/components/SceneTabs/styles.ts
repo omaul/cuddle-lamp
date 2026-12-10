@@ -23,8 +23,7 @@ const styles = StyleSheet.create({
     },
     selectedTab: { backgroundColor: colors.selected },
     pressed: { opacity: 0.62 },
-    icon: { width: 23, height: 23, tintColor: colors.secondary },
-    selectedIcon: { tintColor: colors.accent },
+    icon: { width: 23, height: 23 },
     label: { color: colors.secondary, fontSize: 11, fontWeight: '500', textAlign: 'center' },
     selectedLabel: { color: colors.accent, fontWeight: '600' },
 });

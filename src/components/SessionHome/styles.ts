@@ -92,7 +92,7 @@ export default StyleSheet.create({
         borderRadius: 16,
         backgroundColor: '#26211d',
     },
-    shortcutIcon: { width: 18, height: 18, tintColor: colors.accent },
+    shortcutIcon: { width: 18, height: 18 },
     shortcutLabel: { color: colors.text, fontSize: 14, fontWeight: '500', flexShrink: 1 },
     dimmed: { opacity: 0.6 },
     error: { color: colors.error, fontSize: 15 },

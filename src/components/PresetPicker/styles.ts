@@ -27,13 +27,24 @@ const styles = StyleSheet.create({
         backgroundColor: colors.surface,
     },
     selected: {
-        backgroundColor: '#3d2c24',
+        backgroundColor: colors.accentSurface,
     },
+    compactContainer: { gap: 4, padding: 0 },
+    compactTitle: {
+        color: colors.secondary,
+        fontSize: 14,
+        fontWeight: '500',
+        paddingHorizontal: 8,
+    },
+    compactGrid: { gap: 0, padding: 0, backgroundColor: 'transparent' },
+    compactOption: { borderRadius: 22, backgroundColor: 'transparent' },
+    compactSelected: { backgroundColor: '#ffbb8624' },
     label: {
         color: colors.text,
         fontSize: 16,
         fontVariant: ['tabular-nums'],
     },
+    compactLabel: { color: colors.secondary },
     selectedLabel: {
         color: colors.accent,
         fontWeight: '600',

@@ -84,35 +84,40 @@ public:
 
     void draw(CGContextRef context, CGSize size) const {
         if (!grains_) return;
-        const double height = std::min(size.height - 12, (size.width - 24) / plateAspect);
+        const bool isWide = size.width > size.height * 1.25;
+        const double height = std::min(size.height * (isWide ? 0.88 : 0.57),
+                                       size.width * (isWide ? 0.48 : 1.04) / plateAspect);
         if (height <= 0) return;
         const double width = height * plateAspect;
-        const double left = (size.width - width) / 2;
-        const double top = (size.height - height) / 2;
-
-        CGContextSaveGState(context);
-        CGContextClipToRect(context, CGRectMake(left, top, width, height));
+        const double left = size.width * (isWide ? 0.27 : 0.5) - width / 2;
+        const double top = size.height * (isWide ? 0.5 : 0.42) - height / 2;
 
         static constexpr std::array<std::array<double, 3>, 4> colors{{
             {0.510, 0.459, 0.396}, {0.667, 0.600, 0.498},
             {0.788, 0.714, 0.592}, {0.937, 0.859, 0.753},
         }};
         const auto offsets = getDriftOffsets(width);
+        const double grainSize = std::clamp(width / 240, 0.65, 1.5);
         std::array<CGRect, 256> rects;
         for (size_t first = 0; first < grains_->size(); first += rects.size()) {
+            // Часть самых тёмных песчинок рассеивается по всей сцене, продолжая движение фигуры.
+            const bool isDiffuse = first < grainCount / 8;
+            const double batchWidth = isDiffuse ? size.width * 1.12 : width;
+            const double batchHeight = isDiffuse ? size.height * 1.12 : height;
+            const double batchLeft = isDiffuse ? (size.width - batchWidth) / 2 : left;
+            const double batchTop = isDiffuse ? (size.height - batchHeight) / 2 : top;
             const auto &color = colors[first * colors.size() / grains_->size()];
-            CGContextSetRGBFillColor(context, color[0], color[1], color[2], 1);
+            CGContextSetRGBFillColor(context, color[0], color[1], color[2], isDiffuse ? 0.40 : 1);
             for (size_t index = 0; index < rects.size(); ++index) {
                 const auto &position = (*grains_)[first + index].position;
                 const auto &offset = offsets[(first + index) * 37 % offsets.size()];
-                const double diameter = std::clamp(width / 240, 0.65, 1.5)
-                    * (0.75 + 0.04 * double(index % 11));
-                rects[index] = CGRectMake(left + position.x * width + offset.dx - diameter / 2,
-                                         top + position.y * height + offset.dy - diameter / 2, diameter, diameter);
+                const double diameter = grainSize * (0.75 + 0.04 * double(index % 11));
+                rects[index] = CGRectMake(batchLeft + position.x * batchWidth + offset.dx - diameter / 2,
+                                         batchTop + position.y * batchHeight + offset.dy - diameter / 2,
+                                         diameter, diameter);
             }
             CGContextFillRects(context, rects.data(), rects.size());
         }
-        CGContextRestoreGState(context);
     }
 
 private:

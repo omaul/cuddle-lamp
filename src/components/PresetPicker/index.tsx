@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { getKnobChoice, type KnobChoices } from '../../player/catalog';
 import styles from './styles';
 
@@ -20,10 +20,11 @@ const PresetPicker: React.FC<PresetPickerProps> = ({
     isCompact,
     onSelect,
 }) => {
+    const { fontScale } = useWindowDimensions();
     const selectedValue = getKnobChoice(choices, position);
     const suffix = choices.unit ? ` ${choices.unit}` : '';
     const groupLabel = choices.unit ? `${title}, ${choices.unit}` : title;
-    const columnCount = isCompact ? 5 : 3;
+    const columnCount = isCompact && fontScale < 2 ? 5 : 3;
     const rows = Array.from({ length: Math.ceil(choices.values.length / columnCount) }, (_, rowIndex) => {
         const first = rowIndex * columnCount;
         return choices.values.slice(first, first + columnCount);
@@ -42,18 +43,26 @@ const PresetPicker: React.FC<PresetPickerProps> = ({
                 style={({ pressed }) => [
                     styles.option,
                     isSelected && styles.selected,
+                    isCompact && styles.compactOption,
+                    isCompact && isSelected && styles.compactSelected,
                     (pressed || isDisabled) && styles.dimmed,
                 ]}
             >
-                <Text style={[styles.label, isSelected && styles.selectedLabel]}>{value}</Text>
+                <Text style={[styles.label, isCompact && styles.compactLabel, isSelected && styles.selectedLabel]}>
+                    {value}
+                </Text>
             </Pressable>
         );
     };
 
     return (
-        <View style={styles.container}>
-            <Text style={styles.title}>{groupLabel}</Text>
-            <View accessibilityRole="radiogroup" accessibilityLabel={groupLabel} style={styles.grid}>
+        <View style={[styles.container, isCompact && styles.compactContainer]}>
+            <Text style={[styles.title, isCompact && styles.compactTitle]}>{groupLabel}</Text>
+            <View
+                accessibilityRole="radiogroup"
+                accessibilityLabel={groupLabel}
+                style={[styles.grid, isCompact && styles.compactGrid]}
+            >
                 {rows.map((row, rowIndex) => {
                     const isPartialRow = isCompact && row.length < columnCount;
                     const sideSpace = { flex: (columnCount - row.length) / 2 };

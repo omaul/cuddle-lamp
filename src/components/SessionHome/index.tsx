@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Image, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Image, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, FadeIn, FadeOut } from 'react-native-reanimated';
 import { getInitialKnobs, getKnobChoice, type Scene } from '../../player/catalog';
 import MoodMatrix from '../MoodMatrix';
@@ -11,8 +11,13 @@ import SceneArtwork from '../SceneVisual/SceneArtwork';
 import styles from './styles';
 
 const RECOMMENDATION_DELAY_MS = 1500;
+const CONTENT_BOTTOM_PADDING = 24;
+// Запас снизу, чтобы в конце прокрутки плавающая плашка не закрывала последние кнопки.
+const FOOTER_SPACE = 68;
 const RECOMMENDATION_ENTER = FadeIn.duration(420).easing(Easing.out(Easing.quad));
 const RECOMMENDATION_EXIT = FadeOut.duration(140);
+const FOOTER_ENTER = FadeIn.duration(280).easing(Easing.out(Easing.quad));
+const FOOTER_EXIT = FadeOut.duration(180);
 type MoodPhase = 'intro' | 'rotating' | 'settling' | 'recommendation';
 const SCENE_TILE_BACKGROUNDS: Readonly<Record<string, string>> = {
     focus: '#302b21',
@@ -45,13 +50,11 @@ interface SessionHomeProps {
     isLoading: boolean;
     isMotionAllowed: boolean;
     error?: string;
-    timerLabel?: string;
-    currentTitle?: string;
+    footer?: React.ReactNode;
     onChangeMood: (index: number) => void;
     onPlayRecommendation: () => void;
     onSelectScene: (scene: Scene) => void;
     onConfigureScenarios: () => void;
-    onOpenCurrent: () => void;
 }
 
 interface SceneTileArtworkProps {
@@ -106,17 +109,17 @@ const SessionHome: React.FC<SessionHomeProps> = ({
     isLoading,
     isMotionAllowed,
     error,
-    timerLabel,
-    currentTitle,
+    footer,
     onChangeMood,
     onPlayRecommendation,
     onSelectScene,
     onConfigureScenarios,
-    onOpenCurrent,
 }) => {
     const { width, height, fontScale } = useWindowDimensions();
     const [moodPhase, setMoodPhase] = useState<MoodPhase>(moodIndex === undefined ? 'intro' : 'settling');
     const [isAdjustingMood, setIsAdjustingMood] = useState(false);
+    const [bottomInset, setBottomInset] = useState(0);
+    const frame = useRef<React.ComponentRef<typeof View>>(null);
 
     const handleRotationStart = useCallback((index: number) => {
         setMoodPhase('rotating');
@@ -139,7 +142,16 @@ const SessionHome: React.FC<SessionHomeProps> = ({
     const moodLabel = moodIndex === undefined ? 'Как ваше настроение?' : MOODS[moodIndex].name;
     const isSphereLandscape = width > height && !isMoodMatrixEnabled;
     const isRecommendationVisible = isMoodMatrixEnabled || moodPhase === 'recommendation';
+    const footerSpace = footer ? FOOTER_SPACE : 0;
     const sphereSize = isSphereLandscape ? Math.min(SPHERE_SIZE, Math.max(80, height - 175 - 60 * fontScale)) : SPHERE_SIZE;
+
+    const handleFrameLayout = () => {
+        if (Platform.OS !== 'ios') return;
+        // Экран лежит внутри безопасной зоны; прокрутку вытягиваем под полоску «домой», чтобы она не обрезалась.
+        frame.current?.measureInWindow((_x, y, _width, frameHeight) => {
+            setBottomInset(Math.max(0, height - y - frameHeight));
+        });
+    };
 
     const handleMatrixMood = (index: number) => {
         onChangeMood(index);
@@ -194,22 +206,8 @@ const SessionHome: React.FC<SessionHomeProps> = ({
 
     const sceneSections = (
         <View style={[styles.sceneSections, isMoodMatrixEnabled && styles.matrixSceneSections, isSphereLandscape && styles.sceneSectionsLandscape]}>
-            {(currentTitle || timerLabel || isLoading || error) && (
+            {(isLoading || error) && (
                 <View style={styles.status}>
-                    {currentTitle && (
-                        <Pressable
-                            accessibilityRole="button"
-                            accessibilityHint="Открывает плеер"
-                            accessibilityState={{ disabled: isBusy }}
-                            disabled={isBusy}
-                            onPress={onOpenCurrent}
-                            style={({ pressed }) => [styles.current, pressed && styles.dimmed]}
-                        >
-                            <Text style={styles.currentLabel}>{currentTitle}</Text>
-                            <View style={styles.arrow} />
-                        </Pressable>
-                    )}
-                    {timerLabel && <Text style={styles.secondary}>Таймер сна · {timerLabel}</Text>}
                     {isLoading && <Text accessibilityLiveRegion="polite" style={styles.secondary}>Загрузка звука…</Text>}
                     {error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
                 </View>
@@ -278,20 +276,33 @@ const SessionHome: React.FC<SessionHomeProps> = ({
     );
 
     return (
-        <ScrollView
-            key={isMoodMatrixEnabled ? 'matrix' : 'sphere'}
-            bounces={false}
-            directionalLockEnabled
-            scrollEnabled={!isAdjustingMood}
-            style={styles.home}
-            contentContainerStyle={styles.content}
-        >
-            {header}
-            <View style={[styles.body, isSphereLandscape && styles.bodyLandscape, isMoodMatrixEnabled && styles.matrixBody]}>
-                {moodSection}
-                {sceneSections}
-            </View>
-        </ScrollView>
+        <View ref={frame} collapsable={false} style={styles.home} onLayout={handleFrameLayout}>
+            <ScrollView
+                key={isMoodMatrixEnabled ? 'matrix' : 'sphere'}
+                bounces={false}
+                directionalLockEnabled
+                scrollEnabled={!isAdjustingMood}
+                scrollIndicatorInsets={{ bottom: bottomInset }}
+                style={[styles.scroll, { bottom: -bottomInset }]}
+                contentContainerStyle={[styles.content, { paddingBottom: CONTENT_BOTTOM_PADDING + bottomInset + footerSpace }]}
+            >
+                {header}
+                <View style={[styles.body, isSphereLandscape && styles.bodyLandscape, isMoodMatrixEnabled && styles.matrixBody]}>
+                    {moodSection}
+                    {sceneSections}
+                </View>
+            </ScrollView>
+            {footer && (
+                <Animated.View
+                    pointerEvents="box-none"
+                    entering={isMotionAllowed ? FOOTER_ENTER : undefined}
+                    exiting={isMotionAllowed ? FOOTER_EXIT : undefined}
+                    style={styles.footer}
+                >
+                    {footer}
+                </Animated.View>
+            )}
+        </View>
     );
 };
 

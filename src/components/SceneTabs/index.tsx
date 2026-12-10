@@ -16,10 +16,12 @@ const SCENE_ICONS: Readonly<Record<string, ImageSourcePropType>> = {
     focus: require('./icons/focus.png'),
     relax: require('./icons/relax.png'),
     sleep: require('./icons/sleep.png'),
+    'evening-lamp': require('./icons/sleep.png'),
     rain: require('./icons/rain.png'),
     groove: require('./icons/music.png'),
     'night-train': require('./icons/train.png'),
     solfeggio: require('./icons/tone.png'),
+    'thermal-matter': require('./icons/thermal.png'),
 };
 const MORE_ICON: ImageSourcePropType = require('./icons/more.png');
 

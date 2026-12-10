@@ -3,7 +3,9 @@ import { colors } from '../../theme';
 
 export default StyleSheet.create({
     home: { flex: 1 },
-    content: { gap: 8, paddingTop: 8, paddingHorizontal: 20, paddingBottom: 24 },
+    scroll: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
+    footer: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
+    content: { gap: 8, paddingTop: 8, paddingHorizontal: 20 },
     body: { gap: 8 },
     bodyLandscape: { flexDirection: 'row', alignItems: 'flex-start', gap: 16 },
     matrixBody: { gap: 12 },
@@ -51,16 +53,6 @@ export default StyleSheet.create({
         borderLeftColor: '#f2ccaa',
     },
     status: { gap: 5 },
-    current: { minHeight: 44, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 10 },
-    currentLabel: { color: colors.signal, fontSize: 14, fontWeight: '500', flexShrink: 1 },
-    arrow: {
-        width: 7,
-        height: 7,
-        borderTopWidth: 1.5,
-        borderRightWidth: 1.5,
-        borderColor: colors.signal,
-        transform: [{ rotate: '45deg' }],
-    },
     section: { gap: 8 },
     sectionHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
     sectionTitle: { color: colors.text, fontSize: 17, fontWeight: '600', flexShrink: 1 },

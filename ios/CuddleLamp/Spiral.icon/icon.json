@@ -1,0 +1,119 @@
+{
+  "groups": [
+    {
+      "layers": [
+        {
+          "name": "FrontShell",
+          "glass": false,
+          "image-name-specializations": [
+            {
+              "value": "Default04_FrontShell.png"
+            },
+            {
+              "value": "Dark04_FrontShell.png",
+              "appearance": "dark"
+            },
+            {
+              "value": "Mono04_FrontShell.png",
+              "appearance": "tinted"
+            }
+          ]
+        }
+      ],
+      "specular": false
+    },
+    {
+      "layers": [
+        {
+          "name": "MiddleRibbon",
+          "glass": false,
+          "image-name-specializations": [
+            {
+              "value": "Default03_MiddleRibbon.png"
+            },
+            {
+              "value": "Dark03_MiddleRibbon.png",
+              "appearance": "dark"
+            },
+            {
+              "value": "Mono03_MiddleRibbon.png",
+              "appearance": "tinted"
+            }
+          ]
+        },
+        {
+          "name": "LightCore",
+          "glass": false,
+          "image-name-specializations": [
+            {
+              "value": "Default02_LightCore.png"
+            },
+            {
+              "value": "Dark02_LightCore.png",
+              "appearance": "dark"
+            },
+            {
+              "value": "Mono02_LightCore.png",
+              "appearance": "tinted"
+            }
+          ]
+        }
+      ],
+      "specular": false
+    },
+    {
+      "layers": [
+        {
+          "name": "RearShell",
+          "glass": false,
+          "image-name-specializations": [
+            {
+              "value": "Default01_RearShell.png"
+            },
+            {
+              "value": "Dark01_RearShell.png",
+              "appearance": "dark"
+            },
+            {
+              "value": "Mono01_RearShell.png",
+              "appearance": "tinted"
+            }
+          ]
+        }
+      ],
+      "specular": false
+    },
+    {
+      "layers": [
+        {
+          "name": "Background",
+          "glass": false,
+          "image-name-specializations": [
+            {
+              "value": "Default00_Background.png"
+            },
+            {
+              "value": "Dark00_Background.png",
+              "appearance": "dark"
+            }
+          ],
+          "hidden-specializations": [
+            {
+              "value": false
+            },
+            {
+              "appearance": "tinted",
+              "value": true
+            }
+          ]
+        }
+      ],
+      "specular": false
+    }
+  ],
+  "supported-platforms": {
+    "squares": [
+      "iOS"
+    ]
+  }
+}

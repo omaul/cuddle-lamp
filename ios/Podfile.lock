@@ -1,8 +1,9 @@
 PODS:
   - boost (1.84.0):
     - ReactNativeDependencies
-  - CuddleLampAudio/Preview (0.1.0):
+  - CuddleLampAudio/Native (0.1.0):
     - React-Core
+    - ReactCodegen
     - ReactCommon/turbomodule/core
   - DoubleConversion (1.1.6):
     - ReactNativeDependencies
@@ -1829,7 +1830,7 @@ PODS:
 
 DEPENDENCIES:
   - boost (from `build/rndeps-facades/boost`)
-  - CuddleLampAudio/Preview (from `..`)
+  - CuddleLampAudio/Native (from `..`)
   - DoubleConversion (from `build/rndeps-facades/DoubleConversion`)
   - fast_float (from `build/rndeps-facades/fast_float`)
   - FBLazyVector (from `build/rncore-facades/FBLazyVector`)
@@ -2193,4 +2194,4 @@ SPEC CHECKSUMS:
 
 PODFILE CHECKSUM: 787af8e1f892769f5366f8f0155b40fb73d2806e
 
-COCOAPODS: 1.15.2
+COCOAPODS: 1.16.2

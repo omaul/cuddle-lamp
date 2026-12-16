@@ -20,6 +20,7 @@ import {
     useWindowDimensions,
 } from 'react-native';
 import Reanimated, { Easing as ReanimatedEasing, FadeIn, FadeOut } from 'react-native-reanimated';
+import AppIconPicker, { useAppIcon } from '../components/AppIconPicker';
 import Choice from '../components/Choice';
 import Knob from '../components/Knob';
 import { MOODS } from '../components/MoodSphere/moods';
@@ -83,10 +84,11 @@ const STATUS_LABELS: Record<PlayerStatus, string> = {
     fading: 'Затухание',
     error: 'Ошибка',
 };
-type Panel = 'menu' | 'settings' | 'sceneOrder' | 'timer' | 'scenarios' | 'scenarioSetup' | 'tools';
+type Panel = 'appIcon' | 'menu' | 'settings' | 'sceneOrder' | 'timer' | 'scenarios' | 'scenarioSetup' | 'tools';
 // У меню заголовка нет: оно открывается кнопкой в шапке, и так понятно, что это меню.
 const PANEL_TITLES: Partial<Record<Panel, string>> = {
     settings: 'Настройки',
+    appIcon: 'Иконка приложения',
     sceneOrder: 'Порядок сцен',
     timer: 'Таймер сна',
     scenarios: 'Сценарии',
@@ -96,6 +98,7 @@ const PANEL_TITLES: Partial<Record<Panel, string>> = {
 type MainView = 'home' | 'player' | 'more';
 const PARENT_PANEL: Partial<Record<Panel, Panel>> = {
     settings: 'menu',
+    appIcon: 'settings',
     sceneOrder: 'settings',
     scenarios: 'menu',
     scenarioSetup: 'scenarios',
@@ -153,6 +156,7 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
     onImport,
 }) => {
     const { width, height, fontScale } = useWindowDimensions();
+    const appIcon = useAppIcon();
     const [selectedKnobBySceneId, setSelectedKnobBySceneId] = useState<Record<string, string>>({});
     const [sceneJson, setSceneJson] = useState('');
     const [timerMinutesInput, setTimerMinutesInput] = useState('');
@@ -248,7 +252,8 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
         });
         return () => subscription.remove();
     }, [mainView]);
-    const isScrollablePanel = openPanel === 'tools' || openPanel === 'timer'
+    const isScrollablePanel = openPanel === 'appIcon' || openPanel === 'settings'
+        || openPanel === 'tools' || openPanel === 'timer'
         || openPanel === 'sceneOrder' || openPanel === 'scenarios' || openPanel === 'scenarioSetup';
     const isSceneOrderPanel = openPanel === 'sceneOrder';
     const PanelContent = isScrollablePanel && !isSceneOrderPanel ? ScrollView : View;
@@ -1045,6 +1050,17 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
                                             <Text style={styles.rowTitle}>Порядок сцен</Text>
                                             <View style={[styles.backIcon, styles.forwardIcon]} />
                                         </Pressable>
+                                        {appIcon.currentIcon !== null && (
+                                            <Pressable
+                                                accessibilityRole="button"
+                                                accessibilityLabel="Иконка приложения"
+                                                onPress={() => setOpenPanel('appIcon')}
+                                                style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+                                            >
+                                                <Text style={styles.rowTitle}>Иконка приложения</Text>
+                                                <View style={[styles.backIcon, styles.forwardIcon]} />
+                                            </Pressable>
+                                        )}
                                         <View style={styles.row}>
                                             <Text style={styles.rowTitle}>Матрица настроений</Text>
                                             <Switch
@@ -1064,6 +1080,7 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
                                         </View>
                                     </>
                                 )}
+                                {openPanel === 'appIcon' && <AppIconPicker {...appIcon} />}
                                 {openPanel === 'sceneOrder' && (
                                     <SceneOrder scenes={scenes} isDefault={isSceneOrderDefault} onReorder={onSceneOrder} />
                                 )}

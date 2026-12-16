@@ -14,6 +14,8 @@
 using facebook::react::SoundEngineControl;
 using facebook::react::SoundEngineModule;
 
+static constexpr float kPlaybackOutputGain = 0.5f;
+
 @interface CuddleLampAudioOutput : NSObject
 - (void)startWhenAvailable;
 - (BOOL)prepareOutput;
@@ -87,6 +89,7 @@ using facebook::react::SoundEngineModule;
       }];
   [_audio attachNode:source];
   [_audio connect:source to:_audio.mainMixerNode format:format];
+  _audio.mainMixerNode.outputVolume = kPlaybackOutputGain;
   SoundEngineControl::shared().attach(_engine);
   __weak CuddleLampAudioOutput *output = self;
   _idleTimer = [NSTimer timerWithTimeInterval:0.03 repeats:YES block:^(NSTimer *) {

@@ -1,0 +1,153 @@
+{
+  "groups": [
+    {
+      "layers": [
+        {
+          "name": "FrontRight",
+          "glass": false,
+          "image-name-specializations": [
+            {
+              "value": "Default06_FrontRight.png"
+            },
+            {
+              "value": "Dark06_FrontRight.png",
+              "appearance": "dark"
+            },
+            {
+              "value": "Mono06_FrontRight.png",
+              "appearance": "tinted"
+            }
+          ]
+        },
+        {
+          "name": "FrontLeft",
+          "glass": false,
+          "image-name-specializations": [
+            {
+              "value": "Default05_FrontLeft.png"
+            },
+            {
+              "value": "Dark05_FrontLeft.png",
+              "appearance": "dark"
+            },
+            {
+              "value": "Mono05_FrontLeft.png",
+              "appearance": "tinted"
+            }
+          ]
+        }
+      ],
+      "specular": false
+    },
+    {
+      "layers": [
+        {
+          "name": "LightCore",
+          "glass": false,
+          "image-name-specializations": [
+            {
+              "value": "Default04_LightCore.png"
+            },
+            {
+              "value": "Dark04_LightCore.png",
+              "appearance": "dark"
+            },
+            {
+              "value": "Mono04_LightCore.png",
+              "appearance": "tinted"
+            }
+          ]
+        }
+      ],
+      "specular": false
+    },
+    {
+      "layers": [
+        {
+          "name": "RightPetal",
+          "glass": false,
+          "image-name-specializations": [
+            {
+              "value": "Default03_RightPetal.png"
+            },
+            {
+              "value": "Dark03_RightPetal.png",
+              "appearance": "dark"
+            },
+            {
+              "value": "Mono03_RightPetal.png",
+              "appearance": "tinted"
+            }
+          ]
+        },
+        {
+          "name": "LeftPetal",
+          "glass": false,
+          "image-name-specializations": [
+            {
+              "value": "Default02_LeftPetal.png"
+            },
+            {
+              "value": "Dark02_LeftPetal.png",
+              "appearance": "dark"
+            },
+            {
+              "value": "Mono02_LeftPetal.png",
+              "appearance": "tinted"
+            }
+          ]
+        },
+        {
+          "name": "RearPetal",
+          "glass": false,
+          "image-name-specializations": [
+            {
+              "value": "Default01_RearPetal.png"
+            },
+            {
+              "value": "Dark01_RearPetal.png",
+              "appearance": "dark"
+            },
+            {
+              "value": "Mono01_RearPetal.png",
+              "appearance": "tinted"
+            }
+          ]
+        }
+      ],
+      "specular": false
+    },
+    {
+      "layers": [
+        {
+          "name": "Background",
+          "glass": false,
+          "image-name-specializations": [
+            {
+              "value": "Default00_Background.png"
+            },
+            {
+              "value": "Dark00_Background.png",
+              "appearance": "dark"
+            }
+          ],
+          "hidden-specializations": [
+            {
+              "value": false
+            },
+            {
+              "appearance": "tinted",
+              "value": true
+            }
+          ]
+        }
+      ],
+      "specular": false
+    }
+  ],
+  "supported-platforms": {
+    "squares": [
+      "iOS"
+    ]
+  }
+}

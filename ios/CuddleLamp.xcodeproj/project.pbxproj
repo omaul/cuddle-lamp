@@ -9,9 +9,15 @@
 /* Begin PBXBuildFile section */
 		000000000000000000000009 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000006 /* AppDelegate.swift */; };
 		A03F0C010000000000000000 /* LampSceneComponentView.mm in Sources */ = {isa = PBXBuildFile; fileRef = A03F0C000000000000000000 /* LampSceneComponentView.mm */; settings = {COMPILER_FLAGS = "-fobjc-arc"; }; };
+		B13F0C010000000000000000 /* AppIconModule.mm in Sources */ = {isa = PBXBuildFile; fileRef = B13F0C000000000000000000 /* AppIconModule.mm */; settings = {COMPILER_FLAGS = "-fobjc-arc"; }; };
 		A03F0C010000000000000001 /* SceneDrawing.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A03F0C000000000000000001 /* SceneDrawing.cpp */; };
 		A05F0C010000000000000001 /* FocusGallery.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A05F0C000000000000000001 /* FocusGallery.cpp */; };
 		A06F0C010000000000000000 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = A06F0C000000000000000000 /* AppIcon.icon */; };
+		D20F0C010000000000000000 /* Spiral.icon in Resources */ = {isa = PBXBuildFile; fileRef = D20F0C000000000000000000 /* Spiral.icon */; };
+		D21F0C010000000000000000 /* Bloom.icon in Resources */ = {isa = PBXBuildFile; fileRef = D21F0C000000000000000000 /* Bloom.icon */; };
+		D22F0C010000000000000000 /* Flow.icon in Resources */ = {isa = PBXBuildFile; fileRef = D22F0C000000000000000000 /* Flow.icon */; };
+		D23F0C010000000000000000 /* Embrace.icon in Resources */ = {isa = PBXBuildFile; fileRef = D23F0C000000000000000000 /* Embrace.icon */; };
+		B16F0C010000000000000000 /* AlternateIcons.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B16F0C000000000000000000 /* AlternateIcons.xcassets */; };
 		A08F0C010000000000000000 /* MoodLampMaskComponentView.mm in Sources */ = {isa = PBXBuildFile; fileRef = A08F0C000000000000000000 /* MoodLampMaskComponentView.mm */; settings = {COMPILER_FLAGS = "-fobjc-arc"; }; };
 		A09F0C010000000000000000 /* MoodGlassComponentView.mm in Sources */ = {isa = PBXBuildFile; fileRef = A09F0C000000000000000000 /* MoodGlassComponentView.mm */; settings = {COMPILER_FLAGS = "-fobjc-arc"; }; };
 		A10F0C010000000000000000 /* MoodGlass.metal in Resources */ = {isa = PBXBuildFile; fileRef = A10F0C000000000000000000 /* MoodGlass.metal */; };
@@ -29,11 +35,17 @@
 		0FEB5161647A301DFAEC01A8 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xml; name = PrivacyInfo.xcprivacy; path = ../PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		93D331DF29CDD068AF262FF8 /* Pods-CuddleLamp.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-CuddleLamp.debug.xcconfig"; path = "Target Support Files/Pods-CuddleLamp/Pods-CuddleLamp.debug.xcconfig"; sourceTree = "<group>"; };
 		A03F0C000000000000000000 /* LampSceneComponentView.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = LampSceneComponentView.mm; sourceTree = "<group>"; };
+		B13F0C000000000000000000 /* AppIconModule.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = AppIconModule.mm; sourceTree = "<group>"; };
 		A03F0C000000000000000001 /* SceneDrawing.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SceneDrawing.cpp; sourceTree = "<group>"; };
 		A03F0C000000000000000002 /* SceneDrawing.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SceneDrawing.h; sourceTree = "<group>"; };
 		A05F0C000000000000000001 /* FocusGallery.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = FocusGallery.cpp; sourceTree = "<group>"; };
 		A05F0C000000000000000002 /* FocusGallery.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = FocusGallery.h; sourceTree = "<group>"; };
 		A06F0C000000000000000000 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AppIcon.icon; sourceTree = "<group>"; };
+		D20F0C000000000000000000 /* Spiral.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = Spiral.icon; sourceTree = "<group>"; };
+		D21F0C000000000000000000 /* Bloom.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = Bloom.icon; sourceTree = "<group>"; };
+		D22F0C000000000000000000 /* Flow.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = Flow.icon; sourceTree = "<group>"; };
+		D23F0C000000000000000000 /* Embrace.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = Embrace.icon; sourceTree = "<group>"; };
+		B16F0C000000000000000000 /* AlternateIcons.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = AlternateIcons.xcassets; sourceTree = "<group>"; };
 		A08F0C000000000000000000 /* MoodLampMaskComponentView.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = MoodLampMaskComponentView.mm; sourceTree = "<group>"; };
 		A09F0C000000000000000000 /* MoodGlassComponentView.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = MoodGlassComponentView.mm; sourceTree = "<group>"; };
 		A10F0C000000000000000000 /* MoodGlass.metal */ = {isa = PBXFileReference; explicitFileType = text; path = MoodGlass.metal; sourceTree = "<group>"; };
@@ -73,11 +85,17 @@
 			children = (
 				000000000000000000000006 /* AppDelegate.swift */,
 				A06F0C000000000000000000 /* AppIcon.icon */,
+				D20F0C000000000000000000 /* Spiral.icon */,
+				D21F0C000000000000000000 /* Bloom.icon */,
+				D22F0C000000000000000000 /* Flow.icon */,
+				D23F0C000000000000000000 /* Embrace.icon */,
+				B16F0C000000000000000000 /* AlternateIcons.xcassets */,
 				A03F0C000000000000000002 /* SceneDrawing.h */,
 				A05F0C000000000000000002 /* FocusGallery.h */,
 				A03F0C000000000000000001 /* SceneDrawing.cpp */,
 				A05F0C000000000000000001 /* FocusGallery.cpp */,
 				A03F0C000000000000000000 /* LampSceneComponentView.mm */,
+				B13F0C000000000000000000 /* AppIconModule.mm */,
 				C78EBC000000000000000000 /* ThermalMatterView.mm */,
 				A08F0C000000000000000000 /* MoodLampMaskComponentView.mm */,
 				A09F0C000000000000000000 /* MoodGlassComponentView.mm */,
@@ -170,6 +188,11 @@
 			buildActionMask = 2147483647;
 			files = (
 				A06F0C010000000000000000 /* AppIcon.icon in Resources */,
+				D20F0C010000000000000000 /* Spiral.icon in Resources */,
+				D21F0C010000000000000000 /* Bloom.icon in Resources */,
+				D22F0C010000000000000000 /* Flow.icon in Resources */,
+				D23F0C010000000000000000 /* Embrace.icon in Resources */,
+				B16F0C010000000000000000 /* AlternateIcons.xcassets in Resources */,
 				A10F0C010000000000000000 /* MoodGlass.metal in Resources */,
 				E7876168DA3C8B8B8D9FF00E /* PrivacyInfo.xcprivacy in Resources */,
 			);
@@ -259,6 +282,7 @@
 				A03F0C010000000000000001 /* SceneDrawing.cpp in Sources */,
 				A05F0C010000000000000001 /* FocusGallery.cpp in Sources */,
 				A03F0C010000000000000000 /* LampSceneComponentView.mm in Sources */,
+				B13F0C010000000000000000 /* AppIconModule.mm in Sources */,
 				C78EBC010000000000000000 /* ThermalMatterView.mm in Sources */,
 				A08F0C010000000000000000 /* MoodLampMaskComponentView.mm in Sources */,
 				A09F0C010000000000000000 /* MoodGlassComponentView.mm in Sources */,
@@ -318,6 +342,7 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 93D331DF29CDD068AF262FF8 /* Pods-CuddleLamp.debug.xcconfig */;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = (Spiral, Bloom, Flow, Embrace, SleepingCat, DogInFlowers, NightBirds, BlackCat, SeasideDog, Rabbit);
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = H3U35L96WY;
@@ -344,6 +369,7 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = DA69C34E400A888F597ED081 /* Pods-CuddleLamp.release.xcconfig */;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = (Spiral, Bloom, Flow, Embrace, SleepingCat, DogInFlowers, NightBirds, BlackCat, SeasideDog, Rabbit);
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = H3U35L96WY;

@@ -81,7 +81,7 @@
     "mood.cozy": "Behaglich",
     "mood.question": "Wie fühlst du dich?",
     "mood.sphere": "Stimmungskugel",
-    "mood.sphere.hint": "Streiche in eine beliebige Richtung, um die Kugel zu drehen",
+    "mood.sphere.hint": "Drehe die Kugel in eine beliebige Richtung",
 
     "home.listen": "„{name}“ anhören",
     "home.loading": "Klang wird geladen …",
@@ -92,8 +92,10 @@
     "home.scenarios.configure.accessibility": "Routinen anpassen",
 
     "tabs.accessibility": "Klangszenen",
+    "tabs.home": "Start",
     "tabs.more": "Mehr",
     "tabs.more.accessibility": "Weitere Szenen",
+    "menu.playback": "Wiedergabe",
 
     "player.defaultTitle": "Player",
     "player.menu": "Menü",

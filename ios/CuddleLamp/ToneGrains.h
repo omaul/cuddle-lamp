@@ -82,15 +82,17 @@ public:
         if (!moving_) settle();
     }
 
-    void draw(CGContextRef context, CGSize size) const {
+    /** area — место, не занятое управлением. Пустая зона значит, что картинке отдан весь холст. */
+    void draw(CGContextRef context, CGSize size, CGRect area) const {
         if (!grains_) return;
-        const bool isWide = size.width > size.height * 1.25;
-        const double height = std::min(size.height * (isWide ? 0.88 : 0.57),
-                                       size.width * (isWide ? 0.48 : 1.04) / plateAspect);
+        const bool hasArea = !CGRectIsEmpty(area);
+        const double height = hasArea
+            ? std::min(area.size.height * 0.98, area.size.width * 1.04 / plateAspect)
+            : std::min(size.height * 0.57, size.width * 1.04 / plateAspect);
         if (height <= 0) return;
         const double width = height * plateAspect;
-        const double left = size.width * (isWide ? 0.27 : 0.5) - width / 2;
-        const double top = size.height * (isWide ? 0.5 : 0.42) - height / 2;
+        const double left = (hasArea ? CGRectGetMidX(area) : size.width * 0.5) - width / 2;
+        const double top = (hasArea ? CGRectGetMidY(area) : size.height * 0.42) - height / 2;
 
         static constexpr std::array<std::array<double, 3>, 4> colors{{
             {0.510, 0.459, 0.396}, {0.667, 0.600, 0.498},

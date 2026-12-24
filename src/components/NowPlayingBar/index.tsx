@@ -1,9 +1,10 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Animated, PanResponder, Pressable, View } from 'react-native';
+import { Animated, PanResponder, View } from 'react-native';
 import type { SvgProps } from 'react-native-svg';
 import { t } from '../../i18n';
 import PlayPauseIcon, { type PlaybackPhase } from '../PlayPauseIcon';
 import { colors } from '../../theme';
+import Touchable from '../Touchable';
 import styles, { BAR_EDGE, BAR_WIDTH } from './styles';
 
 export interface NowPlayingDock {
@@ -30,6 +31,8 @@ interface Size {
     height: number;
 }
 
+// Кнопки высотой 40 внутри плашки: область нажатия дотягиваем до 44.
+const HIT_SLOP = 2;
 const DRAG_THRESHOLD = 6;
 const FLING_FACTOR = 120;
 
@@ -106,25 +109,27 @@ const NowPlayingBar: React.FC<NowPlayingBarProps> = ({
                     style={[styles.bar, barHeight === 0 && styles.hidden, { transform: position.getTranslateTransform() }]}
                     onLayout={({ nativeEvent }) => setBarHeight(nativeEvent.layout.height)}
                 >
-                    <Pressable
+                    <Touchable
                         accessibilityRole="button"
                         accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title}
                         accessibilityHint={t('player.open.hint')}
                         onPress={onOpen}
-                        style={({ pressed }) => [styles.info, pressed && styles.pressed]}
+                        hitSlop={HIT_SLOP}
+                        style={styles.info}
                     >
                         <Icon accessible={false} color={colors.accent} style={styles.icon} />
-                    </Pressable>
-                    <Pressable
+                    </Touchable>
+                    <Touchable
                         accessibilityRole="button"
                         accessibilityLabel={t(phase === 'playing' ? 'player.pause' : 'player.play')}
                         accessibilityState={{ disabled: !canPlay }}
                         disabled={!canPlay}
                         onPress={onTogglePlaying}
-                        style={({ pressed }) => [styles.play, (pressed || !canPlay) && styles.pressed]}
+                        hitSlop={HIT_SLOP}
+                        style={[styles.play, !canPlay && styles.disabled]}
                     >
                         <PlayPauseIcon phase={phase} size={15} color={colors.ink} isMotionAllowed={isMotionAllowed} />
-                    </Pressable>
+                    </Touchable>
                 </Animated.View>
             )}
         </View>

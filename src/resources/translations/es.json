@@ -81,7 +81,7 @@
     "mood.cozy": "Calidez",
     "mood.question": "¿Cómo te sientes?",
     "mood.sphere": "Esfera de estados de ánimo",
-    "mood.sphere.hint": "Desliza el dedo en cualquier dirección para girar la esfera",
+    "mood.sphere.hint": "Gira la esfera en cualquier dirección",
 
     "home.listen": "Escuchar «{name}»",
     "home.loading": "Cargando el sonido…",
@@ -92,8 +92,10 @@
     "home.scenarios.configure.accessibility": "Personalizar las rutinas",
 
     "tabs.accessibility": "Escenas sonoras",
+    "tabs.home": "Inicio",
     "tabs.more": "Más",
     "tabs.more.accessibility": "Más escenas",
+    "menu.playback": "Reproducción",
 
     "player.defaultTitle": "Reproductor",
     "player.menu": "Menú",

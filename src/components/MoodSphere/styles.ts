@@ -1,9 +1,11 @@
 import { StyleSheet } from 'react-native';
+import { colors } from '../../theme';
 
 export const SPHERE_SIZE = 178;
 
 export default StyleSheet.create({
-    sphereArea: { alignSelf: 'center', alignItems: 'center', paddingHorizontal: 24, paddingTop: 18, paddingBottom: 18 },
+    sphereArea: { alignSelf: 'center', alignItems: 'center', paddingHorizontal: 24, paddingTop: 18, paddingBottom: 18, borderRadius: 32 },
+    focused: { outlineWidth: 2, outlineOffset: -2, outlineColor: colors.text, outlineStyle: 'solid' },
     shadow: {
         position: 'absolute',
         bottom: 11,

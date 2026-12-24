@@ -81,7 +81,7 @@
     "mood.cozy": "Cozy",
     "mood.question": "How are you feeling?",
     "mood.sphere": "Mood sphere",
-    "mood.sphere.hint": "Swipe in any direction to turn the sphere",
+    "mood.sphere.hint": "Turn the sphere in any direction",
 
     "home.listen": "Listen to “{name}”",
     "home.loading": "Loading sound…",
@@ -92,8 +92,10 @@
     "home.scenarios.configure.accessibility": "Customize routines",
 
     "tabs.accessibility": "Sound scenes",
+    "tabs.home": "Home",
     "tabs.more": "More",
     "tabs.more.accessibility": "More scenes",
+    "menu.playback": "Playback",
 
     "player.defaultTitle": "Player",
     "player.menu": "Menu",

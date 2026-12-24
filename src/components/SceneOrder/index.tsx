@@ -1,10 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-    AccessibilityInfo, Animated, Pressable, ScrollView, Text, View,
-    type GestureResponderEvent, type NativeScrollEvent, type NativeSyntheticEvent,
+    AccessibilityInfo, Animated, Text, View,
+    type GestureResponderEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollView,
 } from 'react-native';
 import { t } from '../../i18n';
 import type { Scene } from '../../player/catalog';
+import ScrollArea from '../ScrollArea';
+import Touchable from '../Touchable';
+import OrderRow from './OrderRow';
 import styles from './styles';
 
 interface SceneOrderProps {
@@ -65,6 +68,14 @@ const SceneOrder: React.FC<SceneOrderProps> = ({ scenes, isDefault, onReorder })
         const [id] = ids.splice(fromIndex, 1);
         ids.splice(toIndex, 0, id);
         onReorder(ids);
+    };
+
+    const handleStep = (index: number, direction: 1 | -1) => {
+        const target = index + direction;
+        if (target < 0 || target >= scenes.length) return;
+        handleReorder(index, target);
+        const position = t('common.position', { position: target + 1, count: scenes.length });
+        AccessibilityInfo.announceForAccessibility(`${scenes[index].name}, ${position}`);
     };
 
     const getPreviewIndex = (index: number) => {
@@ -194,7 +205,7 @@ const SceneOrder: React.FC<SceneOrderProps> = ({ scenes, isDefault, onReorder })
     return (
         <View style={styles.content}>
             <Text style={styles.hint}>{t('sceneOrder.hint')}</Text>
-            <ScrollView
+            <ScrollArea
                 ref={scrollView}
                 bounces={false}
                 automaticallyAdjustContentInsets={false}
@@ -222,9 +233,9 @@ const SceneOrder: React.FC<SceneOrderProps> = ({ scenes, isDefault, onReorder })
                             translation = isLifted ? slotTop - row.top : (previewIndex - index) * row.height;
                         }
                         return (
-                            <View
+                            <OrderRow
                                 key={scene.id}
-                                accessible
+                                index={index}
                                 accessibilityLabel={scene.name}
                                 accessibilityValue={{ text: t('common.position', { position: index + 1, count: scenes.length }) }}
                                 accessibilityActions={[
@@ -234,11 +245,10 @@ const SceneOrder: React.FC<SceneOrderProps> = ({ scenes, isDefault, onReorder })
                                 onAccessibilityAction={({ nativeEvent: { actionName } }) => {
                                     if (dragLayout !== null) return;
                                     if (actionName !== MOVE_UP.name && actionName !== MOVE_DOWN.name) return;
-                                    const target = index + (actionName === MOVE_UP.name ? -1 : 1);
-                                    if (target < 0 || target >= scenes.length) return;
-                                    handleReorder(index, target);
-                                    const position = t('common.position', { position: target + 1, count: scenes.length });
-                                    AccessibilityInfo.announceForAccessibility(`${scene.name}, ${position}`);
+                                    handleStep(index, actionName === MOVE_UP.name ? -1 : 1);
+                                }}
+                                onMove={direction => {
+                                    if (dragLayout === null) handleStep(index, direction);
                                 }}
                                 onLayout={({ nativeEvent }) => {
                                     heightsById.current.set(scene.id, nativeEvent.layout.height);
@@ -266,7 +276,7 @@ const SceneOrder: React.FC<SceneOrderProps> = ({ scenes, isDefault, onReorder })
                                 >
                                     {renderGrip(false)}
                                 </View>
-                            </View>
+                            </OrderRow>
                         );
                     })}
                     {/* Соседние строки и ручки сохраняют порядок в дереве до конца жеста. */}
@@ -290,16 +300,16 @@ const SceneOrder: React.FC<SceneOrderProps> = ({ scenes, isDefault, onReorder })
                         </Animated.View>
                     )}
                 </View>
-            </ScrollView>
-            <Pressable
+            </ScrollArea>
+            <Touchable
                 accessibilityRole="button"
                 accessibilityState={{ disabled: isResetDisabled }}
                 disabled={isResetDisabled}
                 onPress={() => onReorder([])}
-                style={({ pressed }) => [styles.reset, pressed && styles.pressed, isResetDisabled && styles.disabled]}
+                style={[styles.reset, isResetDisabled && styles.disabled]}
             >
                 <Text style={styles.resetLabel}>{t('sceneOrder.reset')}</Text>
-            </Pressable>
+            </Touchable>
         </View>
     );
 };

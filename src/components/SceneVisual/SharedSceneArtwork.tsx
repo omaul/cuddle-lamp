@@ -34,7 +34,7 @@ const Point = React.memo<PointProps>(({ sceneId, index, size, progress }) => {
 });
 
 const PointArtwork: React.FC<SceneArtworkProps> = (props) => {
-    const { sceneId, isMotionAllowed, isPlaying, rms, width, height, space } = props;
+    const { sceneId, isMotionAllowed, isPlaying, rms, width, height, space, area } = props;
     const progress = useSharedValue(0);
     const impulses = useSharedValue<SceneImpulse[]>([]);
     const isMoving = isMotionAllowed && isPlaying;
@@ -52,10 +52,12 @@ const PointArtwork: React.FC<SceneArtworkProps> = (props) => {
     if (sceneId === 'relax') {
         return <RelaxContours {...props} impulses={impulses} />;
     }
-    const size = Math.min(width, height) * (0.94 + 0.12 * space);
+    const size = Math.min(area?.width ?? width, area?.height ?? height) * (0.94 + 0.12 * space);
+    const left = area ? area.x + area.width / 2 : width / 2;
+    const top = area ? area.y + area.height / 2 : height * 0.42;
     const level = isPlaying && isMotionAllowed ? Math.min(1, Math.sqrt(Math.max(0, rms) * 3)) : 0;
     return (
-        <Animated.View style={[styles.artwork, { left: width / 2, top: height * 0.42, opacity: 0.68 + 0.32 * level }]}>
+        <Animated.View style={[styles.artwork, { left, top, opacity: 0.68 + 0.32 * level }]}>
             {POINTS.map((index) => (
                 <Point key={index} {...{ index, sceneId, size, progress }} />
             ))}

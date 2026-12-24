@@ -1,19 +1,19 @@
 import { StyleSheet } from 'react-native';
 import { colors } from '../../theme';
+import { COLUMN_GAP } from './getHomeMetrics';
 
 export default StyleSheet.create({
     home: { flex: 1 },
-    scroll: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
-    footer: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
-    content: { gap: 8, paddingTop: 8, paddingHorizontal: 20 },
-    wideContent: { flexGrow: 1, paddingTop: 16, paddingHorizontal: 32 },
+    floatingFooter: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
+    footerRow: { paddingTop: 12 },
+    content: { gap: 8, paddingTop: 8 },
+    spaciousContent: { flexGrow: 1, paddingTop: 16 },
     body: { gap: 8 },
-    wideBody: { flexGrow: 1, justifyContent: 'center', gap: 24 },
-    splitBody: { flexDirection: 'row', alignItems: 'center', gap: 40 },
-    bodyLandscape: { flexDirection: 'row', alignItems: 'flex-start', gap: 16 },
     matrixBody: { gap: 12 },
+    spaciousBody: { flexGrow: 1, justifyContent: 'center', gap: 24 },
+    landscapeBody: { flexDirection: 'row', alignItems: 'flex-start', gap: COLUMN_GAP.compactLandscape },
+    spaciousLandscapeBody: { alignItems: 'center', gap: COLUMN_GAP.regularLandscape },
     sceneSections: { gap: 20, paddingTop: 6 },
-    sceneSectionsLandscape: { flex: 1 },
     matrixSceneSections: { gap: 12, paddingTop: 0 },
     moodSection: {
         alignItems: 'center',
@@ -28,9 +28,7 @@ export default StyleSheet.create({
         left: -20,
         backgroundImage: 'radial-gradient(ellipse closest-side, #684a302b 0%, #38291e24 58%, #38291e00 100%)',
     },
-    splitMoodSection: { width: '36%' },
-    wideMoodLabel: { fontSize: 30 },
-    sphereSectionLandscape: { width: '43%' },
+    spaciousMoodLabel: { fontSize: 30 },
     matrixSection: { paddingTop: 8, paddingBottom: 0, gap: 8 },
     moodLabel: { color: '#f1ded0', fontSize: 24, fontWeight: '600', letterSpacing: -0.5, textAlign: 'center' },
     moodHint: { color: colors.secondary, fontSize: 14, textAlign: 'center' },
@@ -74,7 +72,7 @@ export default StyleSheet.create({
         overflow: 'hidden',
         backgroundColor: '#292521',
     },
-    wideTile: { aspectRatio: 1.75 },
+    spaciousTile: { aspectRatio: 1.75 },
     fourColumnsTile: { aspectRatio: 1.05 },
     activeTile: { borderColor: '#aa8264' },
     sceneArtwork: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },

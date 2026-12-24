@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
-import { PanResponder, View } from 'react-native';
+import { PanResponder, View, type HostInstance } from 'react-native';
 import Animated, {
     useAnimatedStyle,
     useDerivedValue,
@@ -8,6 +8,8 @@ import Animated, {
     withTiming,
 } from 'react-native-reanimated';
 import { t } from '../../i18n';
+import { focusStore, type ArrowKey } from '../../input/focusStore';
+import { useFocusTarget } from '../../input/useFocusTarget';
 import {
     DEFAULT_MOOD_INDEX,
     MOOD_COLUMN_COUNT,
@@ -202,6 +204,7 @@ const MoodSphere: React.FC<MoodSphereProps> = ({
         const responder = PanResponder.create({
             onStartShouldSetPanResponder: () => true,
             onPanResponderGrant: () => {
+                focusStore.clear();
                 onAdjustingMood(true);
                 const origin = isMotionAllowed ? drawnPosition.get() : targetPosition.get();
                 const cell = { row: Math.round(origin.row), column: Math.round(origin.column) };
@@ -228,20 +231,33 @@ const MoodSphere: React.FC<MoodSphereProps> = ({
             onPanResponderTerminationRequest: () => false,
             onPanResponderTerminate: finishRotation,
         });
+        const rotateTo = (index: number) => {
+            onRotationStart(activeIndex.current);
+            settle(index);
+            onRotationEnd();
+        };
         const step = (direction: number) => {
             const index = activeIndex.current + direction;
-            if (index >= 0 && index < MOODS.length) {
-                onRotationStart(activeIndex.current);
-                settle(index);
-                onRotationEnd();
-            }
+            if (index >= 0 && index < MOODS.length) rotateTo(index);
         };
-        return { responder, step };
+        const turn = (key: ArrowKey) => {
+            const { row, column } = getMoodCoordinates(activeIndex.current);
+            const rowStep = Number(key === 'ArrowDown') - Number(key === 'ArrowUp');
+            const columnStep = Number(key === 'ArrowRight') - Number(key === 'ArrowLeft');
+            const nextRow = Math.max(0, Math.min(LAST_ROW, row + rowStep));
+            const nextColumn = Math.max(0, Math.min(LAST_COLUMN, column + columnStep));
+            rotateTo(getMoodIndex(nextRow, nextColumn));
+        };
+        return { responder, step, turn };
     }, [drawnPosition, isDragging, isMotionAllowed, onAdjustingMood, onChangeMood, onRotationEnd, onRotationStart, targetPosition, touchOffset]);
+
+    const sphere = useRef<HostInstance>(null);
+    const { isFocused } = useFocusTarget(sphere, { onArrow: gestures.turn });
 
     return (
         <View
             {...gestures.responder.panHandlers}
+            ref={sphere}
             pointerEvents="box-only"
             accessible
             accessibilityRole="adjustable"
@@ -252,7 +268,7 @@ const MoodSphere: React.FC<MoodSphereProps> = ({
                 if (nativeEvent.actionName === 'increment') gestures.step(1);
                 if (nativeEvent.actionName === 'decrement') gestures.step(-1);
             }}
-            style={styles.sphereArea}
+            style={[styles.sphereArea, isFocused && styles.focused]}
         >
             <View pointerEvents="none" style={[styles.shadow, { width: size * 0.77 }]} />
             <View style={{ width: size, height: size }}>

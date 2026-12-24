@@ -1,21 +1,25 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { BackHandler, Platform, View } from 'react-native';
+import { BackHandler, View, type HostInstance } from 'react-native';
 import Reanimated, { Easing, FadeIn, FadeOut } from 'react-native-reanimated';
 import { t } from '../i18n';
 import type { NowPlayingDock } from '../components/NowPlayingBar';
-import SceneTabs, { MAX_SCENE_TABS } from '../components/SceneTabs';
-import { isVignetteScene } from '../components/SceneVignette';
+import SceneTabs from '../components/SceneTabs';
+import { splitScenes } from '../components/SceneTabs/splitScenes';
+import { BAR_MAX_WIDTH, BAR_PADDING } from '../components/SceneTabs/styles';
 import SceneVisual, { type SceneVisualInput } from '../components/SceneVisual';
-import type { Scene } from '../player/catalog';
+import { focusStore } from '../input/focusStore';
+import { useKeyboard } from '../input/useKeyboard';
+import { useLayout } from '../layout/LayoutProvider';
+import { PAGE_PADDING, getRailWidth } from '../layout/metrics';
+import type { Area } from '../layout/types';
+import { getSceneType, type Scene } from '../player/catalog';
 import type { PlayerSnapshot, PlayerStatus, SessionStageId } from '../player/Player';
 import type { SessionOptions } from '../player/sessions';
-import { useScreenLayout } from '../useScreenLayout';
 import Header from './Header';
 import Home from './Home';
 import { getPlaybackState } from './lib/getPlaybackState';
 import { getSceneKnobs } from './lib/getSceneKnobs';
-import Overlay from './lib/Overlay';
-import { isThermalScene, isToneScene } from './lib/sceneKind';
+import { useAppMenu } from './lib/useAppMenu';
 import { useMotionAllowed } from './lib/useMotionAllowed';
 import { getTrainTitle, useSceneTime } from './lib/useSceneTime';
 import MoreScenes from './MoreScenes';
@@ -24,8 +28,10 @@ import { usePanelSheet } from './PanelSheet/usePanelSheet';
 import Player from './Player';
 import { confirmSceneChange } from './Session/confirmSceneChange';
 import { useSessionAnnouncements } from './Session/useSessionAnnouncements';
+import SceneBackdrop from './SceneBackdrop';
+import type { CompactNavigation } from './Settings/ToolsPanel';
 import styles from './styles';
-import ToneBackdrop from './ToneBackdrop';
+import TimerPanel from './Timer/TimerPanel';
 
 const SCREEN_ENTER = FadeIn.duration(280).easing(Easing.out(Easing.quad));
 const SCREEN_EXIT = FadeOut.duration(180).easing(Easing.in(Easing.quad));
@@ -83,7 +89,8 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
     onScenario,
     onImport,
 }) => {
-    const { isWide } = useScreenLayout();
+    const layout = useLayout();
+    const { kind, width, insets, isLandscape, isSpacious, isLargeText } = layout;
     const isMotionAllowed = useMotionAllowed();
     const sheet = usePanelSheet(isMotionAllowed);
     const { localMinute, isForeground } = useSceneTime(snapshot.sceneId, isArtworkStatic);
@@ -93,25 +100,39 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
     const [selectedKnobBySceneId, setSelectedKnobBySceneId] = useState<Record<string, string>>({});
     const [isSelectingScene, setIsSelectingScene] = useState(false);
     const [hasPlayback, setHasPlayback] = useState(false);
+    const [hasOpenedPlayer, setHasOpenedPlayer] = useState(false);
+    const [minutesInput, setMinutesInput] = useState('');
+    const [compactNavigation, setCompactNavigation] = useState<CompactNavigation>('rail');
+    const [artworkArea, setArtworkArea] = useState<Area>();
+    const screen = useRef<HostInstance>(null);
     const visualInput = useRef<SceneVisualInput>(null);
     const isSceneSelectionPending = useRef(false);
 
+    // Полоса сбоку нужна в горизонтальном окне. На телефоне сравниваем её с кнопками поверх картинки.
+    const hasRail = isLandscape && (isSpacious || compactNavigation === 'rail');
+    const pagePadding = PAGE_PADDING[kind];
+    const railWidth = getRailWidth(isSpacious, isLargeText);
+    const startInset = hasRail ? 0 : insets.left;
+    const mainWidth = width - (hasRail ? railWidth + insets.left : 0);
+    const barWidth = Math.min(BAR_MAX_WIDTH, mainWidth - startInset - insets.right - 2 * pagePadding) - 2 * BAR_PADDING;
+    const { directScenes, moreScenes } = splitScenes(scenes, barWidth, isLargeText);
+    const hasMoreScenes = moreScenes.length > 0;
+
     const isHome = mainView === 'home';
-    const isShowingPlayer = mainView === 'player';
-    const isShowingMoreScenes = mainView === 'more';
+    // После поворота все сцены могут поместиться, тогда список «Ещё» уступает место плееру.
+    const isShowingMoreScenes = mainView === 'more' && hasMoreScenes && !isLandscape;
+    const isShowingPlayer = !isHome && !isShowingMoreScenes;
+    const visibleView: MainView = isShowingMoreScenes ? 'more' : isHome ? 'home' : 'player';
 
     const { session } = snapshot;
-    const { isPlaying, isStoppedSession } = getPlaybackState(snapshot);
+    const { canPlay, isPlaying, isPlaybackOn, isStoppedSession } = getPlaybackState(snapshot);
     const sceneId = snapshot.sceneId ?? '';
     const scene = scenes.find(item => item.id === snapshot.sceneId);
     const sceneName = sceneId === 'night-train' ? getTrainTitle(localMinute) : snapshot.sceneName ?? scene?.name ?? t('player.defaultTitle');
-    const isTone = isToneScene(sceneId);
-    const isArtworkAboveControls = isVignetteScene(sceneId);
+    const sceneType = getSceneType(snapshot.sceneId);
+    const isTimerInline = sheet.shell === 'inline';
 
     const homeScenes = lastScene && !scenes.some(item => item.id === lastScene.id) ? [...scenes, lastScene] : scenes;
-    const hasMoreScenes = scenes.length > MAX_SCENE_TABS;
-    const directScenes = hasMoreScenes ? scenes.slice(0, MAX_SCENE_TABS - 1) : scenes;
-    const moreScenes = hasMoreScenes ? scenes.slice(MAX_SCENE_TABS - 1) : [];
 
     // Мини-плеер появляется, когда что-то заиграло, и остаётся на паузе, чтобы было куда вернуться.
     if ((isPlaying || session) && !hasPlayback) {
@@ -119,20 +140,25 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
     }
     const isNowPlayingVisible = hasPlayback && snapshot.sceneId !== null && snapshot.status !== 'error' && !isStoppedSession;
 
-    // Под этими сценами на iOS лежит картинка, которая сама ловит касания.
-    const isTouchThrough = Platform.OS === 'ios' && isShowingPlayer && (sceneId === 'relax' || isThermalScene(sceneId));
-    const contentPointerEvents = isTouchThrough ? 'box-none' : 'auto';
+    // Картинку создаём при первом входе в плеер и дальше не пересоздаём.
+    if (isShowingPlayer && !hasOpenedPlayer) {
+        setHasOpenedPlayer(true);
+    }
 
     useSessionAnnouncements(snapshot, isShowingPlayer && isForeground);
 
     useEffect(() => {
-        if (mainView === 'home') return;
+        if (visibleView === 'home') return;
         const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-            setMainView(mainView === 'more' ? 'player' : 'home');
+            setMainView(visibleView === 'more' ? 'player' : 'home');
             return true;
         });
         return () => subscription.remove();
-    }, [mainView]);
+    }, [visibleView]);
+
+    useEffect(() => {
+        focusStore.setScope(sheet.isVisible ? 'panel' : 'screen');
+    }, [sheet.isVisible]);
 
     const handleStartScenario = async (options: SessionOptions) => {
         if (isSceneSelectionPending.current) return false;
@@ -147,6 +173,8 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
         if (isSceneSelectionPending.current || isStartingScenario) {
             return;
         }
+        // Сцену можно выбрать и с клавиатуры, пока поверх экрана открыта панель.
+        if (sheet.isVisible) sheet.close();
         if (!session && !snapshot.isSessionScene && nextScene.id === snapshot.sceneId && snapshot.status !== 'error'
             && (!shouldPlay || snapshot.status === 'playing')) {
             setMainView('player');
@@ -165,13 +193,55 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
         }
     };
 
+    const handleHome = () => {
+        if (sheet.openPanel !== null) sheet.close();
+        setMainView('home');
+    };
+
+    const handleToggleTimer = () => {
+        if (sheet.openPanel === 'timer') sheet.close();
+        else sheet.start('timer');
+    };
+
+    const handleSelectTimer = (seconds: number | null) => {
+        onTimer(seconds);
+        setMinutesInput('');
+        sheet.close();
+    };
+
+    const handleTogglePlaying = () => {
+        if (canPlay) onPlaying(!isPlaybackOn);
+    };
+
+    useKeyboard({
+        onSpace: handleTogglePlaying,
+        onEscape: () => {
+            if (sheet.openPanel !== null) sheet.goBack();
+            else if (isShowingMoreScenes) setMainView('player');
+            else if (isShowingPlayer) handleHome();
+        },
+        onCommand: id => {
+            if (id === 'play') handleTogglePlaying();
+            else if (id === 'home') handleHome();
+            else if (id === 'settings' || id === 'scenarios') sheet.start(id);
+            else if (id === 'timer') {
+                if (isShowingPlayer) sheet.start('timer');
+            } else {
+                const next = scenes.find(item => `scene:${item.id}` === id);
+                if (next) handleSelectScene(next);
+            }
+        },
+    });
+    useAppMenu(scenes, isPlaybackOn);
+
     const renderHeader = () => (
         <Header
             isHome={isHome}
-            isMenuTransparent={isShowingPlayer && isTone}
+            isFloating={isLandscape && !isHome}
+            isMenuTransparent={isShowingPlayer && sceneType.controls === 'choice'}
             isMenuExpanded={sheet.openPanel === 'menu' || sheet.parentPanel !== undefined}
-            onHomePress={() => setMainView('home')}
-            onMenuPress={() => sheet.open('menu')}
+            onHomePress={handleHome}
+            onMenuPress={() => sheet.start('menu')}
         />
     );
 
@@ -185,10 +255,21 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
             frequencyHz={getSceneKnobs(snapshot, scene).frequencyHz}
             trainSpeed={snapshot.knobs.speed ?? 0.48}
             localMinute={localMinute}
-            isForeground={isForeground && (!isTone || isShowingPlayer)}
+            isForeground={isForeground && isShowingPlayer}
             isStatic={isArtworkStatic}
             isMotionAllowed={isMotionAllowed}
+            area={artworkArea}
             inputRef={visualInput}
+        />
+    );
+
+    const timerPanel = (
+        <TimerPanel
+            canPlay={canPlay}
+            isTimerOff={snapshot.remainingSeconds === null}
+            minutesInput={minutesInput}
+            onMinutesInput={setMinutesInput}
+            onSelect={handleSelectTimer}
         />
     );
 
@@ -196,7 +277,9 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
         if (isHome) {
             return (
                 <Home
-                    header={renderHeader()}
+                    header={hasRail ? undefined : renderHeader()}
+                    width={mainWidth}
+                    startInset={startInset}
                     scenes={homeScenes}
                     snapshot={snapshot}
                     sceneName={sceneName}
@@ -215,7 +298,7 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
                     onOpenPlayer={() => setMainView('player')}
                     onPlayScene={next => { handleSelectScene(next, true); }}
                     onStartScenario={options => { handleStartScenario(options); }}
-                    onConfigureScenarios={() => sheet.openScenarios(true)}
+                    onConfigureScenarios={() => sheet.start('scenarios')}
                 />
             );
         }
@@ -237,7 +320,8 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
                 sceneName={sceneName}
                 error={error}
                 isMotionAllowed={isMotionAllowed}
-                artwork={isArtworkAboveControls && renderArtwork()}
+                screen={screen}
+                onArea={setArtworkArea}
                 visualInput={visualInput}
                 selectedKnobId={selectedKnobBySceneId[sceneId]}
                 onSelectKnob={id => setSelectedKnobBySceneId(items => ({ ...items, [sceneId]: id }))}
@@ -245,7 +329,8 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
                 onResetKnobs={onResetKnobs}
                 onPlaying={onPlaying}
                 isTimerOpen={sheet.openPanel === 'timer'}
-                onOpenTimer={() => sheet.open('timer')}
+                timerPanel={isTimerInline ? timerPanel : undefined}
+                onToggleTimer={handleToggleTimer}
                 onExtendTimer={onExtendTimer}
                 onExtendStage={onExtendStage}
                 onNextStage={onNextStage}
@@ -254,37 +339,84 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
         );
     };
 
+    const contentInsets = {
+        paddingTop: insets.top + (isSpacious ? 16 : 8),
+        paddingRight: insets.right + pagePadding,
+        paddingBottom: insets.bottom + (isSpacious ? 16 : 8),
+        paddingLeft: startInset + pagePadding,
+    };
+
     return (
-        <View style={styles.screen}>
-            {isTone && (
-                <ToneBackdrop isVisible={isShowingPlayer} isMotionAllowed={isMotionAllowed}>
+        <View ref={screen} collapsable={false} style={styles.screen}>
+            {hasOpenedPlayer && (
+                <SceneBackdrop
+                    isVisible={isShowingPlayer}
+                    isMotionAllowed={isMotionAllowed}
+                    sceneType={sceneType}
+                    area={artworkArea}
+                >
                     {renderArtwork()}
-                </ToneBackdrop>
+                </SceneBackdrop>
             )}
-            <Reanimated.View
-                key={mainView}
-                entering={isMotionAllowed ? SCREEN_ENTER : undefined}
-                exiting={isMotionAllowed ? SCREEN_EXIT : undefined}
-                style={[styles.mainView, isHome && styles.homeScreen]}
+            <View
+                pointerEvents="box-none"
+                accessibilityElementsHidden={sheet.isVisible}
+                importantForAccessibility={sheet.isVisible ? 'no-hide-descendants' : 'auto'}
+                style={styles.frame}
             >
-                {isShowingPlayer && !isTone && !isArtworkAboveControls && renderArtwork()}
-                <Overlay pointerEvents={contentPointerEvents} style={styles.screen}>
-                    <View pointerEvents={contentPointerEvents} style={[styles.content, isWide && styles.wideContent, isHome && styles.homeContent]}>
-                        {!isHome && renderHeader()}
-                        {renderMainView()}
-                        {!isHome && (
-                            <SceneTabs
-                                scenes={directScenes}
-                                selectedId={isShowingMoreScenes ? null : snapshot.sceneId}
-                                hasMoreScenes={hasMoreScenes}
-                                isMoreSelected={isShowingMoreScenes || moreScenes.some(item => item.id === snapshot.sceneId)}
-                                onSelect={next => { handleSelectScene(next); }}
-                                onMorePress={() => setMainView(isShowingMoreScenes ? 'player' : 'more')}
-                            />
+                {hasRail && (
+                    <SceneTabs
+                        scenes={scenes}
+                        selectedId={isShowingPlayer ? snapshot.sceneId : null}
+                        onSelect={next => { handleSelectScene(next); }}
+                        rail={{
+                            width: railWidth,
+                            insets,
+                            hasLabels: isSpacious,
+                            isHome,
+                            onHomePress: handleHome,
+                            onScenariosPress: () => sheet.start('scenarios'),
+                            onSettingsPress: () => sheet.start('settings'),
+                        }}
+                    />
+                )}
+                <View pointerEvents="box-none" style={styles.main}>
+                    <Reanimated.View
+                        key={visibleView}
+                        pointerEvents="box-none"
+                        entering={isMotionAllowed ? SCREEN_ENTER : undefined}
+                        exiting={isMotionAllowed ? SCREEN_EXIT : undefined}
+                        style={[styles.mainView, isHome && styles.homeScreen]}
+                    >
+                        {isHome ? renderMainView() : (
+                            <View pointerEvents="box-none" style={[styles.content, isSpacious && styles.spaciousContent, contentInsets]}>
+                                {!isLandscape && renderHeader()}
+                                {renderMainView()}
+                                {!isLandscape && (
+                                    <SceneTabs
+                                        scenes={directScenes}
+                                        selectedId={isShowingMoreScenes ? null : snapshot.sceneId}
+                                        hasMoreScenes={hasMoreScenes}
+                                        isMoreSelected={isShowingMoreScenes || moreScenes.some(item => item.id === snapshot.sceneId)}
+                                        onSelect={next => { handleSelectScene(next); }}
+                                        onMorePress={() => setMainView(isShowingMoreScenes ? 'player' : 'more')}
+                                    />
+                                )}
+                                {isLandscape && !hasRail && (
+                                    <View
+                                        pointerEvents="box-none"
+                                        style={[styles.floatingHeader, {
+                                            top: contentInsets.paddingTop, left: contentInsets.paddingLeft,
+                                        }]}
+                                    >
+                                        {renderHeader()}
+                                    </View>
+                                )}
+                            </View>
                         )}
-                    </View>
-                </Overlay>
-            </Reanimated.View>
+                    </Reanimated.View>
+                </View>
+            </View>
             <Panels
                 sheet={sheet}
                 snapshot={snapshot}
@@ -299,7 +431,9 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
                 error={error}
                 onStartScenario={handleStartScenario}
                 onTimer={onTimer}
-                onExtendTimer={onExtendTimer}
+                timerPanel={timerPanel}
+                compactNavigation={compactNavigation}
+                onCompactNavigation={setCompactNavigation}
                 onScenario={onScenario}
                 onImport={onImport}
             />

@@ -81,7 +81,7 @@
     "mood.cozy": "Уют",
     "mood.question": "Как ваше настроение?",
     "mood.sphere": "Шар настроения",
-    "mood.sphere.hint": "Проведите пальцем в любую сторону, чтобы повернуть шар",
+    "mood.sphere.hint": "Поверните шар в любую сторону",
 
     "home.listen": "Слушать «{name}»",
     "home.loading": "Загрузка звука…",
@@ -92,8 +92,10 @@
     "home.scenarios.configure.accessibility": "Настроить сценарии",
 
     "tabs.accessibility": "Звуковые сцены",
+    "tabs.home": "Главная",
     "tabs.more": "Ещё",
     "tabs.more.accessibility": "Ещё сцены",
+    "menu.playback": "Воспроизведение",
 
     "player.defaultTitle": "Плеер",
     "player.menu": "Меню",

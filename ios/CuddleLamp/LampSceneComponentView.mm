@@ -19,6 +19,7 @@ using namespace facebook::react;
 @implementation LampSceneSurface {
     lamp::Scene _scene;
     CADisplayLink *_clock;
+    CGRect _area;
     CGLayerRef _galleryBackdrop;
     CGFloat _backdropScale;
     int _localMinute;
@@ -109,14 +110,14 @@ using namespace facebook::react;
     if (!self.userInteractionEnabled || ![super pointInside:point withEvent:event]) {
         return NO;
     }
-    CGPoint scenePoint = lamp::getScenePoint(point, self.bounds.size);
+    CGPoint scenePoint = lamp::getScenePoint(point, self.bounds.size, _area);
     return lamp::isInsideRelaxFigure(scenePoint, _phase, _energy, _space);
 }
 
 - (void)touchesBegan:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
     if (_dragTouch || !self.userInteractionEnabled) return;
     _dragTouch = touches.anyObject;
-    _dragStart = lamp::getScenePoint([_dragTouch locationInView:self], self.bounds.size);
+    _dragStart = lamp::getScenePoint([_dragTouch locationInView:self], self.bounds.size, _area);
     _relaxDrag.beginTearGrip(_dragStart, _phase, _energy, _space);
     if (![self hasDragMotion]) {
         _relaxDrag.anchor = _dragStart;
@@ -128,7 +129,7 @@ using namespace facebook::react;
 
     constexpr double maxOffset = 0.15;
     constexpr double initialResponse = 0.66;
-    CGPoint point = lamp::getScenePoint([_dragTouch locationInView:self], self.bounds.size);
+    CGPoint point = lamp::getScenePoint([_dragTouch locationInView:self], self.bounds.size, _area);
     double dx = point.x - _dragStart.x;
     double dy = point.y - _dragStart.y;
     double length = std::hypot(dx, dy);
@@ -177,10 +178,13 @@ using namespace facebook::react;
     BOOL isToneScene = props.scene == "solfeggio";
     BOOL changed = scene != _scene || isToneScene != _isToneScene;
     BOOL lightingChanged = scene == lamp::Scene::gallery && props.localMinute != _localMinute;
-    if (changed || lightingChanged) [self clearGalleryBackdrop];
+    CGRect area = CGRectMake(props.area.x, props.area.y, props.area.width, props.area.height);
+    BOOL areaChanged = !CGRectEqualToRect(area, _area);
+    _area = area;
+    if (changed || lightingChanged || areaChanged) [self clearGalleryBackdrop];
     _localMinute = props.localMinute;
     double space = std::clamp<double>(props.space, 0, 1);
-    BOOL redraw = !_configured || changed || lightingChanged || space != _space;
+    BOOL redraw = !_configured || changed || lightingChanged || areaChanged || space != _space;
     if (!props.motionAllowed) {
         [self.layer removeAnimationForKey:@"sceneChange"];
     } else if (_configured && changed && self.window) {
@@ -262,7 +266,7 @@ using namespace facebook::react;
     CGContextRef context = UIGraphicsGetCurrentContext();
     if (!context || CGRectIsEmpty(self.bounds)) return;
     if (_isToneScene) {
-        _toneSurface.draw(context, self.bounds.size);
+        _toneSurface.draw(context, self.bounds.size, _area);
     } else if (_scene == lamp::Scene::gallery) {
         CGSize size = self.bounds.size;
         if (!_galleryBackdrop || !CGSizeEqualToSize(CGLayerGetSize(_galleryBackdrop), size)
@@ -271,17 +275,17 @@ using namespace facebook::react;
             _galleryBackdrop = CGLayerCreateWithContext(context, size, nullptr);
             _backdropScale = self.contentScaleFactor;
             if (_galleryBackdrop) {
-                lamp::gallery::drawArchitecture(CGLayerGetContext(_galleryBackdrop), size, _localMinute);
+                lamp::gallery::drawArchitecture(CGLayerGetContext(_galleryBackdrop), size, _area, _localMinute);
             }
         }
         if (_galleryBackdrop) {
             CGContextDrawLayerAtPoint(context, CGPointZero, _galleryBackdrop);
         } else {
-            lamp::gallery::drawArchitecture(context, size, _localMinute);
+            lamp::gallery::drawArchitecture(context, size, _area, _localMinute);
         }
-        lamp::gallery::drawReflections(context, size, _localMinute, _energy, _glints);
+        lamp::gallery::drawReflections(context, size, _area, _localMinute, _energy, _glints);
     } else {
-        lamp::drawScene(context, self.bounds.size, _scene, _phase, _energy, _space, _relaxDrag);
+        lamp::drawScene(context, self.bounds.size, _area, _scene, _phase, _energy, _space, _relaxDrag);
     }
 }
 @end

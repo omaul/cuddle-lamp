@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { View } from 'react-native';
 import { t } from '../../i18n';
 import AppIconPicker, { useAppIcon } from '../../components/AppIconPicker';
 import ListRow from '../../components/ListRow';
@@ -9,15 +8,12 @@ import type { Scene } from '../../player/catalog';
 import type { PlayerSnapshot, PlayerStatus } from '../../player/Player';
 import { SCENARIO_TITLES, type ScenarioKind, type SessionOptions } from '../../player/sessions';
 import { getPlaybackState } from '../lib/getPlaybackState';
-import { isThermalScene } from '../lib/sceneKind';
 import PanelSheet from '../PanelSheet';
-import type { Panel, PanelSheetState } from '../PanelSheet/usePanelSheet';
+import type { Panel } from '../PanelSheet/getPanelShell';
+import type { PanelSheetState } from '../PanelSheet/usePanelSheet';
 import ScenarioList from '../Scenarios/ScenarioList';
 import SettingsPanel from '../Settings/SettingsPanel';
-import ToolsPanel from '../Settings/ToolsPanel';
-import TimerPanel from '../Timer/TimerPanel';
-import TimerRow from '../Timer/TimerRow';
-import styles from './styles';
+import ToolsPanel, { type CompactNavigation } from '../Settings/ToolsPanel';
 
 // У меню заголовка нет: оно открывается кнопкой в шапке, и так понятно, что это меню.
 const PANEL_TITLES: Partial<Record<Panel, string>> = {
@@ -49,12 +45,15 @@ interface PanelsProps {
     error?: string;
     onStartScenario: (options: SessionOptions) => Promise<boolean>;
     onTimer: (seconds: number | null) => void;
-    onExtendTimer: (seconds: number) => void;
+    /** Выбор таймера. В просторной колонке он раскрывается в плеере, поэтому приходит снаружи. */
+    timerPanel: React.ReactNode;
+    compactNavigation: CompactNavigation;
+    onCompactNavigation: (value: CompactNavigation) => void;
     onScenario?: (status: PlayerStatus) => void;
     onImport?: (json: string) => void;
 }
 
-/** Всё, что открывается в выезжающем листе: меню, настройки, сценарии и таймер. */
+/** Всё, что открывается поверх экрана: меню, настройки, сценарии и таймер. */
 const Panels: React.FC<PanelsProps> = ({
     sheet,
     snapshot,
@@ -69,7 +68,9 @@ const Panels: React.FC<PanelsProps> = ({
     error,
     onStartScenario,
     onTimer,
-    onExtendTimer,
+    timerPanel,
+    compactNavigation,
+    onCompactNavigation,
     onScenario,
     onImport,
 }) => {
@@ -83,24 +84,9 @@ const Panels: React.FC<PanelsProps> = ({
         sheet.open('scenarioSetup');
     };
 
-    const handleSelectTimer = (seconds: number | null) => {
-        onTimer(seconds);
-        sheet.close();
-    };
-
     const renderMenu = () => (
         <>
-            {isThermalScene(snapshot.sceneId) && (
-                <View style={styles.timer}>
-                    <TimerRow
-                        snapshot={snapshot}
-                        isExpanded={false}
-                        onOpen={() => sheet.open('timer')}
-                        onExtend={onExtendTimer}
-                    />
-                </View>
-            )}
-            <ListRow title={t('scenarios.title')} onPress={() => sheet.openScenarios(false)} />
+            <ListRow title={t('scenarios.title')} onPress={() => sheet.open('scenarios')} />
             <ListRow title={t('settings.title')} onPress={() => sheet.open('settings')} />
         </>
     );
@@ -138,19 +124,15 @@ const Panels: React.FC<PanelsProps> = ({
                     />
                 );
             case 'timer':
-                return (
-                    <TimerPanel
-                        canPlay={canPlay}
-                        isTimerOff={snapshot.remainingSeconds === null}
-                        onSelect={handleSelectTimer}
-                    />
-                );
+                return timerPanel;
             case 'tools':
                 return __DEV__ && (
                     <ToolsPanel
                         canPlay={canPlay}
                         sceneJson={sceneJson}
                         onSceneJson={setSceneJson}
+                        compactNavigation={compactNavigation}
+                        onCompactNavigation={onCompactNavigation}
                         onTimer={onTimer}
                         onScenario={onScenario}
                         onImport={onImport}
@@ -162,7 +144,8 @@ const Panels: React.FC<PanelsProps> = ({
         }
     };
 
-    return (
+    // Пока открыта панель, поля и списки в ней не пересоздаются: при повороте меняется только оболочка.
+    return sheet.isVisible && (
         <PanelSheet sheet={sheet} title={getPanelTitle(sheet.openPanel, scenarioKind)}>{renderPanel()}</PanelSheet>
     );
 };

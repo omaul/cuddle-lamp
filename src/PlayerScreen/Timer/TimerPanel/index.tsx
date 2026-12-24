@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
-import { Text, TextInput, View } from 'react-native';
+import React from 'react';
+import { Text, View } from 'react-native';
 import { t } from '../../../i18n';
 import Choice from '../../../components/Choice';
-import { colors } from '../../../theme';
+import Field from '../../../components/Field';
 import styles from './styles';
 
 const MAX_TIMER_MINUTES = 1440;
@@ -16,11 +16,13 @@ const TIMERS = [
 interface TimerPanelProps {
     canPlay: boolean;
     isTimerOff: boolean;
+    /** Введённые минуты хранит экран: при повороте панель переезжает в другую оболочку. */
+    minutesInput: string;
+    onMinutesInput: (value: string) => void;
     onSelect: (seconds: number | null) => void;
 }
 
-const TimerPanel: React.FC<TimerPanelProps> = ({ canPlay, isTimerOff, onSelect }) => {
-    const [minutesInput, setMinutesInput] = useState('');
+const TimerPanel: React.FC<TimerPanelProps> = ({ canPlay, isTimerOff, minutesInput, onMinutesInput, onSelect }) => {
     const minutes = Number(minutesInput);
     const isInputValid = minutes >= 1 && minutes <= MAX_TIMER_MINUTES;
 
@@ -44,16 +46,15 @@ const TimerPanel: React.FC<TimerPanelProps> = ({ canPlay, isTimerOff, onSelect }
                 ))}
             </View>
             <View style={styles.customTimer}>
-                <TextInput
+                <Field
                     accessibilityLabel={t('timer.custom.accessibility')}
                     accessibilityHint={t('common.minutesRange', { max: MAX_TIMER_MINUTES })}
                     placeholder={t('timer.custom')}
-                    placeholderTextColor={colors.secondary}
                     inputMode="numeric"
                     maxLength={4}
                     editable={canPlay}
                     value={minutesInput}
-                    onChangeText={value => setMinutesInput(/^\d*$/.test(value) ? value : '')}
+                    onChangeText={value => onMinutesInput(/^\d*$/.test(value) ? value : '')}
                     onSubmitEditing={handleSubmit}
                     style={styles.timerInput}
                 />

@@ -81,7 +81,7 @@
     "mood.cozy": "惬意",
     "mood.question": "你现在心情如何？",
     "mood.sphere": "心情球",
-    "mood.sphere.hint": "向任意方向滑动手指来转动心情球",
+    "mood.sphere.hint": "向任意方向转动心情球",
 
     "home.listen": "聆听“{name}”",
     "home.loading": "正在载入声音…",
@@ -92,8 +92,10 @@
     "home.scenarios.configure.accessibility": "自定流程",
 
     "tabs.accessibility": "声音场景",
+    "tabs.home": "首页",
     "tabs.more": "更多",
     "tabs.more.accessibility": "更多场景",
+    "menu.playback": "播放",
 
     "player.defaultTitle": "播放器",
     "player.menu": "菜单",

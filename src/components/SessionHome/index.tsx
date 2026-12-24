@@ -1,29 +1,30 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Text, View } from 'react-native';
 import Animated, { Easing, FadeIn, FadeOut } from 'react-native-reanimated';
 import { t } from '../../i18n';
+import { useLayout } from '../../layout/LayoutProvider';
+import { PAGE_PADDING } from '../../layout/metrics';
 import { getInitialKnobs, getKnobChoice, type Scene } from '../../player/catalog';
 import MoodMatrix from '../MoodMatrix';
 import MoodSphere from '../MoodSphere';
 import { MOODS } from '../MoodSphere/moods';
-import { SPHERE_SIZE } from '../MoodSphere/styles';
 import { getSceneTabIcon } from '../SceneTabs';
 import SceneArtwork from '../SceneVisual/SceneArtwork';
+import ScrollArea from '../ScrollArea';
+import Touchable from '../Touchable';
 import { colors } from '../../theme';
-import { useScreenLayout } from '../../useScreenLayout';
+import { getHomeMetrics } from './getHomeMetrics';
 import styles from './styles';
 
 const RECOMMENDATION_DELAY_MS = 1500;
 const CONTENT_BOTTOM_PADDING = 24;
 // Запас снизу, чтобы в конце прокрутки плавающая плашка не закрывала последние кнопки.
 const FOOTER_SPACE = 68;
+const FOOTER_ROW_PADDING = 12;
 const RECOMMENDATION_ENTER = FadeIn.duration(420).easing(Easing.out(Easing.quad));
 const RECOMMENDATION_EXIT = FadeOut.duration(140);
 const FOOTER_ENTER = FadeIn.duration(280).easing(Easing.out(Easing.quad));
 const FOOTER_EXIT = FadeOut.duration(180);
-const WIDE_SPHERE_SIZE = 300;
-// С такой ширины окна плитки сцен помещаются по четыре в ряд и рядом с шаром.
-const SPLIT_FOUR_COLUMNS_WIDTH = 1000;
 type MoodPhase = 'intro' | 'rotating' | 'settling' | 'recommendation';
 const SCENE_TILE_BACKGROUNDS: Readonly<Record<string, string>> = {
     focus: '#302b21',
@@ -43,7 +44,9 @@ export interface HomeShortcut {
 }
 
 interface SessionHomeProps {
-    header: React.ReactNode;
+    header?: React.ReactNode;
+    width: number;
+    startInset: number;
     scenes: readonly Scene[];
     localMinute: number;
     moodIndex?: number;
@@ -103,6 +106,8 @@ const SceneTileArtwork = React.memo<SceneTileArtworkProps>(({ scene, localMinute
 
 const SessionHome: React.FC<SessionHomeProps> = ({
     header,
+    width,
+    startInset,
     scenes,
     localMinute,
     moodIndex,
@@ -121,12 +126,10 @@ const SessionHome: React.FC<SessionHomeProps> = ({
     onSelectScene,
     onConfigureScenarios,
 }) => {
-    const { width, height, fontScale } = useWindowDimensions();
-    const { isWide, isSplit } = useScreenLayout();
+    const layout = useLayout();
+    const { kind, insets, isLandscape, isSpacious } = layout;
     const [moodPhase, setMoodPhase] = useState<MoodPhase>(moodIndex === undefined ? 'intro' : 'settling');
     const [isAdjustingMood, setIsAdjustingMood] = useState(false);
-    const [bottomInset, setBottomInset] = useState(0);
-    const frame = useRef<React.ComponentRef<typeof View>>(null);
 
     const handleRotationStart = useCallback((index: number) => {
         setMoodPhase('rotating');
@@ -147,24 +150,13 @@ const SessionHome: React.FC<SessionHomeProps> = ({
     const areActionsDisabled = isBusy || isLoading;
     const isRecommendationDisabled = areActionsDisabled || !canPlayRecommendation;
     const moodLabel = moodIndex === undefined ? t('mood.question') : MOODS[moodIndex].name;
-    const isSphereLandscape = !isWide && width > height && !isMoodMatrixEnabled;
-    const hasFourColumns = isWide && (!isSplit || width >= SPLIT_FOUR_COLUMNS_WIDTH);
     const isRecommendationVisible = isMoodMatrixEnabled || moodPhase === 'recommendation';
-    // На большом экране содержимое стоит по центру: место под плашку держим всегда, чтобы оно не сдвигалось.
-    const footerSpace = footer || isWide ? FOOTER_SPACE : 0;
-    const getSphereSize = () => {
-        if (isWide) return Math.max(SPHERE_SIZE, Math.min(WIDE_SPHERE_SIZE, height * (isSplit ? 0.34 : 0.22)));
-        return isSphereLandscape ? Math.min(SPHERE_SIZE, Math.max(80, height - 175 - 60 * fontScale)) : SPHERE_SIZE;
-    };
-    const sphereSize = getSphereSize();
-
-    const handleFrameLayout = () => {
-        if (Platform.OS !== 'ios') return;
-        // Экран лежит внутри безопасной зоны; прокрутку вытягиваем под полоску «домой», чтобы она не обрезалась.
-        frame.current?.measureInWindow((_x, y, _width, frameHeight) => {
-            setBottomInset(Math.max(0, height - y - frameHeight));
-        });
-    };
+    const pagePadding = PAGE_PADDING[kind];
+    const contentWidth = width - startInset - insets.right - 2 * pagePadding;
+    const { moodWidth, gridWidth, sphereSize, hasFourColumns } = getHomeMetrics(layout, contentWidth);
+    // Плашка лежит поверх прокрутки, а строка в просторном окне — под ней.
+    const hasFloatingFooter = Boolean(footer) && !isSpacious;
+    const bottomInset = footer && isSpacious ? 0 : insets.bottom;
 
     const handleMatrixMood = (index: number) => {
         onChangeMood(index);
@@ -172,7 +164,7 @@ const SessionHome: React.FC<SessionHomeProps> = ({
     };
 
     const moodSection = (
-        <View style={[styles.moodSection, isMoodMatrixEnabled && styles.matrixSection, isSphereLandscape && styles.sphereSectionLandscape, isSplit && styles.splitMoodSection]}>
+        <View style={[styles.moodSection, isMoodMatrixEnabled && styles.matrixSection, isLandscape && { width: moodWidth }]}>
             {!isMoodMatrixEnabled && <View pointerEvents="none" style={styles.sphereGlow} />}
             {isMoodMatrixEnabled ? (
                 <MoodMatrix
@@ -190,7 +182,7 @@ const SessionHome: React.FC<SessionHomeProps> = ({
                     onRotationEnd={handleRotationEnd}
                 />
             )}
-            <Text accessibilityRole="header" style={[styles.moodLabel, isWide && styles.wideMoodLabel]}>{moodLabel}</Text>
+            <Text accessibilityRole="header" style={[styles.moodLabel, isSpacious && styles.spaciousMoodLabel]}>{moodLabel}</Text>
             <View collapsable={false} style={[styles.recommendationSlot, !isMoodMatrixEnabled && styles.sphereRecommendationSlot]}>
                 {!isMoodMatrixEnabled && moodIndex === undefined && (
                     <Text style={styles.moodHint}>{t('mood.sphere.hint')}</Text>
@@ -200,17 +192,17 @@ const SessionHome: React.FC<SessionHomeProps> = ({
                         entering={isMotionAllowed ? RECOMMENDATION_ENTER : undefined}
                         exiting={isMotionAllowed ? RECOMMENDATION_EXIT : undefined}
                     >
-                        <Pressable
+                        <Touchable
                             accessibilityRole="button"
                             accessibilityLabel={t('home.listen', { name: recommendation })}
                             accessibilityState={{ disabled: isRecommendationDisabled }}
                             disabled={isRecommendationDisabled}
                             onPress={onPlayRecommendation}
-                            style={({ pressed }) => [styles.recommendationButton, (pressed || isRecommendationDisabled) && styles.dimmed]}
+                            style={[styles.recommendationButton, isRecommendationDisabled && styles.dimmed]}
                         >
                             <View style={styles.playIcon} />
                             <Text style={styles.recommendationLabel}>{recommendation}</Text>
-                        </Pressable>
+                        </Touchable>
                     </Animated.View>
                 )}
             </View>
@@ -218,7 +210,7 @@ const SessionHome: React.FC<SessionHomeProps> = ({
     );
 
     const sceneSections = (
-        <View style={[styles.sceneSections, isMoodMatrixEnabled && styles.matrixSceneSections, (isSphereLandscape || isSplit) && styles.sceneSectionsLandscape]}>
+        <View style={[styles.sceneSections, isMoodMatrixEnabled && styles.matrixSceneSections, isLandscape && { width: gridWidth }]}>
             {(isLoading || error) && (
                 <View style={styles.status}>
                     {isLoading && <Text accessibilityLiveRegion="polite" style={styles.secondary}>{t('home.loading')}</Text>}
@@ -233,23 +225,23 @@ const SessionHome: React.FC<SessionHomeProps> = ({
                         const backgroundColor = SCENE_TILE_BACKGROUNDS[scene.id] ?? styles.sceneTile.backgroundColor;
                         return (
                             <View key={scene.id} style={[styles.sceneColumn, hasFourColumns && styles.fourColumns]}>
-                                <Pressable
+                                <Touchable
                                     accessibilityRole="button"
                                     accessibilityLabel={scene.name}
                                     accessibilityHint={t('home.scene.hint')}
                                     accessibilityState={{ selected: isPlaying, disabled: areActionsDisabled }}
                                     disabled={areActionsDisabled}
                                     onPress={() => onSelectScene(scene)}
-                                    style={({ pressed }) => [
-                                        styles.sceneTile, isWide && styles.wideTile, hasFourColumns && styles.fourColumnsTile,
-                                        { backgroundColor }, isPlaying && styles.activeTile, pressed && styles.dimmed,
+                                    style={[
+                                        styles.sceneTile, isSpacious && styles.spaciousTile, hasFourColumns && styles.fourColumnsTile,
+                                        { backgroundColor }, isPlaying && styles.activeTile,
                                     ]}
                                 >
                                     <SceneTileArtwork {...{ scene, localMinute }} />
                                     <View style={styles.sceneCaption}>
                                         <Text style={styles.sceneLabel}>{scene.shortName ?? scene.name}</Text>
                                     </View>
-                                </Pressable>
+                                </Touchable>
                             </View>
                         );
                     })}
@@ -258,33 +250,33 @@ const SessionHome: React.FC<SessionHomeProps> = ({
             <View style={styles.section}>
                 <View style={styles.sectionHeading}>
                     <Text accessibilityRole="header" style={styles.sectionTitle}>{t('home.scenarios')}</Text>
-                    <Pressable
+                    <Touchable
                         accessibilityRole="button"
                         accessibilityLabel={t('home.scenarios.configure.accessibility')}
                         accessibilityState={{ disabled: isBusy }}
                         disabled={isBusy}
                         onPress={onConfigureScenarios}
-                        style={({ pressed }) => [styles.configure, pressed && styles.dimmed]}
+                        style={styles.configure}
                     >
                         <Text style={styles.secondary}>{t('home.scenarios.configure')}</Text>
-                    </Pressable>
+                    </Touchable>
                 </View>
                 <View style={styles.shortcuts}>
                     {shortcuts.map(({ title, iconId, disabled, onPress }) => {
                         const isDisabled = areActionsDisabled || disabled;
                         const ShortcutIcon = getSceneTabIcon(iconId);
                         return (
-                            <Pressable
+                            <Touchable
                                 key={title}
                                 accessibilityRole="button"
                                 accessibilityState={{ disabled: isDisabled }}
                                 disabled={isDisabled}
                                 onPress={onPress}
-                                style={({ pressed }) => [styles.shortcut, (pressed || disabled) && styles.dimmed]}
+                                style={[styles.shortcut, disabled && styles.dimmed]}
                             >
                                 <ShortcutIcon accessible={false} color={colors.accent} style={styles.shortcutIcon} />
                                 <Text style={styles.shortcutLabel}>{title}</Text>
-                            </Pressable>
+                            </Touchable>
                         );
                     })}
                 </View>
@@ -293,30 +285,47 @@ const SessionHome: React.FC<SessionHomeProps> = ({
     );
 
     return (
-        <View ref={frame} collapsable={false} style={styles.home} onLayout={handleFrameLayout}>
-            <ScrollView
-                key={isMoodMatrixEnabled ? 'matrix' : 'sphere'}
-                bounces={false}
-                directionalLockEnabled
-                scrollEnabled={!isAdjustingMood}
-                scrollIndicatorInsets={{ bottom: bottomInset }}
-                style={[styles.scroll, { bottom: -bottomInset }]}
-                contentContainerStyle={[styles.content, isWide && styles.wideContent, { paddingBottom: CONTENT_BOTTOM_PADDING + bottomInset + footerSpace }]}
-            >
-                {header}
-                <View style={[styles.body, isSphereLandscape && styles.bodyLandscape, isMoodMatrixEnabled && styles.matrixBody, isWide && styles.wideBody, isSplit && styles.splitBody]}>
-                    {moodSection}
-                    {sceneSections}
-                </View>
-            </ScrollView>
+        <View style={[styles.home, { paddingTop: insets.top }]}>
+            <View style={styles.home}>
+                <ScrollArea
+                    key={isMoodMatrixEnabled ? 'matrix' : 'sphere'}
+                    bounces={false}
+                    directionalLockEnabled
+                    scrollEnabled={!isAdjustingMood}
+                    scrollIndicatorInsets={{ bottom: bottomInset }}
+                    contentContainerStyle={[styles.content, isSpacious && styles.spaciousContent, {
+                        paddingLeft: startInset + pagePadding,
+                        paddingRight: insets.right + pagePadding,
+                        paddingBottom: CONTENT_BOTTOM_PADDING + bottomInset + (hasFloatingFooter ? FOOTER_SPACE : 0),
+                    }]}
+                >
+                    {header}
+                    <View style={[
+                        styles.body, isMoodMatrixEnabled && styles.matrixBody, isSpacious && styles.spaciousBody,
+                        isLandscape && styles.landscapeBody, isLandscape && isSpacious && styles.spaciousLandscapeBody,
+                    ]}>
+                        {moodSection}
+                        {sceneSections}
+                    </View>
+                </ScrollArea>
+            </View>
             {footer && (
                 <Animated.View
+                    key={isSpacious ? 'row' : 'bar'}
                     pointerEvents="box-none"
                     entering={isMotionAllowed ? FOOTER_ENTER : undefined}
                     exiting={isMotionAllowed ? FOOTER_EXIT : undefined}
-                    style={styles.footer}
+                    style={[
+                        isSpacious ? styles.footerRow : styles.floatingFooter,
+                        {
+                            paddingLeft: startInset + (isSpacious ? pagePadding : 0),
+                            paddingRight: insets.right + (isSpacious ? pagePadding : 0),
+                            paddingBottom: insets.bottom + (isSpacious ? FOOTER_ROW_PADDING : 0),
+                        },
+                        !isSpacious && { paddingTop: insets.top },
+                    ]}
                 >
-                    {footer}
+                    {isSpacious ? footer : <View pointerEvents="box-none" style={styles.home}>{footer}</View>}
                 </Animated.View>
             )}
         </View>

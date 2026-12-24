@@ -101,6 +101,28 @@ export const scenes: readonly Scene[] = [
     },
 ].map(({ scene, ...metadata }) => ({ ...scene, ...metadata }));
 
+/** Как устроен экран сцены. Новой сцене достаточно строки здесь, условия в плеере не нужны. */
+export interface SceneType {
+    /** backdrop — картинка во весь экран, framed — картинка в рамке внутри свободной зоны. */
+    artwork: 'backdrop' | 'framed';
+    /** full — все ручки, choice — выбор значения прямо поверх картинки, transport — только пуск и таймер. */
+    controls: 'full' | 'choice' | 'transport';
+}
+
+const DEFAULT_SCENE_TYPE: SceneType = { artwork: 'backdrop', controls: 'full' };
+const FRAMED_SCENE_TYPE: SceneType = { artwork: 'framed', controls: 'full' };
+const SCENE_TYPES: Readonly<Record<string, SceneType>> = {
+    rain: FRAMED_SCENE_TYPE,
+    groove: FRAMED_SCENE_TYPE,
+    'night-train': FRAMED_SCENE_TYPE,
+    solfeggio: { artwork: 'backdrop', controls: 'choice' },
+    'thermal-matter': { artwork: 'backdrop', controls: 'transport' },
+};
+
+export function getSceneType(sceneId: string | null): SceneType {
+    return sceneId !== null && Object.hasOwn(SCENE_TYPES, sceneId) ? SCENE_TYPES[sceneId] : DEFAULT_SCENE_TYPE;
+}
+
 export function orderScenes(catalog: readonly Scene[], order: readonly string[]): Scene[] {
     const remainingById = new Map(catalog.map(scene => [scene.id, scene]));
     const ordered: Scene[] = [];

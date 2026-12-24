@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Image, Pressable, Text, View } from 'react-native';
+import { Alert, Image, Text, View } from 'react-native';
 import { t } from '../../i18n';
 import NativeAppIcon from '../../native/specs/NativeAppIcon';
+import Touchable from '../Touchable';
 import styles from './styles';
 
 const lamps = [
@@ -69,17 +70,14 @@ const AppIconPicker: React.FC<AppIconPickerProps> = ({ currentIcon, isChanging, 
     const renderIcon = ({ name, title, image }: (typeof lamps)[number]) => {
         const isSelected = name === currentIcon;
         return (
-            <Pressable
+            <Touchable
                 key={name}
                 accessibilityRole="radio"
                 accessibilityLabel={name === 'AppIcon' ? t('appIcon.default.accessibility') : title}
                 accessibilityState={{ checked: isSelected, disabled: isChanging }}
                 disabled={isChanging || isSelected}
                 onPress={() => onSelect(name)}
-                style={({ pressed }) => [
-                    styles.option,
-                    pressed && styles.pressed,
-                ]}
+                style={styles.option}
             >
                 <View style={[styles.frame, isSelected && styles.selected]}>
                     <Image source={image} style={styles.image} />
@@ -88,7 +86,7 @@ const AppIconPicker: React.FC<AppIconPickerProps> = ({ currentIcon, isChanging, 
                     {title}
                 </Text>
                 {name === 'AppIcon' && <Text style={styles.caption}>{t('appIcon.default')}</Text>}
-            </Pressable>
+            </Touchable>
         );
     };
 

@@ -1,7 +1,9 @@
 import React, { useRef, useState } from 'react';
 import { Text, View } from 'react-native';
-import type { GestureResponderEvent } from 'react-native';
+import type { GestureResponderEvent, HostInstance } from 'react-native';
 import { t } from '../../i18n';
+import { focusStore } from '../../input/focusStore';
+import { useFocusTarget } from '../../input/useFocusTarget';
 import styles from './styles';
 
 interface KnobProps {
@@ -12,6 +14,7 @@ interface KnobProps {
 }
 
 const DIAL_SIZE = 92;
+const STEP_PERCENT = 5;
 const SWEEP = (270 * Math.PI) / 180;
 const TICKS = Array.from({ length: 25 }, (_, index) => {
     const angle = (index / 24 - 0.5) * SWEEP;
@@ -32,9 +35,20 @@ const Knob: React.FC<KnobProps> = ({ title, value, disabled, onChange }) => {
     } | null>(null);
     const [draft, setDraft] = useState<number>();
     const percent = Math.round((draft ?? value) * 100);
+    const dial = useRef<HostInstance>(null);
+
+    const changeByStep = (direction: 1 | -1) => {
+        if (!disabled) onChange(Math.max(0, Math.min(100, percent + direction * STEP_PERCENT)) / 100);
+    };
+
+    const { isFocused } = useFocusTarget(dial, {
+        isDisabled: disabled,
+        onArrow: key => changeByStep(key === 'ArrowUp' || key === 'ArrowRight' ? 1 : -1),
+    });
 
     const handleStart = ({ nativeEvent }: GestureResponderEvent) => {
         const { pageX, pageY, locationX, locationY } = nativeEvent;
+        focusStore.clear();
         gesture.current = {
             centerX: pageX - locationX + DIAL_SIZE / 2,
             centerY: pageY - locationY + DIAL_SIZE / 2,
@@ -82,6 +96,7 @@ const Knob: React.FC<KnobProps> = ({ title, value, disabled, onChange }) => {
 
     return (
         <View
+            ref={dial}
             accessible
             accessibilityRole="adjustable"
             accessibilityLabel={title}
@@ -89,12 +104,7 @@ const Knob: React.FC<KnobProps> = ({ title, value, disabled, onChange }) => {
             accessibilityValue={{ min: 0, max: 100, now: percent }}
             accessibilityState={{ disabled }}
             accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-            onAccessibilityAction={({ nativeEvent }) => {
-                if (!disabled) {
-                    const step = nativeEvent.actionName === 'increment' ? 5 : -5;
-                    onChange(Math.max(0, Math.min(100, percent + step)) / 100);
-                }
-            }}
+            onAccessibilityAction={({ nativeEvent }) => changeByStep(nativeEvent.actionName === 'increment' ? 1 : -1)}
             onStartShouldSetResponder={() => !disabled}
             onResponderGrant={handleStart}
             onResponderMove={handleMove}
@@ -104,7 +114,7 @@ const Knob: React.FC<KnobProps> = ({ title, value, disabled, onChange }) => {
                 gesture.current = null;
                 setDraft(undefined);
             }}
-            style={[styles.dial, { width: DIAL_SIZE, height: DIAL_SIZE }]}
+            style={[styles.dial, { width: DIAL_SIZE, height: DIAL_SIZE }, isFocused && styles.focused]}
         >
             <View pointerEvents="none" style={styles.face}>
                 {TICKS.map((tick, index) => (

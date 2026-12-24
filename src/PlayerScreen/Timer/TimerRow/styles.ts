@@ -7,6 +7,7 @@ const styles = StyleSheet.create({
     row: {
         flex: 1,
         minHeight: 52,
+        borderRadius: 20,
         paddingHorizontal: 16,
         paddingVertical: 12,
         flexDirection: 'row',
@@ -14,14 +15,13 @@ const styles = StyleSheet.create({
         justifyContent: 'space-between',
         gap: 12,
     },
-    toneRow: { justifyContent: 'flex-start', paddingHorizontal: 8, gap: 8 },
+    plainRow: { justifyContent: 'flex-start', paddingHorizontal: 4, gap: 8 },
     title: { color: colors.text, fontSize: 16, fontWeight: '500', flexShrink: 1 },
     value: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     label: { color: colors.secondary, fontSize: 14 },
-    toneLabel: { fontVariant: ['tabular-nums'] },
+    plainLabel: { fontVariant: ['tabular-nums'] },
     accentText: { color: colors.accent },
-    extend: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 12 },
-    pressed: { opacity: 0.58 },
+    extend: { minHeight: 44, borderRadius: 20, justifyContent: 'center', paddingHorizontal: 12 },
     hidden: { opacity: 0 },
 });
 

@@ -81,7 +81,7 @@
     "mood.cozy": "Cocooning",
     "mood.question": "Comment vous sentez-vous ?",
     "mood.sphere": "Sphère des humeurs",
-    "mood.sphere.hint": "Faites glisser le doigt dans n’importe quelle direction pour tourner la sphère",
+    "mood.sphere.hint": "Tournez la sphère dans n’importe quelle direction",
 
     "home.listen": "Écouter « {name} »",
     "home.loading": "Chargement du son…",
@@ -92,8 +92,10 @@
     "home.scenarios.configure.accessibility": "Configurer les routines",
 
     "tabs.accessibility": "Ambiances sonores",
+    "tabs.home": "Accueil",
     "tabs.more": "Plus",
     "tabs.more.accessibility": "Plus d’ambiances",
+    "menu.playback": "Lecture",
 
     "player.defaultTitle": "Lecteur",
     "player.menu": "Menu",

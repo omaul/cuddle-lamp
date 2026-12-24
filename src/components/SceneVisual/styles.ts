@@ -9,6 +9,7 @@ export default StyleSheet.create({
         left: 0,
         overflow: 'hidden',
     },
+    hidden: { opacity: 0 },
     artwork: { position: 'absolute' },
     point: { position: 'absolute', borderRadius: 4, backgroundColor: '#c2d6f7' },
     starHalo: {

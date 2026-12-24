@@ -35,5 +35,5 @@ export default StyleSheet.create({
         justifyContent: 'center',
         backgroundColor: colors.accent,
     },
-    pressed: { opacity: 0.58 },
+    disabled: { opacity: 0.58 },
 });

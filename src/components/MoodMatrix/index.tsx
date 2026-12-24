@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, View, type GestureResponderEvent } from 'react-native';
+import { View, type GestureResponderEvent } from 'react-native';
 import Animated, { Easing, interpolateColor, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { getMoodBlend, interpolateMoodColor } from '../MoodSphere/moodBlend';
 import {
@@ -11,6 +11,7 @@ import {
     MOOD_ROW_COUNT,
     MOODS,
 } from '../MoodSphere/moods';
+import Touchable from '../Touchable';
 import styles, { MARKER_SIZE } from './styles';
 
 const DRAG_DURATION = 65;
@@ -108,7 +109,7 @@ const MoodMatrix: React.FC<MoodMatrixProps> = ({ moodIndex, isMotionAllowed, onC
                         const index = getMoodIndex(rowIndex, columnIndex);
                         const isSelected = index === moodIndex;
                         return (
-                            <Pressable
+                            <Touchable
                                 key={mood.name}
                                 accessibilityRole="button"
                                 accessibilityLabel={mood.name}
@@ -117,7 +118,7 @@ const MoodMatrix: React.FC<MoodMatrixProps> = ({ moodIndex, isMotionAllowed, onC
                                 style={styles.cell}
                             >
                                 <View style={[styles.dot, { backgroundColor: mood.glow }, isSelected && styles.selectedDot]} />
-                            </Pressable>
+                            </Touchable>
                         );
                     })}
                 </View>

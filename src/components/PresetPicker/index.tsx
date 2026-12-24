@@ -1,6 +1,8 @@
 import React from 'react';
-import { Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { Text, View } from 'react-native';
+import { useLayout } from '../../layout/LayoutProvider';
 import { getKnobChoice, type KnobChoices } from '../../player/catalog';
+import Touchable from '../Touchable';
 import styles from './styles';
 
 interface PresetPickerProps {
@@ -20,11 +22,11 @@ const PresetPicker: React.FC<PresetPickerProps> = ({
     isCompact,
     onSelect,
 }) => {
-    const { fontScale } = useWindowDimensions();
+    const { isLargeText } = useLayout();
     const selectedValue = getKnobChoice(choices, position);
     const suffix = choices.unit ? ` ${choices.unit}` : '';
     const groupLabel = choices.unit ? `${title}, ${choices.unit}` : title;
-    const columnCount = isCompact && fontScale < 2 ? 5 : 3;
+    const columnCount = isCompact && !isLargeText ? 5 : 3;
     const rows = Array.from({ length: Math.ceil(choices.values.length / columnCount) }, (_, rowIndex) => {
         const first = rowIndex * columnCount;
         return choices.values.slice(first, first + columnCount);
@@ -33,25 +35,25 @@ const PresetPicker: React.FC<PresetPickerProps> = ({
     const renderOption = (value: number, index: number) => {
         const isSelected = value === selectedValue;
         return (
-            <Pressable
+            <Touchable
                 key={value}
                 accessibilityRole="radio"
                 accessibilityLabel={`${value}${suffix}`}
                 accessibilityState={{ selected: isSelected, checked: isSelected, disabled: isDisabled }}
                 disabled={isDisabled}
                 onPress={() => onSelect(index / (choices.values.length - 1))}
-                style={({ pressed }) => [
+                style={[
                     styles.option,
                     isSelected && styles.selected,
                     isCompact && styles.compactOption,
                     isCompact && isSelected && styles.compactSelected,
-                    (pressed || isDisabled) && styles.dimmed,
+                    isDisabled && styles.dimmed,
                 ]}
             >
                 <Text style={[styles.label, isCompact && styles.compactLabel, isSelected && styles.selectedLabel]}>
                     {value}
                 </Text>
-            </Pressable>
+            </Touchable>
         );
     };
 

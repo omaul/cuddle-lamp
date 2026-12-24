@@ -81,7 +81,7 @@
     "mood.cozy": "Sıcacık",
     "mood.question": "Nasıl hissediyorsunuz?",
     "mood.sphere": "Ruh hali küresi",
-    "mood.sphere.hint": "Küreyi döndürmek için parmağınızı istediğiniz yöne kaydırın",
+    "mood.sphere.hint": "Küreyi istediğiniz yöne çevirin",
 
     "home.listen": "Dinle: “{name}”",
     "home.loading": "Ses yükleniyor…",
@@ -92,8 +92,10 @@
     "home.scenarios.configure.accessibility": "Rutinleri özelleştir",
 
     "tabs.accessibility": "Ses sahneleri",
+    "tabs.home": "Ana sayfa",
     "tabs.more": "Daha fazla",
     "tabs.more.accessibility": "Daha fazla sahne",
+    "menu.playback": "Oynatma",
 
     "player.defaultTitle": "Oynatıcı",
     "player.menu": "Menü",

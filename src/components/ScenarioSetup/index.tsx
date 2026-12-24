@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Text, TextInput, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { t } from '../../i18n';
 import {
     EVENING_DURATIONS,
@@ -12,6 +12,7 @@ import {
     type SessionOptions,
 } from '../../player/sessions';
 import Choice from '../Choice';
+import Field from '../Field';
 import styles from './styles';
 
 interface ScenarioSetupProps {
@@ -79,25 +80,23 @@ const ScenarioSetup: React.FC<ScenarioSetupProps> = ({ kind, canStart, error, on
                     <View style={styles.durations}>
                         <View style={styles.field}>
                             <Text style={styles.label}>{t('scenarioSetup.work')}</Text>
-                            <TextInput
+                            <Field
                                 accessibilityLabel={t('scenarioSetup.work.accessibility')}
                                 editable={!isStarting}
                                 inputMode="numeric"
                                 maxLength={4}
                                 onChangeText={value => setWorkInput(value.replace(/\D/g, ''))}
-                                style={styles.input}
                                 value={workInput}
                             />
                         </View>
                         <View style={styles.field}>
                             <Text style={styles.label}>{t('scenarioSetup.break')}</Text>
-                            <TextInput
+                            <Field
                                 accessibilityLabel={t('scenarioSetup.break.accessibility')}
                                 editable={!isStarting}
                                 inputMode="numeric"
                                 maxLength={4}
                                 onChangeText={value => setBreakInput(value.replace(/\D/g, ''))}
-                                style={styles.input}
                                 value={breakInput}
                             />
                         </View>

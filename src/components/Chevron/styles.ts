@@ -10,6 +10,7 @@ const styles = StyleSheet.create({
         borderColor: colors.text,
         transform: [{ rotate: '45deg' }],
     },
+    down: { borderColor: colors.secondary, transform: [{ rotate: '-45deg' }] },
     forward: { borderColor: colors.secondary, transform: [{ rotate: '225deg' }] },
 });
 

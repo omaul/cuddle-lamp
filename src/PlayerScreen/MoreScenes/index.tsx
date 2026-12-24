@@ -1,8 +1,9 @@
 import React from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { t } from '../../i18n';
 import Card from '../../components/Card';
 import ListRow from '../../components/ListRow';
+import ScrollArea from '../../components/ScrollArea';
 import { getSceneTabIcon } from '../../components/SceneTabs';
 import type { Scene } from '../../player/catalog';
 import { colors } from '../../theme';
@@ -49,9 +50,9 @@ const MoreScenes: React.FC<MoreScenesProps> = ({ scenes, selectedId, isDisabled,
         <View style={styles.page}>
             <Text accessibilityRole="header" style={styles.title}>{t('player.moreScenes')}</Text>
             {error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
-            <ScrollView bounces={false} style={styles.scroll}>
+            <ScrollArea bounces={false} style={styles.scroll}>
                 <Card>{scenes.map(renderScene)}</Card>
-            </ScrollView>
+            </ScrollArea>
         </View>
     );
 };

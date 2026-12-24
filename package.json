@@ -60,6 +60,9 @@
                 },
                 "MoodGlassView": {
                     "className": "MoodGlassComponentView"
+                },
+                "WindowMetricsView": {
+                    "className": "WindowMetricsComponentView"
                 }
             },
             "modulesProvider": {

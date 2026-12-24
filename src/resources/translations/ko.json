@@ -81,7 +81,7 @@
     "mood.cozy": "포근함",
     "mood.question": "지금 기분이 어때요?",
     "mood.sphere": "기분 구슬",
-    "mood.sphere.hint": "구슬을 돌리려면 원하는 방향으로 쓸어 넘기세요",
+    "mood.sphere.hint": "구슬을 원하는 방향으로 돌려 보세요",
 
     "home.listen": "‘{name}’ 듣기",
     "home.loading": "소리를 불러오는 중…",
@@ -92,8 +92,10 @@
     "home.scenarios.configure.accessibility": "루틴 맞춤 설정",
 
     "tabs.accessibility": "사운드",
+    "tabs.home": "홈",
     "tabs.more": "더 보기",
     "tabs.more.accessibility": "사운드 더 보기",
+    "menu.playback": "재생",
 
     "player.defaultTitle": "플레이어",
     "player.menu": "메뉴",

@@ -9,18 +9,9 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         gap: 8,
         paddingHorizontal: 16,
-        paddingBottom: 12,
+        paddingBottom: 4,
     },
-    timerInput: {
-        flexGrow: 1,
-        minHeight: 44,
-        paddingHorizontal: 12,
-        borderWidth: StyleSheet.hairlineWidth,
-        borderColor: colors.border,
-        borderRadius: 16,
-        color: colors.text,
-        fontSize: 16,
-    },
+    timerInput: { flexGrow: 1 },
     timerInputHint: { width: '100%', color: colors.secondary, fontSize: 14 },
 });
 

@@ -7,7 +7,9 @@ namespace lamp::gallery {
 
 using Glints = std::array<double, 8>;
 
-void drawArchitecture(CGContextRef context, CGSize size, int localMinute);
-void drawReflections(CGContextRef context, CGSize size, int localMinute, double energy, const Glints &glints);
+/** area — место, не занятое управлением. Пустая зона значит, что картинке отдан весь холст. */
+void drawArchitecture(CGContextRef context, CGSize size, CGRect area, int localMinute);
+void drawReflections(CGContextRef context, CGSize size, CGRect area, int localMinute, double energy,
+                     const Glints &glints);
 
 }

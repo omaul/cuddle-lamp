@@ -2,7 +2,8 @@ import { StyleSheet } from 'react-native';
 import { colors } from '../../theme';
 
 export default StyleSheet.create({
-    dial: { alignSelf: 'center' },
+    dial: { alignSelf: 'center', borderRadius: 46 },
+    focused: { outlineWidth: 2, outlineOffset: 1, outlineColor: colors.text, outlineStyle: 'solid' },
     face: {
         flex: 1,
         alignItems: 'center',

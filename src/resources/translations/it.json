@@ -81,7 +81,7 @@
     "mood.cozy": "Tepore",
     "mood.question": "Come ti senti?",
     "mood.sphere": "Sfera dell’umore",
-    "mood.sphere.hint": "Scorri in qualsiasi direzione per ruotare la sfera",
+    "mood.sphere.hint": "Ruota la sfera in qualsiasi direzione",
 
     "home.listen": "Ascolta «{name}»",
     "home.loading": "Caricamento audio…",
@@ -92,8 +92,10 @@
     "home.scenarios.configure.accessibility": "Personalizza le routine",
 
     "tabs.accessibility": "Scene sonore",
+    "tabs.home": "Home",
     "tabs.more": "Altro",
     "tabs.more.accessibility": "Altre scene",
+    "menu.playback": "Riproduzione",
 
     "player.defaultTitle": "Lettore",
     "player.menu": "Menu",

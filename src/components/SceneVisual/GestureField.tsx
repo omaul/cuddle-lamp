@@ -133,11 +133,14 @@ const GestureField: React.FC<GestureFieldProps> = ({ inputRef, sceneId, width, h
             handleTouches: ({ nativeEvent }, area) => {
                 if (!isSleep) return;
                 const now = Date.now();
-                for (const { identifier, pageX: x, pageY: y, locationX, locationY } of nativeEvent.changedTouches) {
+                for (const { identifier, locationX, locationY } of nativeEvent.changedTouches) {
                     if (locationX < 0 || locationX > area.width || locationY < 0 || locationY > area.height) {
                         tracks.current.delete(identifier);
                         continue;
                     }
+                    // Касание приходит в координатах свободной зоны, а звёзды рисуются на всём холсте.
+                    const x = area.x + locationX;
+                    const y = area.y + locationY;
                     const point = { x, y };
                     const prev = tracks.current.get(identifier);
                     const distance = prev ? Math.hypot(x - prev.x, y - prev.y) : 0;

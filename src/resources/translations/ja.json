@@ -81,7 +81,7 @@
     "mood.cozy": "心地よさ",
     "mood.question": "今の気分は？",
     "mood.sphere": "気分の球体",
-    "mood.sphere.hint": "好きな方向にスワイプすると球体が回ります",
+    "mood.sphere.hint": "球体を好きな方向に回してください",
 
     "home.listen": "「{name}」を聴く",
     "home.loading": "音を読み込み中…",
@@ -92,8 +92,10 @@
     "home.scenarios.configure.accessibility": "ルーティンをカスタマイズ",
 
     "tabs.accessibility": "サウンドシーン",
+    "tabs.home": "ホーム",
     "tabs.more": "その他",
     "tabs.more.accessibility": "その他のシーン",
+    "menu.playback": "再生",
 
     "player.defaultTitle": "プレーヤー",
     "player.menu": "メニュー",

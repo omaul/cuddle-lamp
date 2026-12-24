@@ -37,8 +37,8 @@ export default StyleSheet.create({
     grip: { gap: 3 },
     gripLine: { width: 18, height: 2, borderRadius: 1, backgroundColor: colors.secondary },
     activeGripLine: { backgroundColor: colors.accent },
-    pressed: { opacity: 0.55 },
+    focused: { outlineWidth: 2, outlineOffset: -2, outlineColor: colors.text, outlineStyle: 'solid' },
     disabled: { opacity: 0.33 },
-    reset: { minHeight: 44, justifyContent: 'center', alignItems: 'center', marginHorizontal: 16 },
+    reset: { minHeight: 44, justifyContent: 'center', alignItems: 'center', marginHorizontal: 16, borderRadius: 22 },
     resetLabel: { color: colors.accent, fontSize: 15, textAlign: 'center' },
 });

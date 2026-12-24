@@ -1,9 +1,10 @@
 import React from 'react';
-import { Pressable, Text, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import { Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import Chevron from '../Chevron';
+import Touchable, { type TouchableProps } from '../Touchable';
 import styles from './styles';
 
-interface ListRowProps extends Omit<PressableProps, 'children' | 'style'> {
+interface ListRowProps extends Omit<TouchableProps, 'children' | 'style' | 'pressedStyle' | 'onPress'> {
     title: string;
     detail?: string;
     isSelected?: boolean;
@@ -11,6 +12,7 @@ interface ListRowProps extends Omit<PressableProps, 'children' | 'style'> {
     /** Правый край строки. По умолчанию стрелка, null убирает её. */
     trailing?: React.ReactNode;
     style?: StyleProp<ViewStyle>;
+    onPress?: () => void;
 }
 
 /** Строка списка. Без onPress не нажимается: так устроены строки с переключателем. */
@@ -22,7 +24,7 @@ const ListRow: React.FC<ListRowProps> = ({
     trailing = <Chevron direction="forward" />,
     style,
     onPress,
-    ...pressableProps
+    ...touchableProps
 }) => {
     const titleElement = <Text style={[styles.title, isSelected && styles.selectedTitle]}>{title}</Text>;
     const content = (
@@ -43,15 +45,15 @@ const ListRow: React.FC<ListRowProps> = ({
     }
 
     return (
-        <Pressable
+        <Touchable
             accessibilityRole="button"
             accessibilityLabel={title}
-            {...pressableProps}
+            {...touchableProps}
             onPress={onPress}
-            style={({ pressed }) => [styles.row, style, pressed && styles.pressed]}
+            style={[styles.row, style]}
         >
             {content}
-        </Pressable>
+        </Touchable>
     );
 };
 

@@ -81,7 +81,7 @@
     "mood.cozy": "Aconchego",
     "mood.question": "Como você está se sentindo?",
     "mood.sphere": "Esfera de humor",
-    "mood.sphere.hint": "Deslize o dedo em qualquer direção para girar a esfera",
+    "mood.sphere.hint": "Gire a esfera em qualquer direção",
 
     "home.listen": "Ouvir “{name}”",
     "home.loading": "Carregando o som…",
@@ -92,8 +92,10 @@
     "home.scenarios.configure.accessibility": "Personalizar rotinas",
 
     "tabs.accessibility": "Cenas sonoras",
+    "tabs.home": "Início",
     "tabs.more": "Mais",
     "tabs.more.accessibility": "Mais cenas",
+    "menu.playback": "Reprodução",
 
     "player.defaultTitle": "Player",
     "player.menu": "Menu",

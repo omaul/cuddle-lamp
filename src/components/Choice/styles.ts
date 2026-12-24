@@ -9,7 +9,6 @@ export default StyleSheet.create({
     },
     selected: { backgroundColor: colors.accentSurface, borderColor: colors.accent },
     primary: { backgroundColor: colors.accent, borderColor: colors.accent },
-    focused: { borderColor: colors.text },
     pressed: { opacity: 0.82 },
     disabled: { opacity: 0.55 },
     label: { color: colors.text, fontSize: 16 },

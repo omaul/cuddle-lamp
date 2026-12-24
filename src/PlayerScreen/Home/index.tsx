@@ -2,8 +2,10 @@ import React from 'react';
 import { t } from '../../i18n';
 import { MOODS } from '../../components/MoodSphere/moods';
 import NowPlayingBar, { type NowPlayingDock } from '../../components/NowPlayingBar';
+import NowPlayingRow from '../../components/NowPlayingRow';
 import { getSceneTabIcon } from '../../components/SceneTabs';
 import SessionHome, { type HomeShortcut } from '../../components/SessionHome';
+import { useLayout } from '../../layout/LayoutProvider';
 import type { Scene } from '../../player/catalog';
 import type { PlayerSnapshot } from '../../player/Player';
 import {
@@ -26,7 +28,12 @@ function getNowPlayingSubtitle(snapshot: PlayerSnapshot): string | undefined {
 }
 
 interface HomeProps {
-    header: React.ReactElement;
+    /** Шапки нет, когда «Главная» и настройки стоят в боковой полосе. */
+    header?: React.ReactElement;
+    /** Ширина окна без боковой полосы. */
+    width: number;
+    /** Системный отступ слева. С боковой полосой он уже учтён в ней. */
+    startInset: number;
     scenes: readonly Scene[];
     snapshot: PlayerSnapshot;
     sceneName: string;
@@ -51,6 +58,8 @@ interface HomeProps {
 /** Главный экран: совет по настроению, быстрый запуск сценариев и мини-плеер. */
 const Home: React.FC<HomeProps> = ({
     header,
+    width,
+    startInset,
     scenes,
     snapshot,
     sceneName,
@@ -71,6 +80,7 @@ const Home: React.FC<HomeProps> = ({
     onStartScenario,
     onConfigureScenarios,
 }) => {
+    const { isSpacious } = useLayout();
     const { session } = snapshot;
     const { canPlay, isPlaying, isPlaybackOn, phase } = getPlaybackState(snapshot);
     const mood = moodIndex === undefined ? undefined : MOODS[moodIndex];
@@ -105,9 +115,27 @@ const Home: React.FC<HomeProps> = ({
         }
     };
 
+    const renderNowPlaying = () => {
+        const props = {
+            title: session?.name ?? sceneName,
+            subtitle: getNowPlayingSubtitle(snapshot),
+            icon: getSceneTabIcon(snapshot.sceneId ?? ''),
+            phase,
+            canPlay,
+            isMotionAllowed,
+            onOpen: onOpenPlayer,
+            onTogglePlaying: () => onPlaying(!isPlaybackOn),
+        };
+        return isSpacious
+            ? <NowPlayingRow {...props} />
+            : <NowPlayingBar {...props} dock={nowPlayingDock} onDock={onNowPlayingDock} />;
+    };
+
     return (
         <SessionHome
             header={header}
+            width={width}
+            startInset={startInset}
             scenes={scenes}
             localMinute={localMinute}
             moodIndex={moodIndex}
@@ -120,20 +148,7 @@ const Home: React.FC<HomeProps> = ({
             isLoading={snapshot.status === 'loading'}
             isMotionAllowed={isArtworkAnimated}
             error={error}
-            footer={isNowPlayingVisible ? (
-                <NowPlayingBar
-                    title={session?.name ?? sceneName}
-                    subtitle={getNowPlayingSubtitle(snapshot)}
-                    icon={getSceneTabIcon(snapshot.sceneId ?? '')}
-                    phase={phase}
-                    canPlay={canPlay}
-                    dock={nowPlayingDock}
-                    isMotionAllowed={isMotionAllowed}
-                    onOpen={onOpenPlayer}
-                    onTogglePlaying={() => onPlaying(!isPlaybackOn)}
-                    onDock={onNowPlayingDock}
-                />
-            ) : undefined}
+            footer={isNowPlayingVisible ? renderNowPlaying() : undefined}
             onChangeMood={onChangeMood}
             onPlayRecommendation={handlePlayRecommendation}
             onSelectScene={onPlayScene}

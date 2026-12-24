@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Platform, Settings, StatusBar, View } from 'react-native';
+import { LayoutProvider } from '../layout/LayoutProvider';
 import PlayerContainer from '../PlayerContainer';
 import nativeSoundEngine from '../native/specs/NativeSoundEngine';
 import { scenes } from '../player/catalog';
@@ -58,15 +59,17 @@ const App: React.FC = () => {
     return (
         <View style={styles.screen}>
             <StatusBar barStyle="light-content" />
-            <PlayerContainer
-                player={player}
-                preferences={preferences}
-                isArtworkStatic={isArtworkStatic}
-                onArtworkStatic={handleArtworkStatic}
-                isMoodMatrixEnabled={isMoodMatrixEnabled}
-                onMoodMatrix={handleMoodMatrix}
-                onScenario={preview?.setScenario}
-            />
+            <LayoutProvider>
+                <PlayerContainer
+                    player={player}
+                    preferences={preferences}
+                    isArtworkStatic={isArtworkStatic}
+                    onArtworkStatic={handleArtworkStatic}
+                    isMoodMatrixEnabled={isMoodMatrixEnabled}
+                    onMoodMatrix={handleMoodMatrix}
+                    onScenario={preview?.setScenario}
+                />
+            </LayoutProvider>
         </View>
     );
 };

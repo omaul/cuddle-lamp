@@ -1,9 +1,10 @@
 import React from 'react';
-import { Switch, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { t } from '../../../i18n';
 import Chevron from '../../../components/Chevron';
 import ListRow from '../../../components/ListRow';
-import type { Panel } from '../../PanelSheet/usePanelSheet';
+import Toggle from '../../../components/Toggle';
+import type { Panel } from '../../PanelSheet/getPanelShell';
 import styles from './styles';
 
 interface SettingsPanelProps {
@@ -31,21 +32,21 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({
         <ListRow
             title={t('settings.moodMatrix')}
             trailing={
-                <Switch
+                <Toggle
                     accessibilityLabel={t('settings.moodMatrix')}
                     accessibilityHint={t('settings.moodMatrix.hint')}
                     value={isMoodMatrixEnabled}
-                    onValueChange={onMoodMatrix}
+                    onChange={onMoodMatrix}
                 />
             }
         />
         <ListRow
             title={t('settings.staticArtwork')}
             trailing={
-                <Switch
+                <Toggle
                     accessibilityLabel={t('settings.staticArtwork')}
                     value={isArtworkStatic}
-                    onValueChange={onArtworkStatic}
+                    onChange={onArtworkStatic}
                 />
             }
         />

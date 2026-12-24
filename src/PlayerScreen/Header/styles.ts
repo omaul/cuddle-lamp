@@ -6,6 +6,13 @@ const styles = StyleSheet.create({
     homeHeader: { zIndex: 1 },
     brand: { flexShrink: 1, color: colors.text, fontSize: 20, fontWeight: '600' },
     homeButton: { flexShrink: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, gap: 10 },
+    floatingHomeButton: {
+        minWidth: 46,
+        justifyContent: 'center',
+        paddingHorizontal: 0,
+        borderRadius: 16,
+        backgroundColor: colors.surface,
+    },
     homeTitle: { color: colors.text, fontSize: 16, fontWeight: '500', flexShrink: 1 },
     menuButton: {
         minWidth: 46,
@@ -18,7 +25,6 @@ const styles = StyleSheet.create({
     transparentMenuButton: { backgroundColor: 'transparent' },
     menuIcon: { gap: 4 },
     menuLine: { width: 18, height: 2, borderRadius: 1, backgroundColor: colors.text },
-    pressed: { opacity: 0.58 },
 });
 
 export default styles;

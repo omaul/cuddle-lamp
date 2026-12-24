@@ -1,28 +1,30 @@
 import { StyleSheet } from 'react-native';
-import { colors } from '../../theme';
+import { colors, fontSizes, spacing } from '../../theme';
 
 const styles = StyleSheet.create({
-    layout: { flex: 1, gap: 8 },
-    layoutSplit: { flexDirection: 'row', gap: 32 },
-    visualSpace: { flex: 1 },
-    controlsWide: { width: '100%', maxWidth: 600, alignSelf: 'center' },
-    controlsSplit: { width: 380 },
-    controlsContentSplit: { flexGrow: 1, justifyContent: 'center' },
-    controls: { flexGrow: 0, flexShrink: 1 },
-    controlsContent: { gap: 8 },
-    toneControls: { flex: 1 },
-    toneControlsWide: { width: '47%', alignSelf: 'flex-end' },
-    toneControlsSplit: { width: 380, alignSelf: 'flex-end' },
-    toneControlsContent: { flexGrow: 1, justifyContent: 'flex-end', gap: 8 },
-    heading: { gap: 3, paddingVertical: 4 },
-    toneHeading: { paddingTop: 6, paddingHorizontal: 8 },
-    title: { color: colors.text, fontSize: 32, fontWeight: '700', letterSpacing: -0.8, textAlign: 'center' },
-    toneTitle: { fontSize: 26, fontWeight: '600', letterSpacing: -0.5, textAlign: 'left' },
-    status: { color: colors.secondary, fontSize: 14, textAlign: 'center' },
-    error: { color: colors.error, fontSize: 16 },
-    transport: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    thermalTransport: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingVertical: 8 },
-    thermalTitle: { flexShrink: 1, color: '#ffead2', fontSize: 24, fontWeight: '600' },
+    layout: { flex: 1, gap: spacing.sm },
+    landscapeLayout: { flexDirection: 'row', gap: spacing.xl },
+    stage: { flex: 1 },
+    controls: { width: '100%', alignSelf: 'center', flexShrink: 1, gap: spacing.sm },
+    sideControls: { alignSelf: 'stretch', flexShrink: 0, justifyContent: 'center' },
+    blocks: { gap: spacing.sm },
+    scroll: { flexGrow: 0, flexShrink: 1 },
+    heading: {
+        minHeight: 52,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: spacing.md,
+        paddingVertical: spacing.xs,
+        paddingLeft: spacing.xs,
+    },
+    titles: { flex: 1, gap: 3 },
+    title: { color: colors.text, fontSize: fontSizes.display, fontWeight: '700', letterSpacing: -0.8 },
+    smallTitle: { fontSize: fontSizes.title, fontWeight: '600', letterSpacing: -0.5 },
+    status: { color: colors.secondary, fontSize: fontSizes.small },
+    error: { color: colors.error, fontSize: fontSizes.body },
+    transport: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    timerPanel: { paddingVertical: spacing.md, borderRadius: 20, backgroundColor: colors.surface },
 });
 
 export default styles;

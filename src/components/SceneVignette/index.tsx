@@ -9,6 +9,7 @@ import Animated, {
     withRepeat,
     withTiming,
 } from 'react-native-reanimated';
+import type { Area } from '../../layout/types';
 import NightTrain from './NightTrain';
 import styles from './styles';
 
@@ -23,6 +24,7 @@ interface VignetteProps {
     rms: number;
     trainSpeed: number;
     localMinute: number;
+    area?: Area;
 }
 
 interface ArtworkProps {
@@ -58,9 +60,8 @@ const RAIN_GRAINS = Array.from({ length: 94 }, (_, index) => {
 });
 const BAR_COUNT = 21;
 const BAR_INDICES = Array.from({ length: BAR_COUNT }, (_, index) => index);
-// На телефоне картинка не шире 342, на большом экране растёт вместе с местом под неё.
 const BASE_FRAME_WIDTH = 342;
-const MAX_FRAME_WIDTH = 640;
+const MAX_FRAME_WIDTH = 960;
 const BASE_BAR_WIDTH = 3;
 const HEIGHT_BY_SCENE = { rain: 0.76, groove: 0.75, 'night-train': 0.66 };
 
@@ -160,6 +161,7 @@ const Groove: React.FC<ArtworkProps> = ({ width, height, motion }) => {
 
 const SceneVignette: React.FC<VignetteProps> = ({
     sceneId, width, height, isMotionAllowed, isPlaying, rms, trainSpeed, localMinute,
+    area = { x: 0, y: 0, width, height },
 }) => {
     const motion = useSharedValue(0);
     const isMoving = isMotionAllowed && isPlaying;
@@ -183,14 +185,14 @@ const SceneVignette: React.FC<VignetteProps> = ({
 
     const Artwork = isRain ? Rain : Groove;
     const ratio = HEIGHT_BY_SCENE[sceneId];
-    const frameWidth = Math.min(Math.max(BASE_FRAME_WIDTH, Math.min(MAX_FRAME_WIDTH, width * 0.72)), width * 0.96, height * 0.95 / ratio);
+    const frameWidth = Math.min(MAX_FRAME_WIDTH, area.width * 0.96, area.height * 0.95 / ratio);
     const frameHeight = frameWidth * ratio;
     return (
         <View style={[styles.positioned, {
             width: frameWidth,
             height: frameHeight,
-            left: (width - frameWidth) / 2,
-            top: (height - frameHeight) * 0.49,
+            left: area.x + (area.width - frameWidth) / 2,
+            top: area.y + (area.height - frameHeight) * 0.49,
         }]}>
             {sceneId === 'night-train' ? (
                 <NightTrain

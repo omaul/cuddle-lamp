@@ -12,7 +12,7 @@ const styles = StyleSheet.create({
     },
     thermalButton: { backgroundColor: '#f5bc79', borderWidth: 1, borderColor: '#ffe5ba' },
     toneButton: { backgroundColor: '#ffbb861a', borderWidth: 1, borderColor: '#ffbb8666' },
-    pressed: { opacity: 0.58 },
+    disabled: { opacity: 0.58 },
 });
 
 export default styles;

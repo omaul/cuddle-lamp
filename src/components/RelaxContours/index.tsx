@@ -6,6 +6,7 @@ import Animated, {
     type FrameInfo,
     type SharedValue,
 } from 'react-native-reanimated';
+import type { Area } from '../../layout/types';
 import type { SceneImpulse } from '../SceneVisual';
 import styles from './styles';
 
@@ -16,6 +17,7 @@ interface RelaxContoursProps {
     rms: number;
     space: number;
     isMotionAllowed: boolean;
+    area?: Area;
     impulses: SharedValue<SceneImpulse[]>;
 }
 
@@ -123,6 +125,7 @@ const RelaxContours: React.FC<RelaxContoursProps> = ({
     rms,
     space,
     isMotionAllowed,
+    area,
     impulses,
 }) => {
     const motion = useSharedValue(REST_MOTION);
@@ -194,9 +197,11 @@ const RelaxContours: React.FC<RelaxContoursProps> = ({
         return () => frames.setActive(false);
     }, [frames, isMotionAllowed, motion]);
 
-    const diameter = Math.min(width * 0.84, height * 0.51, 440);
-    const centerX = width * 0.5;
-    const centerY = height * 0.42;
+    const diameter = area
+        ? Math.min(area.width * 0.84, area.height * 0.92, 640)
+        : Math.min(width * 0.84, height * 0.51, 440);
+    const centerX = area ? area.x + area.width / 2 : width * 0.5;
+    const centerY = area ? area.y + area.height / 2 : height * 0.42;
 
     return (
         <>

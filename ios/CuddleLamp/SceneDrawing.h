@@ -34,10 +34,11 @@ struct RelaxDrag {
     void advanceTears(double elapsed, bool isDragging, double phase, double energy, double space);
 };
 
-CGPoint getScenePoint(CGPoint viewPoint, CGSize size);
+/** area — место, не занятое управлением. Пустая зона значит, что картинке отдан весь холст. */
+CGPoint getScenePoint(CGPoint viewPoint, CGSize size, CGRect area);
 bool isInsideRelaxFigure(CGPoint scenePoint, double phase, double energy, double space);
 void advanceSpringAxis(double &position, double &velocity, double target, double frequency, double elapsed);
-void drawScene(CGContextRef context, CGSize size, Scene scene, double phase, double energy, double space,
-               const RelaxDrag &drag);
+void drawScene(CGContextRef context, CGSize size, CGRect area, Scene scene, double phase, double energy,
+               double space, const RelaxDrag &drag);
 
 }

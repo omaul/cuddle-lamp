@@ -17,12 +17,14 @@ constexpr int contourSectionSteps = 8;
 constexpr double tearThreshold = 0.066;
 constexpr double edgeGripDistance = 0.105;
 
-double getSceneScale(CGSize size) {
-    return std::min({size.width * 1.06, size.height * 0.56, 580.0});
+double getSceneScale(CGSize size, CGRect area) {
+    if (CGRectIsEmpty(area)) return std::min({size.width * 1.06, size.height * 0.56, 580.0});
+    return std::min({area.size.width * 0.98, area.size.height * 1.16, 820.0});
 }
 
-CGPoint getSceneCenter(CGSize size) {
-    return {size.width / 2, size.height * 0.42};
+CGPoint getSceneCenter(CGSize size, CGRect area) {
+    if (CGRectIsEmpty(area)) return {size.width / 2, size.height * 0.42};
+    return {CGRectGetMidX(area), CGRectGetMidY(area)};
 }
 
 double nextUnit(uint32_t &seed) {
@@ -336,9 +338,9 @@ void RelaxDrag::advanceTears(double elapsed, bool isDragging, double phase, doub
     }
 }
 
-CGPoint getScenePoint(CGPoint viewPoint, CGSize size) {
-    CGPoint center = getSceneCenter(size);
-    double scale = getSceneScale(size);
+CGPoint getScenePoint(CGPoint viewPoint, CGSize size, CGRect area) {
+    CGPoint center = getSceneCenter(size, area);
+    double scale = getSceneScale(size, area);
     return {(viewPoint.x - center.x) / scale, (viewPoint.y - center.y) / scale};
 }
 
@@ -356,11 +358,11 @@ bool isInsideRelaxFigure(CGPoint point, double phase, double energy, double spac
     return isInside;
 }
 
-void drawScene(CGContextRef context, CGSize size, Scene scene, double phase, double energy, double space,
-               const RelaxDrag &drag) {
+void drawScene(CGContextRef context, CGSize size, CGRect area, Scene scene, double phase, double energy,
+               double space, const RelaxDrag &drag) {
     CGContextSaveGState(context);
-    CGPoint center = getSceneCenter(size);
-    double side = getSceneScale(size);
+    CGPoint center = getSceneCenter(size, area);
+    double side = getSceneScale(size, area);
     CGContextTranslateCTM(context, center.x, center.y);
     CGContextScaleCTM(context, side, side);
     if (scene == Scene::relax) {

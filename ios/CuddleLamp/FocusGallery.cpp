@@ -33,8 +33,13 @@ struct Light {
 struct Camera {
     double focal;
     CGPoint horizon;
-    explicit Camera(CGSize size) : focal(std::min(size.width * 0.86, size.height * 0.34)),
-        horizon{size.width * 0.59, size.height * 0.385} {}
+    Camera(CGSize size, CGRect area) : focal(std::min(size.width * 0.86, size.height * 0.34)),
+        horizon{size.width * 0.59, size.height * 0.385} {
+        if (CGRectIsEmpty(area)) return;
+        focal = std::min(area.size.width * 0.86, area.size.height * 0.80);
+        // Точка схода чуть правее середины, чтобы окно и скамья слева тоже попали в свободную зону.
+        horizon = {CGRectGetMinX(area) + area.size.width * 0.59, CGRectGetMinY(area) + area.size.height * 0.50};
+    }
 
     CGPoint project(Point p) const {
         return {horizon.x + (p.x - 0.32) * focal / p.z, horizon.y - (p.y - 1.35) * focal / p.z};
@@ -225,8 +230,30 @@ void drawLamplight(CGContextRef ctx, const Camera &camera, const Light &light) {
 
 }
 
-void drawArchitecture(CGContextRef ctx, CGSize size, int localMinute) {
-    Camera camera(size);
+// Гасит картинку к краям свободной зоны, чтобы под управлением оставался спокойный фон.
+void fadeOutsideArea(CGContextRef ctx, CGSize size, CGRect area, Color background) {
+    double top = CGRectGetMinY(area) + area.size.height * 0.10;
+    gradient(ctx,{0,0},{0,top},background,background,0.95,0);
+    double below = size.height - CGRectGetMaxY(area);
+    double bottomStart = CGRectGetMaxY(area) - area.size.height * 0.10;
+    bool isControlBelow = below > size.height * 0.15;
+    double bottomEnd = isControlBelow ? CGRectGetMaxY(area) + below * 0.40 : size.height;
+    gradient(ctx,{0,bottomStart},{0,bottomEnd},background,background,0,isControlBelow ? 1 : 0.75);
+    if (isControlBelow) {
+        fill(ctx,background);
+        CGContextFillRect(ctx,CGRectMake(0,bottomEnd,size.width,size.height-bottomEnd+1));
+    }
+    double beside = size.width - CGRectGetMaxX(area);
+    if (beside <= size.width * 0.15) return;
+    double rightStart = CGRectGetMaxX(area) - area.size.width * 0.18;
+    double rightEnd = CGRectGetMaxX(area) + beside * 0.12;
+    gradient(ctx,{rightStart,0},{rightEnd,0},background,background,0,0.92);
+    fill(ctx,background,0.92);
+    CGContextFillRect(ctx,CGRectMake(rightEnd,0,size.width-rightEnd+1,size.height));
+}
+
+void drawArchitecture(CGContextRef ctx, CGSize size, CGRect area, int localMinute) {
+    Camera camera(size, area);
     Light light(localMinute);
     CGRect bounds = CGRectMake(0,0,size.width,size.height);
     Color floor = mix(night, stone, 0.19 + 0.31 * light.day);
@@ -261,21 +288,26 @@ void drawArchitecture(CGContextRef ctx, CGSize size, int localMinute) {
     std::array<CGRect,512> pores;
     for (int batch=0; batch<18; ++batch) {
         for (auto &pore : pores) {
-            double x = next()*size.width, y = next()*size.height*0.76;
+            double x = next()*size.width, y = next()*size.height*(CGRectIsEmpty(area) ? 0.76 : 1);
             pore = CGRectMake(x,y,0.55+next()*0.68,0.35+next()*0.62);
         }
         fill(ctx,batch%2 ? sky : night,0.12);
         CGContextFillRects(ctx,pores.data(),pores.size());
     }
     Color background{0.078,0.082,0.09};
+    if (!CGRectIsEmpty(area)) {
+        fadeOutsideArea(ctx,size,area,background);
+        return;
+    }
     gradient(ctx,{0,0},{0,size.height*0.22},background,background,0.95,0);
     gradient(ctx,{0,size.height*0.52},{0,size.height*0.78},background,background,0,1);
     fill(ctx,background);
     CGContextFillRect(ctx,CGRectMake(0,size.height*0.78,size.width,size.height*0.22+1));
 }
 
-void drawReflections(CGContextRef ctx, CGSize size, int localMinute, double energy, const Glints &glints) {
-    Camera camera(size);
+void drawReflections(CGContextRef ctx, CGSize size, CGRect area, int localMinute, double energy,
+                     const Glints &glints) {
+    Camera camera(size, area);
     Light light(localMinute);
     Color tint = mix(sky,amber,light.lamp);
     CGContextSetLineCap(ctx,kCGLineCapRound);

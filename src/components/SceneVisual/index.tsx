@@ -1,12 +1,15 @@
 import React, { useState } from 'react';
 import { Platform, View, type GestureResponderEvent } from 'react-native';
+import type { Area } from '../../layout/types';
+import { getSceneType } from '../../player/catalog';
 import type { BellNote } from '../../player/Player';
+import { getArtworkArea } from './getArtworkArea';
 import GestureField from './GestureField';
 import SceneArtwork from './SceneArtwork';
 import styles from './styles';
 
 export interface SceneVisualInput {
-    handleTouches: (event: GestureResponderEvent, area: { width: number; height: number }) => void;
+    handleTouches: (event: GestureResponderEvent, area: Area) => void;
     handleTouchEnd: (event: GestureResponderEvent) => void;
 }
 
@@ -22,6 +25,8 @@ interface SceneVisualProps {
     isForeground: boolean;
     isStatic: boolean;
     isMotionAllowed: boolean;
+    /** Место, не занятое управлением: в нём стоит главный объект картинки. */
+    area?: Area;
     inputRef: React.Ref<SceneVisualInput>;
 }
 
@@ -38,16 +43,17 @@ export interface SceneImpulse {
 
 const SceneVisual: React.FC<SceneVisualProps> = ({
     sceneId, isPlaying, rms, bells, frequencyHz, space, trainSpeed, localMinute, isForeground, isStatic,
-    isMotionAllowed, inputRef,
+    isMotionAllowed, area, inputRef,
 }) => {
     const [size, setSize] = useState({ width: 0, height: 0 });
+    const artworkArea = area && getArtworkArea(area, getSceneType(sceneId).artwork);
 
     return (
         <View
             pointerEvents={Platform.OS === 'ios' && (sceneId === 'relax' || sceneId === 'thermal-matter') ? 'box-none' : 'none'}
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
-            style={styles.canvas}
+            style={[styles.canvas, artworkArea === null && styles.hidden]}
             onLayout={({ nativeEvent }) => {
                 const { width, height } = nativeEvent.layout;
                 setSize({ width, height });
@@ -57,6 +63,7 @@ const SceneVisual: React.FC<SceneVisualProps> = ({
                 <SceneArtwork
                     {...size}
                     {...{ sceneId, isPlaying, rms, bells, frequencyHz, space, trainSpeed, localMinute }}
+                    area={artworkArea ?? area}
                     isMotionAllowed={isForeground && isMotionAllowed && !isStatic}
                 />
             )}

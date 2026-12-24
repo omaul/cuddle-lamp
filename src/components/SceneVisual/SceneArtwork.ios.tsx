@@ -5,7 +5,7 @@ import SharedSceneArtwork from './SharedSceneArtwork';
 import styles from './styles';
 
 const SceneArtwork: React.FC<SceneArtworkProps> = (props) => {
-    const { sceneId, isPlaying, rms, bells, frequencyHz, localMinute, space, isMotionAllowed } = props;
+    const { sceneId, isPlaying, rms, bells, frequencyHz, localMinute, space, isMotionAllowed, area } = props;
     if (sceneId !== 'focus' && sceneId !== 'relax' && sceneId !== 'sleep' && sceneId !== 'solfeggio' && sceneId !== 'thermal-matter') {
         return <SharedSceneArtwork {...props} />;
     }
@@ -21,6 +21,7 @@ const SceneArtwork: React.FC<SceneArtworkProps> = (props) => {
             bells={bells ?? []}
             frequencyHz={frequencyHz ?? 0}
             space={space}
+            area={area}
         />
     );
 };

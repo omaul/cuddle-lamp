@@ -12,3 +12,12 @@ export const colors = {
     secondary: '#b9b1a9',
     error: '#ffc0c8',
 };
+
+export const fontSizes = { caption: 11, small: 14, body: 16, heading: 18, title: 24, display: 32 };
+
+export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
+
+export const radii = { sm: 12, md: 16, lg: 20, xl: 26 };
+
+/** Подписи вкладок и крупные заголовки растут вместе с системным текстом только до этого предела, иначе слова рвутся. */
+export const MAX_LABEL_SCALE = 1.5;

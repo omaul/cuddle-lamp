@@ -1,6 +1,7 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Animated, PanResponder, Pressable, View } from 'react-native';
 import type { SvgProps } from 'react-native-svg';
+import { t } from '../../i18n';
 import PlayPauseIcon, { type PlaybackPhase } from '../PlayPauseIcon';
 import { colors } from '../../theme';
 import styles, { BAR_EDGE, BAR_WIDTH } from './styles';
@@ -108,7 +109,7 @@ const NowPlayingBar: React.FC<NowPlayingBarProps> = ({
                     <Pressable
                         accessibilityRole="button"
                         accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title}
-                        accessibilityHint="Открывает плеер"
+                        accessibilityHint={t('player.open.hint')}
                         onPress={onOpen}
                         style={({ pressed }) => [styles.info, pressed && styles.pressed]}
                     >
@@ -116,7 +117,7 @@ const NowPlayingBar: React.FC<NowPlayingBarProps> = ({
                     </Pressable>
                     <Pressable
                         accessibilityRole="button"
-                        accessibilityLabel={phase === 'playing' ? 'Приостановить' : 'Воспроизвести'}
+                        accessibilityLabel={t(phase === 'playing' ? 'player.pause' : 'player.play')}
                         accessibilityState={{ disabled: !canPlay }}
                         disabled={!canPlay}
                         onPress={onTogglePlaying}

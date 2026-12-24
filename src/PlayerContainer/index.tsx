@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { t } from '../i18n';
 import PlayerScreen from '../PlayerScreen';
 import { orderScenes, readSceneMetadata, scenes } from '../player/catalog';
 import type { Scene } from '../player/catalog';
@@ -48,7 +49,7 @@ const PlayerContainer: React.FC<PlayerContainerProps> = ({
             return true;
         } catch (reason) {
             if (version === commandVersion.current) {
-                setError(reason instanceof Error ? reason.message : 'Не удалось выполнить команду');
+                setError(reason instanceof Error ? reason.message : t('error.commandFailed'));
             }
             return false;
         }

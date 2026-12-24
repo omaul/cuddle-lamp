@@ -1,6 +1,12 @@
 import { orderScenes, scenes } from './catalog';
 import { createPlayerPreferences } from './preferences';
 
+// Язык читается при загрузке модулей с текстами.
+jest.mock('react-native', () => ({
+    I18nManager: { getConstants: () => ({ localeIdentifier: 'ru_RU' }) },
+    Platform: { OS: 'android' },
+}));
+
 test('восстанавливает порядок, пропускает убранные вкладки и добавляет остальные', () => {
     const storedValue = JSON.stringify({ lastSceneId: 'wood-chimes', sceneOrder: ['rain', 'wood-chimes', 'rain', 'focus'] });
     const preferences = createPlayerPreferences({ read: () => storedValue, write: jest.fn() });

@@ -3,6 +3,7 @@ import {
     AccessibilityInfo, Animated, Pressable, ScrollView, Text, View,
     type GestureResponderEvent, type NativeScrollEvent, type NativeSyntheticEvent,
 } from 'react-native';
+import { t } from '../../i18n';
 import type { Scene } from '../../player/catalog';
 import styles from './styles';
 
@@ -36,8 +37,8 @@ interface SceneDrag {
 }
 
 const SCROLL_INTERVAL = 16;
-const MOVE_UP = { name: 'moveUp', label: 'Переместить выше' };
-const MOVE_DOWN = { name: 'moveDown', label: 'Переместить ниже' };
+const MOVE_UP = { name: 'moveUp', label: t('sceneOrder.moveUp') };
+const MOVE_DOWN = { name: 'moveDown', label: t('sceneOrder.moveDown') };
 
 const SceneOrder: React.FC<SceneOrderProps> = ({ scenes, isDefault, onReorder }) => {
     const [dragLayout, setDragLayout] = useState<DragLayout | null>(null);
@@ -192,7 +193,7 @@ const SceneOrder: React.FC<SceneOrderProps> = ({ scenes, isDefault, onReorder })
 
     return (
         <View style={styles.content}>
-            <Text style={styles.hint}>Потяните за ручку справа, чтобы переместить сцену.</Text>
+            <Text style={styles.hint}>{t('sceneOrder.hint')}</Text>
             <ScrollView
                 ref={scrollView}
                 bounces={false}
@@ -225,7 +226,7 @@ const SceneOrder: React.FC<SceneOrderProps> = ({ scenes, isDefault, onReorder })
                                 key={scene.id}
                                 accessible
                                 accessibilityLabel={scene.name}
-                                accessibilityValue={{ text: `${index + 1} из ${scenes.length}` }}
+                                accessibilityValue={{ text: t('common.position', { position: index + 1, count: scenes.length }) }}
                                 accessibilityActions={[
                                     ...(index > 0 ? [MOVE_UP] : []),
                                     ...(index < scenes.length - 1 ? [MOVE_DOWN] : []),
@@ -236,7 +237,8 @@ const SceneOrder: React.FC<SceneOrderProps> = ({ scenes, isDefault, onReorder })
                                     const target = index + (actionName === MOVE_UP.name ? -1 : 1);
                                     if (target < 0 || target >= scenes.length) return;
                                     handleReorder(index, target);
-                                    AccessibilityInfo.announceForAccessibility(`${scene.name}, ${target + 1} из ${scenes.length}`);
+                                    const position = t('common.position', { position: target + 1, count: scenes.length });
+                                    AccessibilityInfo.announceForAccessibility(`${scene.name}, ${position}`);
                                 }}
                                 onLayout={({ nativeEvent }) => {
                                     heightsById.current.set(scene.id, nativeEvent.layout.height);
@@ -296,7 +298,7 @@ const SceneOrder: React.FC<SceneOrderProps> = ({ scenes, isDefault, onReorder })
                 onPress={() => onReorder([])}
                 style={({ pressed }) => [styles.reset, pressed && styles.pressed, isResetDisabled && styles.disabled]}
             >
-                <Text style={styles.resetLabel}>Вернуть исходный порядок</Text>
+                <Text style={styles.resetLabel}>{t('sceneOrder.reset')}</Text>
             </Pressable>
         </View>
     );

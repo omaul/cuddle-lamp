@@ -1,23 +1,24 @@
 import React, { useEffect, useState } from 'react';
 import { Alert, Image, Pressable, Text, View } from 'react-native';
+import { t } from '../../i18n';
 import NativeAppIcon from '../../native/specs/NativeAppIcon';
 import styles from './styles';
 
 const lamps = [
-    { name: 'AppIcon', title: 'Классика', image: require('./images/AppIcon.png') },
-    { name: 'Spiral', title: 'Спираль', image: require('./images/Spiral.png') },
-    { name: 'Bloom', title: 'Цветок', image: require('./images/Bloom.png') },
-    { name: 'Flow', title: 'Поток', image: require('./images/Flow.png') },
-    { name: 'Embrace', title: 'Объятие', image: require('./images/Embrace.png') },
+    { name: 'AppIcon', title: t('appIcon.classic'), image: require('./images/AppIcon.png') },
+    { name: 'Spiral', title: t('appIcon.spiral'), image: require('./images/Spiral.png') },
+    { name: 'Bloom', title: t('appIcon.bloom'), image: require('./images/Bloom.png') },
+    { name: 'Flow', title: t('appIcon.flow'), image: require('./images/Flow.png') },
+    { name: 'Embrace', title: t('appIcon.embrace'), image: require('./images/Embrace.png') },
 ];
 
 const companions = [
-    { name: 'SleepingCat', title: 'Спящий кот', image: require('./images/SleepingCat.png') },
-    { name: 'DogInFlowers', title: 'Пёс в цветах', image: require('./images/DogInFlowers.png') },
-    { name: 'NightBirds', title: 'Ночные птицы', image: require('./images/NightBirds.png') },
-    { name: 'BlackCat', title: 'Чёрный кот', image: require('./images/BlackCat.png') },
-    { name: 'SeasideDog', title: 'Пёс у моря', image: require('./images/SeasideDog.png') },
-    { name: 'Rabbit', title: 'Кролик', image: require('./images/Rabbit.png') },
+    { name: 'SleepingCat', title: t('appIcon.sleepingCat'), image: require('./images/SleepingCat.png') },
+    { name: 'DogInFlowers', title: t('appIcon.dogInFlowers'), image: require('./images/DogInFlowers.png') },
+    { name: 'NightBirds', title: t('appIcon.nightBirds'), image: require('./images/NightBirds.png') },
+    { name: 'BlackCat', title: t('appIcon.blackCat'), image: require('./images/BlackCat.png') },
+    { name: 'SeasideDog', title: t('appIcon.seasideDog'), image: require('./images/SeasideDog.png') },
+    { name: 'Rabbit', title: t('appIcon.rabbit'), image: require('./images/Rabbit.png') },
 ];
 
 export function useAppIcon() {
@@ -48,8 +49,8 @@ export function useAppIcon() {
             const code = (error as { code?: string } | null)?.code;
             const message = code === 'simulator_icon_unavailable'
                 ? 'Симулятор iOS не смог показать системное уведомление. Проверьте смену иконки на устройстве.'
-                : 'Попробуйте ещё раз.';
-            Alert.alert('Не удалось сменить иконку', message);
+                : t('common.tryAgain');
+            Alert.alert(t('appIcon.changeFailed'), message);
         } finally {
             setIsChanging(false);
         }
@@ -71,7 +72,7 @@ const AppIconPicker: React.FC<AppIconPickerProps> = ({ currentIcon, isChanging, 
             <Pressable
                 key={name}
                 accessibilityRole="radio"
-                accessibilityLabel={name === 'AppIcon' ? 'Классика, по умолчанию' : title}
+                accessibilityLabel={name === 'AppIcon' ? t('appIcon.default.accessibility') : title}
                 accessibilityState={{ checked: isSelected, disabled: isChanging }}
                 disabled={isChanging || isSelected}
                 onPress={() => onSelect(name)}
@@ -86,16 +87,16 @@ const AppIconPicker: React.FC<AppIconPickerProps> = ({ currentIcon, isChanging, 
                 <Text style={[styles.title, isSelected && styles.selectedTitle]}>
                     {title}
                 </Text>
-                {name === 'AppIcon' && <Text style={styles.caption}>По умолчанию</Text>}
+                {name === 'AppIcon' && <Text style={styles.caption}>{t('appIcon.default')}</Text>}
             </Pressable>
         );
     };
 
     return (
         <View>
-            <Text accessibilityRole="header" style={styles.heading}>Лампы</Text>
+            <Text accessibilityRole="header" style={styles.heading}>{t('appIcon.lamps')}</Text>
             <View style={styles.grid}>{lamps.map(renderIcon)}</View>
-            <Text accessibilityRole="header" style={styles.heading}>Животные</Text>
+            <Text accessibilityRole="header" style={styles.heading}>{t('appIcon.companions')}</Text>
             <View style={styles.grid}>{companions.map(renderIcon)}</View>
         </View>
     );

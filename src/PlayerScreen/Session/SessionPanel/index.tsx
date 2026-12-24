@@ -1,5 +1,6 @@
 import React from 'react';
 import { Text, View } from 'react-native';
+import { t } from '../../../i18n';
 import Card from '../../../components/Card';
 import Choice from '../../../components/Choice';
 import type { PlayerSnapshot, SessionStageId } from '../../../player/Player';
@@ -28,36 +29,36 @@ const SessionPanel: React.FC<SessionPanelProps> = ({
     onEndSession,
 }) => {
     const time = formatRemainingSeconds(session.remainingSeconds);
-    const stageName = session.isEntering ? `Переход · ${session.stageName}` : session.stageName;
+    const stageName = session.isEntering ? t('session.transition', { name: session.stageName }) : session.stageName;
     const isLastStage = session.stageIndex + 1 === session.stageCount;
 
     return (
         <Card isPadded>
             <View style={styles.status}>
                 <Text accessibilityLiveRegion="polite" style={styles.stageName}>{stageName}</Text>
-                <View accessible accessibilityLabel={`До конца этапа ${time}`} style={styles.stageTime}>
-                    <Text style={styles.stageTimeLabel}>До конца этапа</Text>
+                <View accessible accessibilityLabel={t('session.untilStageEnd.accessibility', { time })} style={styles.stageTime}>
+                    <Text style={styles.stageTimeLabel}>{t('session.untilStageEnd')}</Text>
                     <Text style={styles.stageCountdown}>{time}</Text>
                 </View>
             </View>
             <View style={styles.actions}>
                 <Choice
-                    title={isPlaying ? 'Пауза' : 'Продолжить'}
+                    title={t(isPlaying ? 'session.pause' : 'session.resume')}
                     primary
                     disabled={!canPlay}
                     onPress={() => onPlaying(!isPlaying)}
                 />
                 <Choice
-                    title={`Продлить +${STAGE_EXTENSION_MINUTES} мин`}
+                    title={t('session.extend', { minutes: STAGE_EXTENSION_MINUTES })}
                     disabled={!canPlay}
                     onPress={() => onExtendStage(session, STAGE_EXTENSION_MINUTES * 60)}
                 />
                 <Choice
-                    title={isLastStage ? 'К финалу' : 'Дальше'}
+                    title={t(isLastStage ? 'session.toFinale' : 'session.next')}
                     disabled={!canPlay}
                     onPress={() => onNextStage(session)}
                 />
-                <Choice title="Закончить" disabled={!canPlay} onPress={() => onEndSession(session.id)} />
+                <Choice title={t('session.end')} disabled={!canPlay} onPress={() => onEndSession(session.id)} />
             </View>
         </Card>
     );

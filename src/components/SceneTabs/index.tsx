@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import type { SvgProps } from 'react-native-svg';
+import { t } from '../../i18n';
 import type { Scene } from '../../player/catalog';
 import { colors } from '../../theme';
 import FocusIcon from './icons/focus.svg';
@@ -68,7 +69,7 @@ const SceneTabs: React.FC<SceneTabsProps> = ({
     );
 
     return (
-        <View accessibilityRole="tablist" accessibilityLabel="Звуковые сцены" style={styles.bar}>
+        <View accessibilityRole="tablist" accessibilityLabel={t('tabs.accessibility')} style={styles.bar}>
             {scenes.map(scene => renderTab(
                 `scene-${scene.id}`,
                 scene.shortName ?? scene.name,
@@ -77,7 +78,7 @@ const SceneTabs: React.FC<SceneTabsProps> = ({
                 scene.id === selectedId,
                 () => onSelect(scene),
             ))}
-            {hasMoreScenes && renderTab('more', 'Ещё', 'Ещё сцены', MoreIcon, isMoreSelected, onMorePress)}
+            {hasMoreScenes && renderTab('more', t('tabs.more'), t('tabs.more.accessibility'), MoreIcon, isMoreSelected, onMorePress)}
         </View>
     );
 };

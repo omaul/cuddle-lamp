@@ -1,7 +1,8 @@
-import eveningScenario from '../../scenarios/evening-lamp.json';
-import focusScenario from '../../scenarios/focus-break.json';
+import { t } from '../i18n';
+import authoredEvening from '../../scenarios/evening-lamp.json';
+import authoredFocus from '../../scenarios/focus-break.json';
 import eveningScene from '../../scenes/evening-lamp.json';
-import { readSceneMetadata, type Scene } from './catalog';
+import { localizeScene, type Scene } from './catalog';
 
 export const EVENING_DURATIONS = [10, 20, 40] as const;
 export const DEFAULT_EVENING_SESSION = { kind: 'evening', minutes: 20, finale: 'silence' } as const;
@@ -15,6 +16,25 @@ export type SessionOptions =
     | { kind: 'focus'; workMinutes: number; breakMinutes: number };
 
 export type ScenarioKind = SessionOptions['kind'];
+
+const EVENING_TITLE = t('scene.eveningLamp.name');
+
+function localizeScenario<Stage extends SessionStage, Authored extends { stages: readonly Stage[] }>(
+    authored: Authored, name: string, stageNames: readonly string[],
+) {
+    return { ...authored, name, stages: authored.stages.map((stage, index) => ({ ...stage, name: stageNames[index] })) };
+}
+
+const eveningScenario = localizeScenario(authoredEvening, EVENING_TITLE, [
+    t('scenario.evening.stage.keys'),
+    t('scenario.evening.stage.fading'),
+    t('scenario.evening.stage.background'),
+]);
+const focusScenario = localizeScenario(authoredFocus, t('scenario.focus.name'), [
+    t('scenario.focus.stage.work'),
+    t('scenario.focus.stage.break'),
+    t('scenario.focus.stage.return'),
+]);
 
 export const SCENARIO_TITLES: Record<ScenarioKind, string> = {
     evening: eveningScenario.name,
@@ -42,7 +62,7 @@ export interface SessionRequest {
     playFinalScene: boolean;
 }
 
-const eveningBase = readSceneMetadata(JSON.stringify(eveningScene));
+const eveningBase = localizeScene(eveningScene, EVENING_TITLE);
 
 export function createSessionRequest(options: SessionOptions, catalog: readonly Scene[]): SessionRequest {
     const scenario = options.kind === 'evening' ? eveningScenario : focusScenario;

@@ -1,5 +1,6 @@
 import React from 'react';
 import { ScrollView, Text, View } from 'react-native';
+import { t } from '../../i18n';
 import Card from '../../components/Card';
 import ListRow from '../../components/ListRow';
 import { getSceneTabIcon } from '../../components/SceneTabs';
@@ -46,7 +47,7 @@ const MoreScenes: React.FC<MoreScenesProps> = ({ scenes, selectedId, isDisabled,
 
     return (
         <View style={styles.page}>
-            <Text accessibilityRole="header" style={styles.title}>Другие сцены</Text>
+            <Text accessibilityRole="header" style={styles.title}>{t('player.moreScenes')}</Text>
             {error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
             <ScrollView bounces={false} style={styles.scroll}>
                 <Card>{scenes.map(renderScene)}</Card>

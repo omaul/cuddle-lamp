@@ -1,13 +1,14 @@
 import { Alert } from 'react-native';
+import { t } from '../../i18n';
 
 export function confirmSceneChange(sceneName: string): Promise<boolean> {
     return new Promise(resolve => {
         Alert.alert(
-            'Завершить сеанс и сменить сцену?',
-            `Текущий сеанс завершится. Откроется сцена «${sceneName}».`,
+            t('session.change.title'),
+            t('session.change.message', { name: sceneName }),
             [
-                { text: 'Продолжить сеанс', style: 'cancel', onPress: () => resolve(false) },
-                { text: 'Сменить сцену', style: 'destructive', onPress: () => resolve(true) },
+                { text: t('session.change.cancel'), style: 'cancel', onPress: () => resolve(false) },
+                { text: t('session.change.confirm'), style: 'destructive', onPress: () => resolve(true) },
             ],
             { cancelable: true, onDismiss: () => resolve(false) },
         );

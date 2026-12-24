@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AppState, Platform } from 'react-native';
+import { t } from '../../i18n';
 
 const MINUTE_MILLISECONDS = 60000;
 
@@ -8,10 +9,10 @@ function getLocalMinute(date = new Date()): number {
 }
 
 export function getTrainTitle(localMinute: number): string {
-    if (localMinute < 5 * 60 || localMinute >= 22 * 60) return 'Ночной вагон';
-    if (localMinute < 11 * 60) return 'Утренний вагон';
-    if (localMinute < 17 * 60) return 'Дневной вагон';
-    return 'Вечерний вагон';
+    if (localMinute < 5 * 60 || localMinute >= 22 * 60) return t('scene.nightTrain.title.night');
+    if (localMinute < 11 * 60) return t('scene.nightTrain.title.morning');
+    if (localMinute < 17 * 60) return t('scene.nightTrain.title.day');
+    return t('scene.nightTrain.title.evening');
 }
 
 export function useSceneTime(sceneId: string | null, isArtworkStatic: boolean) {

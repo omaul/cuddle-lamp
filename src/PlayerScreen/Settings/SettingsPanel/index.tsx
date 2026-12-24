@@ -1,5 +1,6 @@
 import React from 'react';
 import { Switch, Text, View } from 'react-native';
+import { t } from '../../../i18n';
 import Chevron from '../../../components/Chevron';
 import ListRow from '../../../components/ListRow';
 import type { Panel } from '../../PanelSheet/usePanelSheet';
@@ -25,23 +26,27 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({
     onOpen,
 }) => (
     <>
-        <ListRow title="Порядок сцен" onPress={() => onOpen('sceneOrder')} />
-        {hasAppIcons && <ListRow title="Иконка приложения" onPress={() => onOpen('appIcon')} />}
+        <ListRow title={t('sceneOrder.title')} onPress={() => onOpen('sceneOrder')} />
+        {hasAppIcons && <ListRow title={t('appIcon.title')} onPress={() => onOpen('appIcon')} />}
         <ListRow
-            title="Матрица настроений"
+            title={t('settings.moodMatrix')}
             trailing={
                 <Switch
-                    accessibilityLabel="Матрица настроений"
-                    accessibilityHint="Заменяет шар на главном экране"
+                    accessibilityLabel={t('settings.moodMatrix')}
+                    accessibilityHint={t('settings.moodMatrix.hint')}
                     value={isMoodMatrixEnabled}
                     onValueChange={onMoodMatrix}
                 />
             }
         />
         <ListRow
-            title="Статичный облик"
+            title={t('settings.staticArtwork')}
             trailing={
-                <Switch accessibilityLabel="Статичный облик" value={isArtworkStatic} onValueChange={onArtworkStatic} />
+                <Switch
+                    accessibilityLabel={t('settings.staticArtwork')}
+                    value={isArtworkStatic}
+                    onValueChange={onArtworkStatic}
+                />
             }
         />
         {hasTools && (

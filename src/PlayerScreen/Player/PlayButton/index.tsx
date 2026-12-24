@@ -1,5 +1,6 @@
 import React from 'react';
 import { Pressable } from 'react-native';
+import { t } from '../../../i18n';
 import PlayPauseIcon from '../../../components/PlayPauseIcon';
 import type { PlayerSnapshot } from '../../../player/Player';
 import { colors } from '../../../theme';
@@ -22,7 +23,7 @@ const PlayButton: React.FC<PlayButtonProps> = ({ snapshot, isMotionAllowed, onPl
     return (
         <Pressable
             accessibilityRole="button"
-            accessibilityLabel={isPlaybackOn ? 'Приостановить' : 'Воспроизвести'}
+            accessibilityLabel={t(isPlaybackOn ? 'player.pause' : 'player.play')}
             accessibilityValue={isTone || isThermal ? { text: STATUS_LABELS[snapshot.status] } : undefined}
             accessibilityState={{ disabled: !canPlay }}
             disabled={!canPlay}

@@ -7,6 +7,7 @@ import Animated, {
     useSharedValue,
     withTiming,
 } from 'react-native-reanimated';
+import { t } from '../../i18n';
 import {
     DEFAULT_MOOD_INDEX,
     MOOD_COLUMN_COUNT,
@@ -244,7 +245,7 @@ const MoodSphere: React.FC<MoodSphereProps> = ({
             pointerEvents="box-only"
             accessible
             accessibilityRole="adjustable"
-            accessibilityLabel="Шар настроения"
+            accessibilityLabel={t('mood.sphere')}
             accessibilityValue={moodIndex === undefined ? undefined : { text: MOODS[moodIndex].name }}
             accessibilityActions={[{ name: 'decrement' }, { name: 'increment' }]}
             onAccessibilityAction={({ nativeEvent }) => {

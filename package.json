@@ -40,6 +40,11 @@
         "react-test-renderer": "19.2.3",
         "typescript": "6.0.3"
     },
+    "jest": {
+        "globals": {
+            "__DEV__": true
+        }
+    },
     "engines": {
         "node": ">=22.11.0"
     },

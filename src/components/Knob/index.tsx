@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import type { GestureResponderEvent } from 'react-native';
+import { t } from '../../i18n';
 import styles from './styles';
 
 interface KnobProps {
@@ -84,7 +85,7 @@ const Knob: React.FC<KnobProps> = ({ title, value, disabled, onChange }) => {
             accessible
             accessibilityRole="adjustable"
             accessibilityLabel={title}
-            accessibilityHint="Смахните вверх или вниз, чтобы изменить значение"
+            accessibilityHint={t('knob.hint')}
             accessibilityValue={{ min: 0, max: 100, now: percent }}
             accessibilityState={{ disabled }}
             accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}

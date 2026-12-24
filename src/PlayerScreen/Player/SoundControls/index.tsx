@@ -1,5 +1,6 @@
 import React from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
+import { t } from '../../../i18n';
 import Knob from '../../../components/Knob';
 import PresetPicker from '../../../components/PresetPicker';
 import type { KnobLabel } from '../../../player/catalog';
@@ -76,7 +77,7 @@ const SoundControls: React.FC<SoundControlsProps> = ({
                 onPress={onReset}
                 style={({ pressed }) => [styles.reset, (pressed || !canPlay) && styles.pressed]}
             >
-                <Text style={styles.resetLabel}>Вернуть авторский звук</Text>
+                <Text style={styles.resetLabel}>{t('knob.reset')}</Text>
             </Pressable>
         )}
     </View>

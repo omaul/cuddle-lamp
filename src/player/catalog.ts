@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import focus from '../../scenes/focus.json';
 import relax from '../../scenes/relax.json';
 import sleep from '../../scenes/sleep.json';
@@ -29,22 +30,76 @@ export interface Scene {
     knobs?: readonly (KnobLabel & { default?: number })[];
 }
 
+interface AuthoredScene {
+    id: string;
+    knobs?: readonly (KnobLabel & { default?: number })[];
+}
+
+const KNOB_NAMES: Readonly<Record<string, string>> = {
+    brightness: t('knob.brightness'),
+    density: t('knob.density'),
+    space: t('knob.space'),
+    window: t('knob.window'),
+    intensity: t('knob.intensity'),
+    drive: t('knob.drive'),
+    tempo: t('knob.tempo'),
+    clatter: t('knob.clatter'),
+    speed: t('knob.speed'),
+    frequency: t('knob.frequency'),
+};
+
+/** Переводит и сам JSON: из него движок берёт названия для экрана блокировки и уведомления. */
+export function localizeScene(authored: AuthoredScene, name: string): Scene {
+    const knobs = authored.knobs?.map(knob => ({
+        ...knob,
+        name: KNOB_NAMES[knob.id] ?? knob.name,
+        // Единица измерения в сценах пока одна — герцы.
+        choices: knob.choices && { ...knob.choices, unit: t('knob.unit.hertz') },
+    }));
+    return { id: authored.id, name, knobs, json: JSON.stringify({ ...authored, name, knobs }) };
+}
+
 export const scenes: readonly Scene[] = [
-    { scene: focus, description: 'Мягкий музыкальный фон для работы.' },
-    { scene: relax, description: 'Протяжные аккорды и редкие звонкие ноты.' },
-    { scene: sleep, description: 'Приглушённый фон без ритма.' },
-    { scene: rain, shortName: 'Дождь', purpose: 'Чтение', description: 'Дождь за окном с мягким шумом.' },
-    { scene: groove, shortName: 'Грув', purpose: 'Рутинная работа', description: 'Музыка с негромким ритмом.' },
-    { scene: nightTrain, purpose: 'Отдых', description: 'Шум вагона и мерный стук колёс.' },
-    { scene: solfeggio, shortName: 'Тоны', description: 'Ровный тон с выбором частоты.' },
-    { scene: thermalMatter, shortName: 'Тепло', description: 'Янтарное свечение, низкий гул и редкие медные отзвуки.' },
-].map(({ scene, ...metadata }) => ({
-    id: scene.id,
-    name: scene.name,
-    knobs: scene.knobs,
-    ...metadata,
-    json: JSON.stringify(scene),
-}));
+    {
+        scene: localizeScene(focus, t('scene.focus.name')),
+        description: t('scene.focus.description'),
+    },
+    {
+        scene: localizeScene(relax, t('scene.relax.name')),
+        description: t('scene.relax.description'),
+    },
+    {
+        scene: localizeScene(sleep, t('scene.sleep.name')),
+        description: t('scene.sleep.description'),
+    },
+    {
+        scene: localizeScene(rain, t('scene.rain.name')),
+        shortName: t('scene.rain.shortName'),
+        purpose: t('scene.rain.purpose'),
+        description: t('scene.rain.description'),
+    },
+    {
+        scene: localizeScene(groove, t('scene.groove.name')),
+        shortName: t('scene.groove.shortName'),
+        purpose: t('scene.groove.purpose'),
+        description: t('scene.groove.description'),
+    },
+    {
+        scene: localizeScene(nightTrain, t('scene.nightTrain.name')),
+        purpose: t('scene.nightTrain.purpose'),
+        description: t('scene.nightTrain.description'),
+    },
+    {
+        scene: localizeScene(solfeggio, t('scene.solfeggio.name')),
+        shortName: t('scene.solfeggio.shortName'),
+        description: t('scene.solfeggio.description'),
+    },
+    {
+        scene: localizeScene(thermalMatter, t('scene.thermalMatter.name')),
+        shortName: t('scene.thermalMatter.shortName'),
+        description: t('scene.thermalMatter.description'),
+    },
+].map(({ scene, ...metadata }) => ({ ...scene, ...metadata }));
 
 export function orderScenes(catalog: readonly Scene[], order: readonly string[]): Scene[] {
     const remainingById = new Map(catalog.map(scene => [scene.id, scene]));

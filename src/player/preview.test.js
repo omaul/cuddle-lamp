@@ -1,5 +1,11 @@
 import { createPreviewPlayer } from './preview';
 
+// Язык читается при загрузке модулей с текстами.
+jest.mock('react-native', () => ({
+    I18nManager: { getConstants: () => ({ localeIdentifier: 'ru_RU' }) },
+    Platform: { OS: 'android' },
+}));
+
 afterEach(() => {
     jest.useRealTimers();
 });

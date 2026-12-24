@@ -43,7 +43,7 @@ class PlaybackService : Service() {
     override fun onCreate() {
         super.onCreate()
         getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(CHANNEL, "Воспроизведение", NotificationManager.IMPORTANCE_LOW)
+            NotificationChannel(CHANNEL, getString(R.string.playback_channel), NotificationManager.IMPORTANCE_LOW)
         )
         session = MediaSession(this, "cuddle-lamp").apply {
             setCallback(object : MediaSession.Callback() {
@@ -151,14 +151,15 @@ class PlaybackService : Service() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val icon = if (isPlaying) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play
+        val playPauseTitle = if (isPlaying) R.string.playback_pause else R.string.playback_play
         return Notification.Builder(this, CHANNEL)
             .setStyle(Notification.MediaStyle().setMediaSession(session.sessionToken).setShowActionsInCompactView(0))
             .setSmallIcon(android.R.drawable.ic_media_play)
             .setContentTitle(title)
             .setContentIntent(launch)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
-            .addAction(Notification.Action.Builder(icon, if (isPlaying) "Пауза" else "Воспроизвести", playPause).build())
-            .addAction(Notification.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel, "Остановить", stop).build())
+            .addAction(Notification.Action.Builder(icon, getString(playPauseTitle), playPause).build())
+            .addAction(Notification.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel, getString(R.string.playback_stop), stop).build())
             .build()
     }
 

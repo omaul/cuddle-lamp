@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
+import { t } from '../../i18n';
 import AppIconPicker, { useAppIcon } from '../../components/AppIconPicker';
 import ListRow from '../../components/ListRow';
 import ScenarioSetup from '../../components/ScenarioSetup';
@@ -20,11 +21,11 @@ import styles from './styles';
 
 // У меню заголовка нет: оно открывается кнопкой в шапке, и так понятно, что это меню.
 const PANEL_TITLES: Partial<Record<Panel, string>> = {
-    settings: 'Настройки',
-    appIcon: 'Иконка приложения',
-    sceneOrder: 'Порядок сцен',
-    timer: 'Таймер сна',
-    scenarios: 'Сценарии',
+    settings: t('settings.title'),
+    appIcon: t('appIcon.title'),
+    sceneOrder: t('sceneOrder.title'),
+    timer: t('timer.title'),
+    scenarios: t('scenarios.title'),
     tools: 'Инструменты разработки',
 };
 
@@ -99,8 +100,8 @@ const Panels: React.FC<PanelsProps> = ({
                     />
                 </View>
             )}
-            <ListRow title="Сценарии" onPress={() => sheet.openScenarios(false)} />
-            <ListRow title="Настройки" onPress={() => sheet.open('settings')} />
+            <ListRow title={t('scenarios.title')} onPress={() => sheet.openScenarios(false)} />
+            <ListRow title={t('settings.title')} onPress={() => sheet.open('settings')} />
         </>
     );
 

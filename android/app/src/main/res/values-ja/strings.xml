@@ -1,0 +1,6 @@
+<resources>
+    <string name="playback_channel">再生</string>
+    <string name="playback_pause">一時停止</string>
+    <string name="playback_play">再生</string>
+    <string name="playback_stop">停止</string>
+</resources>

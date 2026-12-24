@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, FadeIn, FadeOut } from 'react-native-reanimated';
+import { t } from '../../i18n';
 import { getInitialKnobs, getKnobChoice, type Scene } from '../../player/catalog';
 import MoodMatrix from '../MoodMatrix';
 import MoodSphere from '../MoodSphere';
@@ -140,7 +141,7 @@ const SessionHome: React.FC<SessionHomeProps> = ({
 
     const areActionsDisabled = isBusy || isLoading;
     const isRecommendationDisabled = areActionsDisabled || !canPlayRecommendation;
-    const moodLabel = moodIndex === undefined ? 'Как ваше настроение?' : MOODS[moodIndex].name;
+    const moodLabel = moodIndex === undefined ? t('mood.question') : MOODS[moodIndex].name;
     const isSphereLandscape = width > height && !isMoodMatrixEnabled;
     const isRecommendationVisible = isMoodMatrixEnabled || moodPhase === 'recommendation';
     const footerSpace = footer ? FOOTER_SPACE : 0;
@@ -181,7 +182,7 @@ const SessionHome: React.FC<SessionHomeProps> = ({
             <Text accessibilityRole="header" style={styles.moodLabel}>{moodLabel}</Text>
             <View collapsable={false} style={[styles.recommendationSlot, !isMoodMatrixEnabled && styles.sphereRecommendationSlot]}>
                 {!isMoodMatrixEnabled && moodIndex === undefined && (
-                    <Text style={styles.moodHint}>Проведите пальцем в любую сторону, чтобы повернуть шар</Text>
+                    <Text style={styles.moodHint}>{t('mood.sphere.hint')}</Text>
                 )}
                 {isRecommendationVisible && recommendation && (
                     <Animated.View
@@ -190,7 +191,7 @@ const SessionHome: React.FC<SessionHomeProps> = ({
                     >
                         <Pressable
                             accessibilityRole="button"
-                            accessibilityLabel={`Слушать «${recommendation}»`}
+                            accessibilityLabel={t('home.listen', { name: recommendation })}
                             accessibilityState={{ disabled: isRecommendationDisabled }}
                             disabled={isRecommendationDisabled}
                             onPress={onPlayRecommendation}
@@ -209,12 +210,12 @@ const SessionHome: React.FC<SessionHomeProps> = ({
         <View style={[styles.sceneSections, isMoodMatrixEnabled && styles.matrixSceneSections, isSphereLandscape && styles.sceneSectionsLandscape]}>
             {(isLoading || error) && (
                 <View style={styles.status}>
-                    {isLoading && <Text accessibilityLiveRegion="polite" style={styles.secondary}>Загрузка звука…</Text>}
+                    {isLoading && <Text accessibilityLiveRegion="polite" style={styles.secondary}>{t('home.loading')}</Text>}
                     {error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
                 </View>
             )}
             <View style={styles.section}>
-                <Text accessibilityRole="header" style={styles.sectionTitle}>Сцены</Text>
+                <Text accessibilityRole="header" style={styles.sectionTitle}>{t('home.scenes')}</Text>
                 <View style={styles.sceneGrid}>
                     {scenes.map(scene => {
                         const isPlaying = scene.id === activeSceneId;
@@ -224,7 +225,7 @@ const SessionHome: React.FC<SessionHomeProps> = ({
                                 <Pressable
                                     accessibilityRole="button"
                                     accessibilityLabel={scene.name}
-                                    accessibilityHint="Открывает сцену и включает звук"
+                                    accessibilityHint={t('home.scene.hint')}
                                     accessibilityState={{ selected: isPlaying, disabled: areActionsDisabled }}
                                     disabled={areActionsDisabled}
                                     onPress={() => onSelectScene(scene)}
@@ -242,16 +243,16 @@ const SessionHome: React.FC<SessionHomeProps> = ({
             </View>
             <View style={styles.section}>
                 <View style={styles.sectionHeading}>
-                    <Text accessibilityRole="header" style={styles.sectionTitle}>Быстрые сценарии</Text>
+                    <Text accessibilityRole="header" style={styles.sectionTitle}>{t('home.scenarios')}</Text>
                     <Pressable
                         accessibilityRole="button"
-                        accessibilityLabel="Настроить сценарии"
+                        accessibilityLabel={t('home.scenarios.configure.accessibility')}
                         accessibilityState={{ disabled: isBusy }}
                         disabled={isBusy}
                         onPress={onConfigureScenarios}
                         style={({ pressed }) => [styles.configure, pressed && styles.dimmed]}
                     >
-                        <Text style={styles.secondary}>Настроить</Text>
+                        <Text style={styles.secondary}>{t('home.scenarios.configure')}</Text>
                     </Pressable>
                 </View>
                 <View style={styles.shortcuts}>

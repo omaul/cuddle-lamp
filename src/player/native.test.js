@@ -5,6 +5,8 @@ import { createPlayerPreferences } from './preferences';
 
 jest.mock('react-native', () => ({
     AppState: { currentState: 'active', addEventListener: jest.fn() },
+    I18nManager: { getConstants: () => ({ localeIdentifier: 'ru_RU' }) },
+    Platform: { OS: 'android' },
 }));
 
 test('при возврате на экран загружает сцену после временного сбоя чтения', async () => {

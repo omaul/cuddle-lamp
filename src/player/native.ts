@@ -1,4 +1,5 @@
 import { AppState } from 'react-native';
+import { t } from '../i18n';
 import { scenes } from './catalog';
 import type { Scene } from './catalog';
 import type { Player, PlayerSnapshot, PlayerStatus } from './Player';
@@ -25,6 +26,11 @@ interface EngineSnapshot {
 const STATUS_BY_CODE: readonly PlayerStatus[] = ['loading', 'paused', 'playing', 'fading'];
 const REFRESH_MILLISECONDS = 125;
 const COMMAND_TIMEOUT_MILLISECONDS = 3000;
+
+/** Сообщения ядра написаны по-русски и нужны при отладке, пользователю показываем переведённый текст. */
+function describeEngineError(reason: unknown): string {
+    return __DEV__ && reason instanceof Error ? reason.message : t('error.engineUnavailable');
+}
 
 export function createNativePlayer(module: Spec, initialScene: Scene, preferences = createPlayerPreferences()): Player {
     let snapshot: PlayerSnapshot = {
@@ -88,7 +94,7 @@ export function createNativePlayer(module: Spec, initialScene: Scene, preference
             return true;
         } catch (reason) {
             hasReadError = true;
-            const error = reason instanceof Error ? reason.message : 'Движок недоступен';
+            const error = describeEngineError(reason);
             if (snapshot.status !== 'error' || snapshot.error !== error) {
                 update({ ...snapshot, status: 'error', rms: 0, error });
             }
@@ -98,7 +104,12 @@ export function createNativePlayer(module: Spec, initialScene: Scene, preference
 
     const enqueue = (submit: () => number | void, confirm?: () => void): Promise<void> => {
         const pending = commands.then(async () => {
-            const sequence = submit();
+            let sequence: number | void;
+            try {
+                sequence = submit();
+            } catch (reason) {
+                throw new Error(describeEngineError(reason));
+            }
             if (sequence === undefined) {
                 refresh();
                 return;
@@ -112,7 +123,7 @@ export function createNativePlayer(module: Spec, initialScene: Scene, preference
                     return;
                 }
                 if (Date.now() >= deadline) {
-                    throw new Error('Движок не подтвердил команду');
+                    throw new Error(t('error.engineUnavailable'));
                 }
                 await new Promise<void>(resolve => setTimeout(resolve, 30));
             }
@@ -137,7 +148,7 @@ export function createNativePlayer(module: Spec, initialScene: Scene, preference
         if (refreshSafely() && !hasRequestedInitialScene && snapshot.status === 'loading') {
             void loadScene(preferences.getLastScene() ?? initialScene).catch(reason => {
                 if (!snapshot.sceneId) {
-                    initialSceneError = reason instanceof Error ? reason.message : 'Сцена недоступна';
+                    initialSceneError = describeEngineError(reason);
                     update({ ...snapshot, status: 'error', rms: 0, error: initialSceneError });
                 }
             });

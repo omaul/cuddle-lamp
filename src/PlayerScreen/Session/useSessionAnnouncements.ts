@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { AccessibilityInfo, Platform } from 'react-native';
+import { t } from '../../i18n';
 import type { PlayerSnapshot } from '../../player/Player';
 import { getSessionResultLabel } from './getSessionResultLabel';
 
@@ -15,7 +16,7 @@ export function useSessionAnnouncements({ session, sessionResult }: PlayerSnapsh
     useEffect(() => {
         if (Platform.OS === 'ios' && isPlayerVisible && stageKey && stageName && announcedStage.current !== stageKey) {
             announcedStage.current = stageKey;
-            AccessibilityInfo.announceForAccessibilityWithOptions(`Этап: ${stageName}`, { queue: true });
+            AccessibilityInfo.announceForAccessibilityWithOptions(t('session.stage', { name: stageName }), { queue: true });
         }
     }, [isPlayerVisible, stageKey, stageName]);
 

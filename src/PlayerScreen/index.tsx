@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { BackHandler, Platform, View } from 'react-native';
 import Reanimated, { Easing, FadeIn, FadeOut } from 'react-native-reanimated';
+import { t } from '../i18n';
 import type { NowPlayingDock } from '../components/NowPlayingBar';
 import SceneTabs, { MAX_SCENE_TABS } from '../components/SceneTabs';
 import { isVignetteScene } from '../components/SceneVignette';
@@ -101,7 +102,7 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
     const { isPlaying, isStoppedSession } = getPlaybackState(snapshot);
     const sceneId = snapshot.sceneId ?? '';
     const scene = scenes.find(item => item.id === snapshot.sceneId);
-    const sceneName = sceneId === 'night-train' ? getTrainTitle(localMinute) : snapshot.sceneName ?? scene?.name ?? 'Плеер';
+    const sceneName = sceneId === 'night-train' ? getTrainTitle(localMinute) : snapshot.sceneName ?? scene?.name ?? t('player.defaultTitle');
     const isTone = isToneScene(sceneId);
     const isArtworkAboveControls = isVignetteScene(sceneId);
 

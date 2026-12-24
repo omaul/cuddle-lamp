@@ -1,4 +1,5 @@
 import React from 'react';
+import { t } from '../../i18n';
 import { MOODS } from '../../components/MoodSphere/moods';
 import NowPlayingBar, { type NowPlayingDock } from '../../components/NowPlayingBar';
 import { getSceneTabIcon } from '../../components/SceneTabs';
@@ -19,7 +20,7 @@ function getNowPlayingSubtitle(snapshot: PlayerSnapshot): string | undefined {
     const { status, session, remainingSeconds } = snapshot;
     if (status === 'loading') return STATUS_LABELS.loading;
     if (session) return `${session.stageName} · ${formatRemainingSeconds(session.remainingSeconds)}`;
-    if (remainingSeconds !== null) return `Таймер сна · ${formatRemainingSeconds(remainingSeconds)}`;
+    if (remainingSeconds !== null) return `${t('timer.title')} · ${formatRemainingSeconds(remainingSeconds)}`;
     if (!getPlaybackState(snapshot).isPlaying) return STATUS_LABELS.paused;
     return undefined;
 }

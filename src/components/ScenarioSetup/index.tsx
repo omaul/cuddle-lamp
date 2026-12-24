@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
+import { t } from '../../i18n';
 import {
     EVENING_DURATIONS,
     DEFAULT_EVENING_SESSION,
@@ -55,31 +56,31 @@ const ScenarioSetup: React.FC<ScenarioSetupProps> = ({ kind, canStart, error, on
         <View style={styles.content}>
             {kind === 'evening' ? (
                 <>
-                    <Text style={styles.label}>Длительность</Text>
+                    <Text style={styles.label}>{t('scenarioSetup.duration')}</Text>
                     <View style={styles.choices}>
                         {EVENING_DURATIONS.map(value => (
                             <Choice
                                 key={value}
-                                title={`${value} мин`}
+                                title={t('common.minutes', { minutes: value })}
                                 selected={minutes === value}
                                 disabled={isStarting}
                                 onPress={() => setMinutes(value)}
                             />
                         ))}
                     </View>
-                    <Text style={styles.label}>После сценария</Text>
+                    <Text style={styles.label}>{t('scenarioSetup.finale')}</Text>
                     <View style={styles.choices}>
-                        <Choice title="Тишина" selected={finale === 'silence'} disabled={isStarting} onPress={() => setFinale('silence')} />
-                        <Choice title="Сон" selected={finale === 'sleep'} disabled={isStarting} onPress={() => setFinale('sleep')} />
+                        <Choice title={t('scenarioSetup.finale.silence')} selected={finale === 'silence'} disabled={isStarting} onPress={() => setFinale('silence')} />
+                        <Choice title={t('scene.sleep.name')} selected={finale === 'sleep'} disabled={isStarting} onPress={() => setFinale('sleep')} />
                     </View>
                 </>
             ) : (
                 <>
                     <View style={styles.durations}>
                         <View style={styles.field}>
-                            <Text style={styles.label}>Работа, мин</Text>
+                            <Text style={styles.label}>{t('scenarioSetup.work')}</Text>
                             <TextInput
-                                accessibilityLabel="Длительность каждого рабочего блока в минутах"
+                                accessibilityLabel={t('scenarioSetup.work.accessibility')}
                                 editable={!isStarting}
                                 inputMode="numeric"
                                 maxLength={4}
@@ -89,9 +90,9 @@ const ScenarioSetup: React.FC<ScenarioSetupProps> = ({ kind, canStart, error, on
                             />
                         </View>
                         <View style={styles.field}>
-                            <Text style={styles.label}>Перерыв, мин</Text>
+                            <Text style={styles.label}>{t('scenarioSetup.break')}</Text>
                             <TextInput
-                                accessibilityLabel="Длительность перерыва в минутах"
+                                accessibilityLabel={t('scenarioSetup.break.accessibility')}
                                 editable={!isStarting}
                                 inputMode="numeric"
                                 maxLength={4}
@@ -101,12 +102,12 @@ const ScenarioSetup: React.FC<ScenarioSetupProps> = ({ kind, canStart, error, on
                             />
                         </View>
                     </View>
-                    {!hasValidDurations && <Text style={styles.label}>От 1 до {MAX_SESSION_MINUTES} минут</Text>}
+                    {!hasValidDurations && <Text style={styles.label}>{t('common.minutesRange', { max: MAX_SESSION_MINUTES })}</Text>}
                 </>
             )}
             {error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
             <Choice
-                title={isStarting ? 'Запуск…' : 'Запустить'}
+                title={t(isStarting ? 'scenarioSetup.starting' : 'scenarioSetup.start')}
                 primary
                 disabled={!canStart || isStarting || (kind === 'focus' && !hasValidDurations)}
                 onPress={() => void handleStart()}

@@ -1,12 +1,13 @@
 import React from 'react';
 import { Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { t } from '../../../i18n';
 import Chevron from '../../../components/Chevron';
 import type { PlayerSnapshot } from '../../../player/Player';
 import { isToneScene } from '../../lib/sceneKind';
 import { getTimerLabel } from '../formatRemainingSeconds';
 import styles from './styles';
 
-const TIMER_EXTENSION_SECONDS = 10 * 60;
+const TIMER_EXTENSION_MINUTES = 10;
 const LARGE_FONT_SCALE = 1.35;
 
 interface TimerRowProps {
@@ -29,12 +30,12 @@ const TimerRow: React.FC<TimerRowProps> = ({ snapshot, isExpanded, onOpen, onExt
         <View style={[styles.container, !isTone && styles.card]}>
             <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Таймер сна, ${label}`}
+                accessibilityLabel={t('timer.accessibility', { value: label })}
                 accessibilityState={{ expanded: isExpanded }}
                 onPress={onOpen}
                 style={[styles.row, isTone && styles.toneRow]}
             >
-                <Text style={styles.title}>{isTone && fontScale > LARGE_FONT_SCALE ? 'Таймер' : 'Таймер сна'}</Text>
+                <Text style={styles.title}>{isTone && fontScale > LARGE_FONT_SCALE ? t('timer.shortTitle') : t('timer.title')}</Text>
                 <View style={styles.value}>
                     {(!isTone || isTimerOn) && (
                         <Text style={[styles.label, isTimerOn && styles.accentText, isTone && styles.toneLabel]}>
@@ -47,14 +48,14 @@ const TimerRow: React.FC<TimerRowProps> = ({ snapshot, isExpanded, onOpen, onExt
             {(canExtend || isTone) && (
                 <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel="Продлить таймер на 10 минут"
+                    accessibilityLabel={t('timer.extend.accessibility', { minutes: TIMER_EXTENSION_MINUTES })}
                     accessibilityElementsHidden={!canExtend}
                     importantForAccessibility={canExtend ? 'auto' : 'no-hide-descendants'}
                     disabled={!canExtend}
-                    onPress={() => onExtend(TIMER_EXTENSION_SECONDS)}
+                    onPress={() => onExtend(TIMER_EXTENSION_MINUTES * 60)}
                     style={({ pressed }) => [styles.extend, pressed && styles.pressed, !canExtend && styles.hidden]}
                 >
-                    <Text style={styles.accentText}>+10 мин</Text>
+                    <Text style={styles.accentText}>{t('timer.extend', { minutes: TIMER_EXTENSION_MINUTES })}</Text>
                 </Pressable>
             )}
         </View>

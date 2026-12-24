@@ -1,15 +1,16 @@
 import React, { useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
+import { t } from '../../../i18n';
 import Choice from '../../../components/Choice';
 import { colors } from '../../../theme';
 import styles from './styles';
 
 const MAX_TIMER_MINUTES = 1440;
 const TIMERS = [
-    { title: 'Выкл.', seconds: null },
-    { title: '15 мин', seconds: 900 },
-    { title: '30 мин', seconds: 1800 },
-    { title: '60 мин', seconds: 3600 },
+    { title: t('timer.option.off'), seconds: null },
+    { title: t('common.minutes', { minutes: 15 }), seconds: 900 },
+    { title: t('common.minutes', { minutes: 30 }), seconds: 1800 },
+    { title: t('common.minutes', { minutes: 60 }), seconds: 3600 },
 ];
 
 interface TimerPanelProps {
@@ -44,9 +45,9 @@ const TimerPanel: React.FC<TimerPanelProps> = ({ canPlay, isTimerOff, onSelect }
             </View>
             <View style={styles.customTimer}>
                 <TextInput
-                    accessibilityLabel="Длительность таймера в минутах"
-                    accessibilityHint={`От 1 до ${MAX_TIMER_MINUTES} минут`}
-                    placeholder="Свои минуты"
+                    accessibilityLabel={t('timer.custom.accessibility')}
+                    accessibilityHint={t('common.minutesRange', { max: MAX_TIMER_MINUTES })}
+                    placeholder={t('timer.custom')}
                     placeholderTextColor={colors.secondary}
                     inputMode="numeric"
                     maxLength={4}
@@ -56,10 +57,15 @@ const TimerPanel: React.FC<TimerPanelProps> = ({ canPlay, isTimerOff, onSelect }
                     onSubmitEditing={handleSubmit}
                     style={styles.timerInput}
                 />
-                <Choice title="Установить" primary disabled={!canPlay || !isInputValid} onPress={handleSubmit} />
+                <Choice
+                    title={t('timer.set')}
+                    primary
+                    disabled={!canPlay || !isInputValid}
+                    onPress={handleSubmit}
+                />
                 {minutesInput.length > 0 && !isInputValid && (
                     <Text accessibilityLiveRegion="polite" style={styles.timerInputHint}>
-                        От 1 до {MAX_TIMER_MINUTES} минут
+                        {t('common.minutesRange', { max: MAX_TIMER_MINUTES })}
                     </Text>
                 )}
             </View>

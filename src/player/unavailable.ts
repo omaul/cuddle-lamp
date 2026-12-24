@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import type { Scene } from './catalog';
 import type { Player, PlayerSnapshot } from './Player';
 
@@ -8,7 +9,7 @@ export function createUnavailablePlayer(initialScene: Scene): Player {
         knobs: {},
         remainingSeconds: null,
         rms: 0,
-        error: 'Звуковой движок недоступен',
+        error: t('error.engineUnavailable'),
     };
     const reject = async () => {
         throw new Error(snapshot.error);

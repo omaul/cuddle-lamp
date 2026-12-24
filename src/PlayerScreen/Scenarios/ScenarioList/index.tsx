@@ -1,12 +1,13 @@
 import React from 'react';
 import { View } from 'react-native';
+import { t } from '../../../i18n';
 import ListRow from '../../../components/ListRow';
 import { SCENARIO_TITLES, type ScenarioKind } from '../../../player/sessions';
 import styles from './styles';
 
 const SCENARIOS: readonly { kind: ScenarioKind; detail: string }[] = [
-    { kind: 'evening', detail: '10, 20 или 40 минут' },
-    { kind: 'focus', detail: 'Рабочий блок, перерыв и возвращение к работе' },
+    { kind: 'evening', detail: t('scenario.evening.detail') },
+    { kind: 'focus', detail: t('scenario.focus.detail') },
 ];
 
 interface ScenarioListProps {

@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
 import { Animated, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { t } from '../../i18n';
 import Chevron from '../../components/Chevron';
 import Overlay from '../lib/Overlay';
 import styles from './styles';
@@ -45,7 +46,7 @@ const PanelSheet: React.FC<PanelSheetProps> = ({ sheet, title, children }) => {
                                 collapsable={false}
                                 accessible
                                 accessibilityRole="button"
-                                accessibilityLabel="Закрыть"
+                                accessibilityLabel={t('common.close')}
                                 accessibilityActions={[{ name: 'activate' }]}
                                 onAccessibilityAction={close}
                                 onAccessibilityTap={close}
@@ -75,7 +76,7 @@ const PanelSheet: React.FC<PanelSheetProps> = ({ sheet, title, children }) => {
                                     {parentPanel && (
                                         <Pressable
                                             accessibilityRole="button"
-                                            accessibilityLabel="Назад"
+                                            accessibilityLabel={t('common.back')}
                                             onPress={goBack}
                                             style={styles.back}
                                         >

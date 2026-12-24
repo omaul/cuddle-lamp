@@ -1,7 +1,7 @@
 /*
  * C-интерфейс ядра генеративного звука.
  *
- * Функции управления (load_scene, play, pause, set_knob, set_timer, set_volume, last_error)
+ * Функции управления (load_scene_with_knobs, play, pause, set_scene_knob, set_timer, set_volume, last_error)
  * вызываются из одного потока или под внешней синхронизацией, но не из аудиопотока:
  * загрузка сцены выделяет память.
  * sound_engine_render не выделяет память и не берёт блокировок. Вызовы рендера не пересекаются.
@@ -51,10 +51,8 @@ SoundEngine *sound_engine_create(float sample_rate);
 /* Уничтожает движок. Аудиопоток к этому моменту должен быть остановлен. */
 void sound_engine_destroy(SoundEngine *engine);
 
-/* Загружает сцену из JSON в UTF-8. Если звук играет, новая сцена плавно сменяет старую. */
-int32_t sound_engine_load_scene(SoundEngine *engine, const char *scene_json);
-
-/* Загружает сцену с положениями ручек из объекта JSON. */
+/* Загружает сцену из JSON в UTF-8 с положениями ручек из объекта JSON.
+ * Если звук играет, новая сцена плавно сменяет старую. */
 int32_t sound_engine_load_scene_with_knobs(SoundEngine *engine, const char *scene_json, const char *knobs_json);
 
 /* Готовит и запускает сеанс из JSON со сценарием и звуковыми базами. */
@@ -70,9 +68,6 @@ int32_t sound_engine_play(SoundEngine *engine);
 
 /* Плавно затихает и встаёт на паузу. */
 int32_t sound_engine_pause(SoundEngine *engine);
-
-/* Ставит ручку текущей сцены в положение от 0 до 1. */
-int32_t sound_engine_set_knob(SoundEngine *engine, const char *knob_id, float position);
 
 /* Ставит ручку только в сцене, для которой отправлена команда. Положение должно быть конечным. */
 int32_t sound_engine_set_scene_knob(SoundEngine *engine, const char *scene_id, const char *knob_id, float position);

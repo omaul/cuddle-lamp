@@ -85,7 +85,7 @@ export function getInitialKnobs(scene: Scene): Record<string, number> {
     return Object.fromEntries((scene.knobs ?? []).map(knob => [knob.id, snapKnobPosition(knob.default ?? 0.5, knob.choices)]));
 }
 
-export function readKnobChoices(data: unknown): KnobChoices | undefined {
+function readKnobChoices(data: unknown): KnobChoices | undefined {
     if (!data || typeof data !== 'object' ||
         !('param' in data) || typeof data.param !== 'string' ||
         !('unit' in data) || typeof data.unit !== 'string' ||

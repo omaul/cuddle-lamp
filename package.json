@@ -54,9 +54,6 @@
                 },
                 "MoodGlassView": {
                     "className": "MoodGlassComponentView"
-                },
-                "MoodLampMaskView": {
-                    "className": "MoodLampMaskComponentView"
                 }
             },
             "modulesProvider": {

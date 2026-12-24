@@ -5,7 +5,7 @@ const WARMUP_SECONDS = 3;
 const MEASUREMENT_SECONDS = 12;
 const SILENCE_RMS = 1e-5;
 
-export function measureVersion(wasm: WebAssembly.Module, rate: number, bytes: Uint8Array) {
+function measureVersion(wasm: WebAssembly.Module, rate: number, bytes: Uint8Array) {
     const engine = createEngine(wasm, rate);
     engine.loadComparisonVersion(bytes);
     engine.playback(true);

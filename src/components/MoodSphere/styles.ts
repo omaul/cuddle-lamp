@@ -11,12 +11,6 @@ export default StyleSheet.create({
         height: 15,
         backgroundImage: 'radial-gradient(ellipse closest-side at 50% 40%, #070605e6 0%, #0806048c 46%, #08060400 100%)',
     },
-    lamp: { position: 'relative' },
-    fallbackLamp: {
-        borderWidth: StyleSheet.hairlineWidth,
-        borderColor: '#f5ebe456',
-        overflow: 'hidden',
-    },
     glass: {
         width: '100%',
         height: '100%',

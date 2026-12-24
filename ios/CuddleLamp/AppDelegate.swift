@@ -5,24 +5,28 @@ import ReactAppDependencyProvider
 
 @main
 class AppDelegate: UIResponder, UIApplicationDelegate {
+}
+
+class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
     private var reactDelegate: ReactNativeDelegate?
     private var reactFactory: RCTReactNativeFactory?
 
-    func application(
-        _ application: UIApplication,
-        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
-    ) -> Bool {
+    func scene(
+        _ scene: UIScene,
+        willConnectTo session: UISceneSession,
+        options connectionOptions: UIScene.ConnectionOptions
+    ) {
+        guard let windowScene = scene as? UIWindowScene else { return }
         let delegate = ReactNativeDelegate()
         delegate.dependencyProvider = RCTAppDependencyProvider()
         let factory = RCTReactNativeFactory(delegate: delegate)
         reactDelegate = delegate
         reactFactory = factory
 
-        let appWindow = UIWindow(frame: UIScreen.main.bounds)
+        let appWindow = UIWindow(windowScene: windowScene)
         window = appWindow
-        factory.startReactNative(withModuleName: "CuddleLamp", in: appWindow, launchOptions: launchOptions)
-        return true
+        factory.startReactNative(withModuleName: "CuddleLamp", in: appWindow, launchOptions: nil)
     }
 }
 

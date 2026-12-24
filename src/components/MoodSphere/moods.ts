@@ -1,13 +1,3 @@
-export interface LampOutline {
-    widthRatio: number;
-    heightRatio: number;
-    squareness: number;
-    lobes: number;
-    spikes: number;
-    asymmetry: number;
-    angle: number;
-}
-
 export const MOOD_MATRIX = [
     [
         {

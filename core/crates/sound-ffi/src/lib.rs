@@ -76,22 +76,7 @@ pub unsafe extern "C" fn sound_engine_destroy(engine: *mut SoundEngine) {
     }
 }
 
-/// Загружает сцену из JSON. Если звук играет, новая сцена плавно сменяет старую.
-///
-/// # Safety
-///
-/// `engine` — живой движок, `scene_json` — строка в UTF-8 с нулём на конце.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn sound_engine_load_scene(engine: *mut SoundEngine, scene_json: *const c_char) -> i32 {
-    unsafe {
-        with_controller(engine, |controller| {
-            let json = read_str(scene_json)?;
-            controller.load_scene_json(json).map_err(ControlError::Engine)
-        })
-    }
-}
-
-/// Загружает сцену с сохранёнными положениями ручек.
+/// Загружает сцену с сохранёнными положениями ручек. Если звук играет, новая сцена плавно сменяет старую.
 ///
 /// # Safety
 ///
@@ -177,21 +162,6 @@ pub unsafe extern "C" fn sound_engine_play(engine: *mut SoundEngine) -> i32 {
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn sound_engine_pause(engine: *mut SoundEngine) -> i32 {
     unsafe { with_controller(engine, |controller| controller.pause().map_err(ControlError::Engine)) }
-}
-
-/// Ставит ручку текущей сцены в положение от 0 до 1.
-///
-/// # Safety
-///
-/// `engine` — живой движок, `knob_id` — строка в UTF-8 с нулём на конце.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn sound_engine_set_knob(engine: *mut SoundEngine, knob_id: *const c_char, position: f32) -> i32 {
-    unsafe {
-        with_controller(engine, |controller| {
-            let knob_id = read_str(knob_id)?;
-            controller.set_knob(knob_id, position).map_err(ControlError::Engine)
-        })
-    }
 }
 
 /// Ставит ручку, если команда адресована текущей сцене управления.
@@ -458,12 +428,14 @@ mod tests {
         let engine = sound_engine_create(48_000.0);
         assert!(!engine.is_null());
         let scene = CString::new(SCENE_JSON).unwrap();
-        let knob = CString::new("brightness").unwrap();
         let mut left = vec![0.0f32; 4800];
         let mut right = vec![0.0f32; 4800];
         unsafe {
-            assert_eq!(sound_engine_load_scene(engine, scene.as_ptr()), SOUND_ENGINE_OK);
-            assert_eq!(sound_engine_set_knob(engine, knob.as_ptr(), 0.8), SOUND_ENGINE_OK);
+            assert_eq!(sound_engine_load_scene_with_knobs(engine, scene.as_ptr(), c"{}".as_ptr()), SOUND_ENGINE_OK);
+            assert_eq!(
+                sound_engine_set_scene_knob(engine, c"ffi".as_ptr(), c"brightness".as_ptr(), 0.8),
+                SOUND_ENGINE_OK
+            );
             assert_eq!(sound_engine_set_timer(engine, 600.0), SOUND_ENGINE_OK);
             assert_eq!(sound_engine_play(engine), SOUND_ENGINE_OK);
             assert_eq!(sound_engine_queued_command(engine), 4);
@@ -529,12 +501,22 @@ mod tests {
     fn reports_errors_with_text() {
         let engine = sound_engine_create(48_000.0);
         let broken_scene = CString::new("{ \"id\": 1 }").unwrap();
-        let unknown_knob = CString::new("loudness").unwrap();
+        let scene = CString::new(SCENE_JSON).unwrap();
         unsafe {
-            assert_eq!(sound_engine_load_scene(engine, broken_scene.as_ptr()), SOUND_ENGINE_ERROR_SCENE);
+            assert_eq!(
+                sound_engine_load_scene_with_knobs(engine, broken_scene.as_ptr(), c"{}".as_ptr()),
+                SOUND_ENGINE_ERROR_SCENE
+            );
             assert!(last_error(engine).starts_with("сцена не читается"));
-            assert_eq!(sound_engine_set_knob(engine, unknown_knob.as_ptr(), 0.5), SOUND_ENGINE_ERROR_UNKNOWN_KNOB);
-            assert_eq!(sound_engine_load_scene(engine, std::ptr::null()), SOUND_ENGINE_ERROR_INVALID_ARGUMENT);
+            assert_eq!(
+                sound_engine_load_scene_with_knobs(engine, std::ptr::null(), c"{}".as_ptr()),
+                SOUND_ENGINE_ERROR_INVALID_ARGUMENT
+            );
+            assert_eq!(sound_engine_load_scene_with_knobs(engine, scene.as_ptr(), c"{}".as_ptr()), SOUND_ENGINE_OK);
+            assert_eq!(
+                sound_engine_set_scene_knob(engine, c"ffi".as_ptr(), c"loudness".as_ptr(), 0.5),
+                SOUND_ENGINE_ERROR_UNKNOWN_KNOB
+            );
             assert_eq!(sound_engine_play(engine), SOUND_ENGINE_OK);
             assert!(last_error(engine).is_empty());
             sound_engine_destroy(engine);
@@ -549,9 +531,12 @@ mod tests {
         let mut left = [0.0];
         let mut right = [0.0];
         unsafe {
-            assert_eq!(sound_engine_load_scene(engine, scene.as_ptr()), SOUND_ENGINE_OK);
+            assert_eq!(sound_engine_load_scene_with_knobs(engine, scene.as_ptr(), c"{}".as_ptr()), SOUND_ENGINE_OK);
             sound_engine_render(engine, left.as_mut_ptr(), right.as_mut_ptr(), 1);
-            assert_eq!(sound_engine_load_scene(engine, next_scene.as_ptr()), SOUND_ENGINE_OK);
+            assert_eq!(
+                sound_engine_load_scene_with_knobs(engine, next_scene.as_ptr(), c"{}".as_ptr()),
+                SOUND_ENGINE_OK
+            );
             assert_eq!(
                 sound_engine_set_scene_knob(engine, c"ffi".as_ptr(), c"brightness".as_ptr(), 0.8),
                 SOUND_ENGINE_ERROR_SCENE_CHANGED

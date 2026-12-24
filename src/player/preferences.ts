@@ -9,7 +9,7 @@ type KnobValues = Readonly<Record<string, number>>;
 
 export type PlayerPreferences = ReturnType<typeof createPlayerPreferences>;
 
-export function normalizeSceneOrder(order: readonly string[]): string[] {
+function normalizeSceneOrder(order: readonly string[]): string[] {
     const ordered = orderScenes(scenes, order);
     if (ordered.every((scene, index) => scene === scenes[index])) {
         return [];

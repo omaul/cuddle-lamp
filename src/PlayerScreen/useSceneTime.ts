@@ -3,7 +3,7 @@ import { AppState, Platform } from 'react-native';
 
 const MINUTE_MILLISECONDS = 60000;
 
-export function getLocalMinute(date = new Date()): number {
+function getLocalMinute(date = new Date()): number {
     return date.getHours() * 60 + date.getMinutes();
 }
 

@@ -21,7 +21,7 @@ export const SCENARIO_TITLES: Record<ScenarioKind, string> = {
     focus: focusScenario.name,
 };
 
-export interface SessionStage {
+interface SessionStage {
     name: string;
     scene: number;
     seconds: number;

@@ -158,39 +158,6 @@ function formatTargets(figures) {
     return rows.join('\n');
 }
 
-const SHEET = { tileWidth: 248, tileHeight: 310, plateWidth: 204, plateHeight: 257, marginX: 22, marginY: 12 };
-const COLORS = ['#827565', '#aa997f', '#c9b697', '#efdbc0'];
-
-function formatSheet(figures) {
-    const { tileWidth, tileHeight, plateWidth, plateHeight, marginX, marginY } = SHEET;
-    const width = 3 * tileWidth;
-    const height = 3 * tileHeight;
-    const lines = [
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + width + ' ' + height + '" role="img">',
-        '  <title>Фигуры Хладни для девяти тонов сольфеджио</title>',
-        '  <desc>Одна алюминиевая пластина 230 × 290 × 0,8 мм с шарнирным опиранием.</desc>',
-        '  <rect width="100%" height="100%" fill="#131110"/>',
-    ];
-    for (const [index, { frequency, grains }] of figures.entries()) {
-        const x = index % 3 * tileWidth + marginX;
-        const y = Math.floor(index / 3) * tileHeight + marginY;
-        lines.push('  <g transform="translate(' + x + ' ' + y + ')">');
-        lines.push('    <rect width="' + plateWidth + '" height="' + plateHeight + '" rx="5" fill="#231f1c" stroke="#564b40"/>');
-        for (const [shade, color] of COLORS.entries()) {
-            const first = shade * GRAIN_COUNT / COLORS.length;
-            const last = (shade + 1) * GRAIN_COUNT / COLORS.length;
-            const path = grains.slice(first, last).map(([grainX, grainY]) => {
-                return 'M' + Math.round(grainX * plateWidth / 4095) + ' ' + Math.round(grainY * plateHeight / 4095) + 'h0.7';
-            }).join('');
-            lines.push('    <path fill="none" stroke="' + color + '" stroke-width="0.85" d="' + path + '"/>');
-        }
-        lines.push('    <text x="' + plateWidth / 2 + '" y="' + (plateHeight + 29) + '" text-anchor="middle" fill="#eee7de" font-family="sans-serif" font-size="16">' + frequency + ' Гц</text>');
-        lines.push('  </g>');
-    }
-    lines.push('</svg>', '');
-    return lines.join('\n');
-}
-
 function generate(frequencies) {
     const figures = frequencies.map(frequency => {
         const response = calculateResponse(frequency, MODES);
@@ -212,14 +179,13 @@ function generate(frequencies) {
             if (overlap > closest.overlap) closest = { frequencies: [figure.frequency, other.frequency], overlap };
         }
     }
-    return { figures, modeCheck: result, closest, targets: formatTargets(figures), sheet: formatSheet(figures) };
+    return { figures, modeCheck: result, closest, targets: formatTargets(figures) };
 }
 
 const scene = JSON.parse(readFileSync(new URL('../scenes/solfeggio.json', import.meta.url), 'utf8'));
 const { values: frequencies } = scene.knobs.find(knob => knob.id === 'frequency').choices;
-const { modeCheck, closest, targets, sheet } = generate(frequencies);
+const { modeCheck, closest, targets } = generate(frequencies);
 writeFileSync(new URL('../ios/CuddleLamp/ToneGrainsTargets.h', import.meta.url), targets);
-writeFileSync(new URL('../docs/solfeggio-chladni.svg', import.meta.url), sheet);
 console.table(modeCheck.map(([frequencyHz, rmsMicrometers, truncationPercent]) => ({
     'частота, Гц': frequencyHz,
     'отклик RMS, мкм/Н': rmsMicrometers.toFixed(2),

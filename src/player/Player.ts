@@ -13,7 +13,7 @@ export interface SessionStageId {
     stageIndex: number;
 }
 
-export interface SessionSnapshot extends SessionStageId {
+interface SessionSnapshot extends SessionStageId {
     name: string;
     stageName: string;
     stageCount: number;

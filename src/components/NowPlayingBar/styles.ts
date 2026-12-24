@@ -3,7 +3,7 @@ import { colors } from '../../theme';
 
 export const BAR_WIDTH = 100;
 export const BAR_EDGE = 16;
-export const BAR_MIN_HEIGHT = 52;
+const BAR_MIN_HEIGHT = 52;
 
 export default StyleSheet.create({
     area: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },

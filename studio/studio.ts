@@ -65,8 +65,6 @@ const knobDescriptions: Record<string, string> = {
     tempo: 'Удары идут чуть медленнее или быстрее.',
     clatter: 'На минимуме остаётся ровный гул колёс.',
     speed: 'На большей скорости стыки идут чаще.',
-    gusts: 'Сильнее раскачивает подвески. Они сталкиваются чаще и ощутимее.',
-    breeze: 'Меняет громкость шелеста. Подвески продолжают раскачиваться и стучать.',
 };
 
 const parameterLabels: Record<string, [string, string]> = {
@@ -83,13 +81,8 @@ const parameterLabels: Record<string, [string, string]> = {
     'beat.bpm': ['Темп', 'уд/мин'],
     'joints.level': ['Уровень стука', ''],
     'joints.bpm': ['Темп', 'уд/мин'],
-    'chimes.gapMin': ['Мин. пауза', 'с'],
-    'chimes.gapMax': ['Макс. пауза', 'с'],
-    'chimes.doubleChance': ['Вероятность парного удара', ''],
     'chimes.gustStrength': ['Сила порывов', ''],
     'chimes.breezeLevel': ['Уровень шелеста', ''],
-    'breeze.level': ['Уровень шелеста', ''],
-    'breeze.waveDepth': ['Изменение громкости шелеста', ''],
     'scene.reverbLevel': ['Реверберация', ''],
     'scene.reverbDecay': ['Затухание', 'с'],
 };
@@ -99,7 +92,7 @@ const presets = new Map(Object.entries({
 }));
 const referenceKnobs = [...presets.values()].flatMap(text => (JSON.parse(text) as Scene).knobs ?? []);
 
-export function getElement<T extends HTMLElement = HTMLElement>(id: string): T {
+function getElement<T extends HTMLElement = HTMLElement>(id: string): T {
     const element = document.getElementById(id);
     if (!element) throw new Error(`Элемент «${id}» не найден.`);
     return element as T;

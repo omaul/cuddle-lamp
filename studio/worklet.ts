@@ -17,11 +17,11 @@ type Comparison = {
     isClosing: boolean;
 };
 
-export function createStereoBlock(frames: number): StereoBlock {
+function createStereoBlock(frames: number): StereoBlock {
     return [new Float32Array(frames), new Float32Array(frames)];
 }
 
-export function advanceFade(value: number, target: number, step: number) {
+function advanceFade(value: number, target: number, step: number) {
     return value + Math.max(-step, Math.min(step, target - value));
 }
 

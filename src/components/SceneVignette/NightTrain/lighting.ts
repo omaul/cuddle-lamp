@@ -1,6 +1,6 @@
 type Color = readonly [number, number, number];
 
-export function mixColor(first: Color, second: Color, amount: number): Color {
+function mixColor(first: Color, second: Color, amount: number): Color {
     return [
         first[0] + (second[0] - first[0]) * amount,
         first[1] + (second[1] - first[1]) * amount,
@@ -8,7 +8,7 @@ export function mixColor(first: Color, second: Color, amount: number): Color {
     ];
 }
 
-export function formatColor(color: Color): string {
+function formatColor(color: Color): string {
     return `#${color.map(channel => Math.round(channel).toString(16).padStart(2, '0')).join('')}`;
 }
 

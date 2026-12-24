@@ -34,7 +34,10 @@ IOS_DIR="${REPO_DIR}/ios"
 OUTPUT_DIR="${IOS_DIR}/build/mac"
 DERIVED_DATA="${OUTPUT_DIR}/DerivedData"
 BUILD_LOG="${OUTPUT_DIR}/build.log"
-APP_PATH="${DERIVED_DATA}/Build/Products/Release-maccatalyst/CuddleLamp.app"
+PRODUCTS_DIR="${DERIVED_DATA}/Build/Products/Release-maccatalyst"
+APP_PATH="${PRODUCTS_DIR}/CuddleLamp.app"
+PODS_DIR="${IOS_DIR}/Pods"
+REACT_NATIVE_DIR="${REPO_DIR}/node_modules/react-native"
 CORE_FRAMEWORK="${REPO_DIR}/core/target/ios/SoundEngine.xcframework"
 VOLUME_NAME="Cuddle Lamp"
 SIGN_IDENTITY="${MAC_SIGN_IDENTITY:--}"
@@ -53,7 +56,66 @@ elif ! compgen -G "${CORE_FRAMEWORK}/*-maccatalyst" >/dev/null; then
     exit 1
 fi
 
+# Ставит готовые фреймворки React Native нужной конфигурации. Шагов сборки, которые делают это сами,
+# в проекте Pods может не быть, а релизное приложение с отладочным React падает сразу после запуска.
+use_react_native() {
+    local configuration="$1"
+    local flavor core_version dependencies_version hermes_version
+    flavor="$(tr '[:upper:]' '[:lower:]' <<<"${configuration}")"
+    core_version="$(archive_version ReactNativeCore-artifacts reactnative-core "${flavor}")"
+    dependencies_version="$(archive_version ReactNativeDependencies-artifacts reactnative-dependencies "${flavor}")"
+    hermes_version="$(archive_version hermes-engine-artifacts hermes-ios "${flavor}")"
+    (
+        cd "${PODS_DIR}"
+        # Метки могут врать после pod install, без них Debug не ставится. Значение не совпадает ни с одной конфигурацией.
+        for pod in React-Core-prebuilt ReactNativeDependencies hermes-engine; do
+            printf 'unknown' >"${pod}/.last_build_configuration"
+        done
+        node "${REACT_NATIVE_DIR}/scripts/replace-rncore-version.js" \
+            -c "${configuration}" -r "${core_version}" -p "${PODS_DIR}"
+        node "${REACT_NATIVE_DIR}/third-party-podspecs/replace_dependencies_version.js" \
+            -c "${configuration}" -r "${dependencies_version}" -p "${PODS_DIR}"
+        node "${REACT_NATIVE_DIR}/sdks/hermes-engine/utils/replace_hermes_version.js" \
+            -c "${configuration}" -r "${hermes_version}" -p "${PODS_DIR}"
+    ) >>"${BUILD_LOG}" 2>&1
+}
+
+archive_version() {
+    local directory="$1" prefix="$2" flavor="$3"
+    local archive
+    archive="$(compgen -G "${PODS_DIR}/${directory}/${prefix}-*-${flavor}.tar.gz" | head -1 || true)"
+    if [[ -z "${archive}" ]]; then
+        echo "Нет архива ${prefix} (${flavor}) в ios/Pods/${directory}, выполните pod install в ios/" >&2
+        exit 1
+    fi
+    archive="${archive##*/"${prefix}"-}"
+    echo "${archive%-"${flavor}".tar.gz}"
+}
+
+binary_uuid() {
+    dwarfdump --uuid --arch arm64 "$1" | awk '{print $2}'
+}
+
+STAGING_DIR=""
+cleanup() {
+    local status=$?
+    if [[ -n "${STAGING_DIR}" ]]; then
+        rm -rf "${STAGING_DIR}"
+    fi
+    if ! use_react_native Debug; then
+        echo "Не удалось вернуть отладочные фреймворки, подробности в ${BUILD_LOG#"${REPO_DIR}/"}" >&2
+        status=1
+    fi
+    exit "${status}"
+}
+
 mkdir -p "${OUTPUT_DIR}"
+: >"${BUILD_LOG}"
+trap cleanup EXIT
+echo "Ставим релизные фреймворки React Native"
+use_react_native Release
+rm -rf "${APP_PATH}" "${PRODUCTS_DIR}/XCFrameworkIntermediates"
+
 echo "Собираем приложение, журнал в ${BUILD_LOG#"${REPO_DIR}/"}"
 if ! xcodebuild \
     -workspace "${IOS_DIR}/CuddleLamp.xcworkspace" \
@@ -62,7 +124,7 @@ if ! xcodebuild \
     -destination 'generic/platform=macOS,variant=Mac Catalyst' \
     -derivedDataPath "${DERIVED_DATA}" \
     ARCHS=arm64 CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= \
-    build >"${BUILD_LOG}" 2>&1; then
+    build >>"${BUILD_LOG}" 2>&1; then
     grep -E "error:" "${BUILD_LOG}" | sort -u | head -20 >&2 || true
     echo "Сборка не удалась" >&2
     exit 1
@@ -73,8 +135,13 @@ if [[ ! -s "${APP_PATH}/Contents/Resources/main.jsbundle" ]]; then
     exit 1
 fi
 
+RELEASE_REACT="$(compgen -G "${PODS_DIR}/React-Core-prebuilt/React.xcframework/*-maccatalyst/React.framework/React")"
+if [[ "$(binary_uuid "${APP_PATH}/Contents/Frameworks/React.framework/React")" != "$(binary_uuid "${RELEASE_REACT}")" ]]; then
+    echo "В приложение попал не релизный React, такое приложение упадёт при запуске" >&2
+    exit 1
+fi
+
 STAGING_DIR="$(mktemp -d "${OUTPUT_DIR}/.dmg.XXXXXX")"
-trap 'rm -rf "${STAGING_DIR}"' EXIT
 STAGED_APP="${STAGING_DIR}/${VOLUME_NAME}.app"
 ditto "${APP_PATH}" "${STAGED_APP}"
 ln -s /Applications "${STAGING_DIR}/Applications"

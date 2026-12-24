@@ -1,10 +1,10 @@
-use std::collections::{BTreeMap, HashSet};
+use std::collections::HashSet;
 
 use crate::layers::{BellNote, Layer, LayerFrame, MAX_CHORD_NOTES};
 use crate::music::Conductor;
 use crate::params::{ParamSet, ParamSpec, find_param};
 use crate::rng::Rng;
-use crate::scene::{Curve, Harmony, LayerSpec, Scene, SceneError, choice_index};
+use crate::scene::{Curve, Harmony, LayerSpec, Scene, SceneError};
 use crate::session::{SceneAutomation, StageSound};
 
 /// Параметры сцены целиком. В ручках адресуются как «scene.параметр».
@@ -29,6 +29,16 @@ pub struct ReverbSettings {
     pub decay_seconds: f32,
     pub damping: f32,
     pub level: f32,
+}
+
+impl Default for ReverbSettings {
+    fn default() -> Self {
+        Self {
+            decay_seconds: SCENE_PARAMS[REVERB_DECAY].default,
+            damping: SCENE_PARAMS[REVERB_DAMPING].default,
+            level: SCENE_PARAMS[REVERB_LEVEL].default,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -63,6 +73,18 @@ impl KnobMapping {
     }
 }
 
+fn choice_index(position: f32, count: usize) -> usize {
+    (position * (count - 1) as f32).round() as usize
+}
+
+/// Сдвигает ручку с вариантами к ближайшему варианту. Положение обычной ручки не меняет.
+pub fn snap_position(position: f32, choice_count: usize) -> f32 {
+    if choice_count < 2 {
+        return position;
+    }
+    choice_index(position, choice_count) as f32 / (choice_count - 1) as f32
+}
+
 /// Загруженная сцена, готовая к синтезу. Создаётся вне аудиопотока, в аудиопотоке только играет.
 pub struct SceneRuntime {
     harmony: Harmony,
@@ -80,12 +102,12 @@ pub struct SceneRuntime {
 }
 
 impl SceneRuntime {
-    /// Проверяет сцену и собирает её слои.
+    /// Проверяет сцену и собирает её слои. `knob_positions` — положения от 0 до 1 в порядке ручек сцены.
     ///
     /// # Errors
     ///
     /// Ошибка сцены с понятным автору описанием, что именно не так.
-    pub fn new(scene: &Scene, sample_rate: f32, initial_knobs: &BTreeMap<String, f32>) -> Result<Self, SceneError> {
+    pub fn new(scene: &Scene, sample_rate: f32, knob_positions: &[f32]) -> Result<Self, SceneError> {
         validate_harmony(&scene.harmony)?;
         validate_layer_ids(scene)?;
         validate_notes(scene)?;
@@ -99,12 +121,7 @@ impl SceneRuntime {
             .collect::<Result<Vec<_>, _>>()?;
         let knobs = bind_knobs(scene)?;
 
-        for (bindings, knob) in knobs.iter().zip(&scene.knobs) {
-            let position = initial_knobs
-                .get(&knob.id)
-                .copied()
-                .filter(|value| (0.0..=1.0).contains(value))
-                .unwrap_or(knob.default);
+        for (bindings, &position) in knobs.iter().zip(knob_positions) {
             for binding in bindings {
                 let value = binding.mapping.value(position);
                 owner_params(&mut params, &mut layers, binding.owner).set_immediate(binding.param_index, value);
@@ -140,9 +157,10 @@ impl SceneRuntime {
         };
         self.interval_scale = interval_scale;
         self.harmony.chord_seconds = self.harmony.chord_seconds.map(|seconds| seconds * interval_scale);
-        self.note_layer = scene.layers.iter().position(|layer| {
-            matches!(layer, LayerSpec::Bells(_)) && layer.id() == automation.note_layer
-        });
+        self.note_layer = scene
+            .layers
+            .iter()
+            .position(|layer| matches!(layer, LayerSpec::Bells(_)) && layer.id() == automation.note_layer);
         if self.note_layer.is_none() || automation.brightness.is_empty() {
             return Err(SceneError::invalid(format!(
                 "сцена «{}»: для автоматизации нужны слой нот «{}» и параметры яркости",
@@ -152,10 +170,13 @@ impl SceneRuntime {
         let mut targets = HashSet::new();
         for target in &automation.brightness {
             let (owner, param_index, spec, _) = resolve_param(scene, &target.param, "яркость сценария")?;
-            if !targets.insert((owner, param_index)) || self.knobs.iter().flatten().any(|binding| {
-                binding.owner == owner && binding.param_index == param_index
-                    && matches!(&binding.mapping, KnobMapping::Choices(_))
-            }) {
+            if !targets.insert((owner, param_index))
+                || self.knobs.iter().flatten().any(|binding| {
+                    binding.owner == owner
+                        && binding.param_index == param_index
+                        && matches!(&binding.mapping, KnobMapping::Choices(_))
+                })
+            {
                 return Err(SceneError::invalid(format!("некорректная привязка яркости к «{}»", target.param)));
             }
             spec.check(target.dark, "яркость сценария")?;
@@ -166,8 +187,12 @@ impl SceneRuntime {
 
     pub fn apply_session_sound(&mut self, sound: StageSound, immediate: bool) {
         for binding in &self.brightness {
-            owner_params(&mut self.params, &mut self.layers, binding.owner)
-                .set_brightness(binding.param_index, binding.dark, sound.brightness, immediate);
+            owner_params(&mut self.params, &mut self.layers, binding.owner).set_brightness(
+                binding.param_index,
+                binding.dark,
+                sound.brightness,
+                immediate,
+            );
         }
         if let Some(index) = self.note_layer {
             self.layers[index].set_note_rate(sound.note_rate, self.interval_scale);
@@ -176,10 +201,6 @@ impl SceneRuntime {
 
     /// Ставит ручку `index` в положение `position` от 0 до 1. Неизвестный индекс игнорируется.
     pub fn set_knob(&mut self, index: usize, position: f32, is_silent: bool) {
-        if !position.is_finite() {
-            return;
-        }
-        let position = position.clamp(0.0, 1.0);
         let Self { knobs, params, layers, .. } = self;
         let Some(bindings) = knobs.get(index) else {
             return;
@@ -229,17 +250,13 @@ impl SceneRuntime {
 
     pub fn handle_stroke(&mut self, id: u64, event: crate::StrokeEvent) {
         for layer in &mut self.layers {
-            if let Layer::Stroke(layer) = layer {
-                layer.handle(id, event);
-            }
+            layer.handle_stroke(id, event);
         }
     }
 
     pub fn release_strokes(&mut self) {
         for layer in &mut self.layers {
-            if let Layer::Stroke(layer) = layer {
-                layer.release();
-            }
+            layer.release_strokes();
         }
     }
 
@@ -277,9 +294,7 @@ fn resolve_param(
     source: &str,
 ) -> Result<(ParamOwner, usize, &'static ParamSpec, bool), SceneError> {
     let Some((target_owner, param_name)) = address.split_once('.') else {
-        return Err(SceneError::invalid(format!(
-            "{source}: адрес «{address}» должен выглядеть как «слой.параметр»"
-        )));
+        return Err(SceneError::invalid(format!("{source}: адрес «{address}» должен выглядеть как «слой.параметр»")));
     };
     let (owner, specs, explicit_params) = if target_owner == SCENE_OWNER {
         (ParamOwner::Scene, SCENE_PARAMS, &scene.params)

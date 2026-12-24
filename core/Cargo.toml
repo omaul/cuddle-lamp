@@ -5,6 +5,7 @@ members = ["crates/sound-core", "crates/sound-ffi", "crates/sound-render", "crat
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
+rust-version = "1.88"
 publish = false
 
 [workspace.dependencies]

@@ -1,4 +1,4 @@
-use crate::dsp::{LowPass, OnePole, Phase, sine, smoothing_coefficient};
+use crate::dsp::{BandPass, LowPass, Phase, decay_coefficient, sine};
 use crate::params::{ParamSet, ParamSpec};
 use crate::rng::Rng;
 
@@ -93,25 +93,19 @@ impl NoiseLayer {
 struct Drops {
     attack: [f32; 2],
     tail: [f32; 2],
-    band_low: [OnePole; 2],
-    band_high: [OnePole; 2],
+    band: [BandPass; 2],
     attack_decay: f32,
     tail_decay: f32,
 }
 
 impl Drops {
     fn new(sample_rate: f32) -> Self {
-        let mut low = OnePole::default();
-        let mut high = OnePole::default();
-        low.set_cutoff(950.0, sample_rate);
-        high.set_cutoff(4650.0, sample_rate);
         Self {
             attack: [0.0; 2],
             tail: [0.0; 2],
-            band_low: [low; 2],
-            band_high: [high; 2],
-            attack_decay: 1.0 - smoothing_coefficient(0.0007, sample_rate),
-            tail_decay: 1.0 - smoothing_coefficient(0.012, sample_rate),
+            band: [BandPass::new(950.0, 4650.0, sample_rate); 2],
+            attack_decay: decay_coefficient(0.0007, sample_rate),
+            tail_decay: decay_coefficient(0.012, sample_rate),
         }
     }
 
@@ -130,7 +124,7 @@ impl Drops {
         for (channel, sample) in samples.iter_mut().enumerate() {
             self.attack[channel] *= self.attack_decay;
             self.tail[channel] *= self.tail_decay;
-            let band = self.band_high[channel].process(*sample) - self.band_low[channel].process(*sample);
+            let band = self.band[channel].process(*sample);
             *sample = band * (self.tail[channel] - self.attack[channel]);
         }
         let [left, right] = samples;

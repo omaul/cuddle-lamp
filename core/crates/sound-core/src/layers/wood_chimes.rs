@@ -1,6 +1,6 @@
 use std::f32::consts::{PI, TAU};
 
-use crate::dsp::{OnePole, Resonance, Smoothed, pan_gains};
+use crate::dsp::{BandPass, Resonance, Smoothed, decay_coefficient, pan_gains};
 use crate::music::midi_to_hz;
 use crate::params::{ParamSet, ParamSpec};
 use crate::rng::Rng;
@@ -33,8 +33,7 @@ pub struct WoodChimesLayer {
     wind: Wind,
     impact_rng: Rng,
     air_rng: Rng,
-    air_low: [OnePole; 2],
-    air_high: [OnePole; 2],
+    air_band: [BandPass; 2],
     breeze: Smoothed,
     contact: [f32; 2],
     contact_decay: f32,
@@ -47,10 +46,6 @@ pub struct WoodChimesLayer {
 impl WoodChimesLayer {
     pub fn new(params: ParamSet, mut rng: Rng, sample_rate: f32) -> Self {
         let step_frames = (sample_rate / SIMULATION_RATE).round().max(1.0) as u32;
-        let mut air_low = OnePole::default();
-        let mut air_high = OnePole::default();
-        air_low.set_cutoff(260.0, sample_rate);
-        air_high.set_cutoff(2_850.0, sample_rate);
         Self {
             params,
             tubes: [
@@ -63,11 +58,10 @@ impl WoodChimesLayer {
             impact_rng: rng.fork(),
             air_rng: rng.fork(),
             wind: Wind { rng, elapsed: 0.0, duration: 0.0, rest: 0.0, direction: 0.0, turbulence: 0.0 },
-            air_low: [air_low; 2],
-            air_high: [air_high; 2],
+            air_band: [BandPass::new(260.0, 2_850.0, sample_rate); 2],
             breeze: Smoothed::new(0.0, 0.07, sample_rate),
             contact: [0.0; 2],
-            contact_decay: (-1.0 / (0.0035 * sample_rate)).exp(),
+            contact_decay: decay_coefficient(0.0035, sample_rate),
             samples_to_step: 0,
             step_frames,
             step_seconds: step_frames as f32 / sample_rate,
@@ -88,7 +82,7 @@ impl WoodChimesLayer {
         let mut samples = [0.0; 2];
         for (channel, sample) in samples.iter_mut().enumerate() {
             let white = self.air_rng.bipolar();
-            let roughness = self.air_high[channel].process(white) - self.air_low[channel].process(white);
+            let roughness = self.air_band[channel].process(white);
             *sample = roughness * (air + self.contact[channel]);
             let contact = self.contact[channel] * self.contact_decay;
             self.contact[channel] = if contact > 1e-7 { contact } else { 0.0 };

@@ -9,7 +9,7 @@ use serde::Serialize;
 
 use crate::dsp::{Compressor, Reverb, Smoothed, soft_clip};
 use crate::layers::{BellNote, LayerFrame, VOICE_COUNT};
-use crate::runtime::SceneRuntime;
+use crate::runtime::{ReverbSettings, SceneRuntime, snap_position};
 use crate::scene::{Scene, SceneError};
 use crate::session::{
     LoadedScene, SessionEndReason, SessionProgress, SessionRequest, SessionResult, SessionRuntime, SessionSnapshot,
@@ -126,6 +126,8 @@ enum Retired {
 #[derive(Clone, Debug, PartialEq)]
 pub enum EngineError {
     Scene(SceneError),
+    /// Аргумент команды вне допустимых значений.
+    InvalidArgument(&'static str),
     UnknownKnob(String),
     SceneChanged,
     /// Аудиопоток не забирает команды: звуковая система остановлена или не успевает.
@@ -138,6 +140,7 @@ impl fmt::Display for EngineError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Scene(error) => error.fmt(formatter),
+            Self::InvalidArgument(message) => formatter.write_str(message),
             Self::UnknownKnob(knob_id) => write!(formatter, "в текущей сцене нет ручки «{knob_id}»"),
             Self::SceneChanged => write!(formatter, "сцена сменилась во время настройки"),
             Self::QueueFull => write!(formatter, "очередь команд переполнена, аудиопоток их не забирает"),
@@ -215,7 +218,7 @@ impl StateReader {
             let state = PlayerState {
                 bells,
                 status: PlaybackStatus::from_u8(self.shared.status.load(Ordering::SeqCst)),
-                timer_remaining_seconds: (timer_milliseconds != NO_TIMER).then(|| timer_milliseconds as f32 / 1000.0),
+                timer_remaining_seconds: (timer_milliseconds != NO_TIMER).then_some(timer_milliseconds as f32 / 1000.0),
                 timer_expired: self.shared.timer_expired.load(Ordering::SeqCst),
                 level: f32::from_bits(self.shared.level.load(Ordering::SeqCst)),
                 applied_command: self.shared.applied_command.load(Ordering::SeqCst),
@@ -224,16 +227,16 @@ impl StateReader {
                 session: (session_id != 0).then(|| SessionProgress {
                     id: session_id,
                     stage_index: usize::from(self.shared.stage_index.load(Ordering::SeqCst)),
-                    remaining_seconds: self.shared.stage_remaining_milliseconds.load(Ordering::SeqCst) as f32
-                        / 1000.0,
+                    remaining_seconds: self.shared.stage_remaining_milliseconds.load(Ordering::SeqCst) as f32 / 1000.0,
                     is_entering: self.shared.stage_entering.load(Ordering::SeqCst),
                 }),
-                session_result: SessionEndReason::from_u8(self.shared.session_end_reason.load(Ordering::SeqCst))
-                    .map(|reason| SessionResult {
+                session_result: SessionEndReason::from_u8(self.shared.session_end_reason.load(Ordering::SeqCst)).map(
+                    |reason| SessionResult {
                         id: self.shared.ended_session_id.load(Ordering::SeqCst),
                         reason,
                         is_finishing: self.shared.session_finishing.load(Ordering::SeqCst),
-                    }),
+                    },
+                ),
             };
             if version == self.shared.snapshot_version.load(Ordering::SeqCst) {
                 return state;
@@ -280,6 +283,7 @@ pub fn create(sample_rate: f32) -> (Controller, Processor) {
         queued_command: 0,
         scene_changes: VecDeque::new(),
     };
+    let reverb = ReverbSettings::default();
     let processor = Processor {
         commands: command_receiver,
         garbage: garbage_sender,
@@ -301,10 +305,10 @@ pub fn create(sample_rate: f32) -> (Controller, Processor) {
         transport_step: 0.0,
         timer_samples_left: None,
         timer_expired: false,
-        reverb: Reverb::new(sample_rate),
-        reverb_decay: Smoothed::new(4.0, REVERB_SMOOTHING_SECONDS, sample_rate),
-        reverb_damping: Smoothed::new(0.4, REVERB_SMOOTHING_SECONDS, sample_rate),
-        reverb_level: Smoothed::new(0.5, REVERB_SMOOTHING_SECONDS, sample_rate),
+        reverb: Reverb::new(reverb.decay_seconds, reverb.damping, sample_rate),
+        reverb_decay: Smoothed::new(reverb.decay_seconds, REVERB_SMOOTHING_SECONDS, sample_rate),
+        reverb_damping: Smoothed::new(reverb.damping, REVERB_SMOOTHING_SECONDS, sample_rate),
+        reverb_level: Smoothed::new(reverb.level, REVERB_SMOOTHING_SECONDS, sample_rate),
         compressor: Compressor::new(sample_rate),
         volume: Smoothed::new(1.0, VOLUME_SMOOTHING_SECONDS, sample_rate),
         level: 0.0,
@@ -356,28 +360,23 @@ impl Controller {
         scene: &Scene,
         saved_knobs: &BTreeMap<String, f32>,
     ) -> Result<(Box<SceneRuntime>, SceneRecord), SceneError> {
-        let knobs = scene
-            .knobs
-            .iter()
-            .map(|knob| {
-                let position = saved_knobs.get(&knob.id).copied().filter(|value| (0.0..=1.0).contains(value));
-                let choice_count = knob.choices.as_ref().map_or(0, |choices| choices.values.len());
-                (knob.id.clone(), crate::scene::snap_position(position.unwrap_or(knob.default), choice_count))
-            })
-            .collect();
-        let runtime = Box::new(SceneRuntime::new(scene, self.sample_rate, &knobs)?);
-        let settings = scene
+        let settings: Vec<KnobSetting> = scene
             .knobs
             .iter()
             .map(|knob| {
                 let choice_count = knob.choices.as_ref().map_or(0, |choices| choices.values.len());
-                KnobSetting {
-                    id: knob.id.clone(),
-                    default: crate::scene::snap_position(knob.default, choice_count),
-                    choice_count,
-                }
+                KnobSetting { id: knob.id.clone(), default: snap_position(knob.default, choice_count), choice_count }
             })
             .collect();
+        let positions: Vec<f32> = settings
+            .iter()
+            .map(|knob| match saved_knobs.get(&knob.id) {
+                Some(&position) if (0.0..=1.0).contains(&position) => snap_position(position, knob.choice_count),
+                _ => knob.default,
+            })
+            .collect();
+        let runtime = Box::new(SceneRuntime::new(scene, self.sample_rate, &positions)?);
+        let knobs = settings.iter().map(|knob| knob.id.clone()).zip(positions).collect();
         let record = SceneRecord {
             retired: false,
             knobs: settings,
@@ -455,14 +454,13 @@ impl Controller {
     }
 
     pub fn start_session_json(&mut self, json: &str) -> Result<(), EngineError> {
-        let request = serde_json::from_str(json)
-            .map_err(|error| SceneError::invalid(format!("сеанс не читается: {error}")))?;
+        let request = serde_json::from_str(json).map_err(|error| SceneError::Format(error.to_string()))?;
         self.start_session(&request)
     }
 
     pub fn extend_stage(&mut self, id: u32, stage: usize, seconds: f32) -> Result<(), EngineError> {
         if !is_stage_duration(seconds) {
-            return Err(SceneError::invalid("некорректная длительность продления этапа").into());
+            return Err(EngineError::InvalidArgument("некорректная длительность продления этапа"));
         }
         self.send(Command::ExtendStage { id, stage, frames: self.frames(seconds) })
     }
@@ -507,6 +505,9 @@ impl Controller {
     }
 
     fn set_target_knob(&mut self, scene_id: Option<&str>, knob_id: &str, position: f32) -> Result<(), EngineError> {
+        if !position.is_finite() {
+            return Err(EngineError::InvalidArgument("положение ручки должно быть конечным числом"));
+        }
         let key = self.target_scene_key();
         let record = self.records.get(&key);
         if scene_id.is_some_and(|id| record.is_none_or(|record| record.state.scene_id != id)) {
@@ -517,16 +518,10 @@ impl Controller {
         else {
             return Err(EngineError::UnknownKnob(knob_id.to_owned()));
         };
-        let position = if position.is_finite() {
-            crate::scene::snap_position(position.clamp(0.0, 1.0), knob.choice_count)
-        } else {
-            position
-        };
+        let position = snap_position(position.clamp(0.0, 1.0), knob.choice_count);
         self.send(Command::SetKnob { key, index, position })?;
-        if position.is_finite() {
-            self.scene_changes
-                .push_back((self.queued_command, SceneChange::Knob { key, id: knob_id.to_owned(), position }));
-        }
+        self.scene_changes
+            .push_back((self.queued_command, SceneChange::Knob { key, id: knob_id.to_owned(), position }));
         Ok(())
     }
 
@@ -617,11 +612,7 @@ impl Controller {
     }
 
     fn update_confirmed_scene(&mut self, applied_command: u32) {
-        while self
-            .scene_changes
-            .front()
-            .is_some_and(|(sequence, _)| command_applied(applied_command, *sequence))
-        {
+        while self.scene_changes.front().is_some_and(|(sequence, _)| command_applied(applied_command, *sequence)) {
             match self.scene_changes.pop_front().unwrap().1 {
                 SceneChange::Knob { key, id, position } => {
                     if let Some(record) = self.records.get_mut(&key) {
@@ -643,7 +634,7 @@ impl Controller {
         if let crate::StrokeEvent::Begin { x, y } | crate::StrokeEvent::Move { x, y } = event
             && (!(0.0..=1.0).contains(&x) || !(0.0..=16.0).contains(&y))
         {
-            return Err(SceneError::invalid("Координаты штриха вне поверхности").into());
+            return Err(EngineError::InvalidArgument("координаты штриха вне поверхности"));
         }
         self.send(Command::Stroke(id, event))
     }
@@ -789,7 +780,10 @@ impl Processor {
                 }
                 Command::Play => {
                     if self.ended_session.is_some_and(|(_, reason)| {
-                        matches!(reason, SessionEndReason::Silence | SessionEndReason::Stopped | SessionEndReason::Timer)
+                        matches!(
+                            reason,
+                            SessionEndReason::Silence | SessionEndReason::Stopped | SessionEndReason::Timer
+                        )
                     }) {
                         self.ended_session = None;
                     }
@@ -836,10 +830,7 @@ impl Processor {
         if let Some(scene) = self.pending_scene.as_mut().filter(|scene| scene.key == key) {
             return Some((scene.runtime.as_mut(), true));
         }
-        self.current
-            .as_mut()
-            .filter(|scene| scene.key == key)
-            .map(|scene| (scene.runtime.as_mut(), is_silent))
+        self.current.as_mut().filter(|scene| scene.key == key).map(|scene| (scene.runtime.as_mut(), is_silent))
     }
 
     fn start_session(&mut self, session: Box<SessionRuntime>) {
@@ -902,7 +893,8 @@ impl Processor {
 
     fn advance_session(&mut self) {
         let Some(session) = &mut self.session else { return };
-        if self.status != PlaybackStatus::Playing || self.timer_samples_left == Some(0)
+        if self.status != PlaybackStatus::Playing
+            || self.timer_samples_left == Some(0)
             || self.current.as_ref().is_none_or(|scene| scene.key != session.scene_key())
         {
             return;

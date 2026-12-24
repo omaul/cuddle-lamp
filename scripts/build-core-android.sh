@@ -11,7 +11,7 @@ if [[ -z "$ANDROID_NDK_HOME" || ! -d "$ANDROID_NDK_HOME" ]]; then
 fi
 
 cd "$repo_dir/core"
-cargo ndk -p 26 -t arm64-v8a -t armeabi-v7a -t x86 -t x86_64 build --release -p sound-ffi
+1cargo ndk -p 26 -t arm64-v8a -t armeabi-v7a -t x86 -t x86_64 build --release --locked -p sound-ffi
 
 targets=(aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android)
 abis=(arm64-v8a armeabi-v7a x86 x86_64)

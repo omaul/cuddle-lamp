@@ -97,7 +97,11 @@ class PlaybackService : Service() {
     private fun publishPlayback() {
         val snapshot = readNativeSnapshot()?.let { JSONObject(it) } ?: return
         val status = snapshot.getInt("status")
-        val title = snapshot.optJSONObject("scene")?.optString("name") ?: "cuddle-lamp"
+        // Как на iOS: во время сеанса показываем сеанс и этап, а не сцену
+        val stage = snapshot.optJSONObject("session")?.takeUnless { it.optBoolean("isEntering") }
+        val title = stage?.let { "${it.optString("name")} · ${it.optString("stageName")}" }
+            ?: snapshot.optJSONObject("scene")?.optString("name")
+            ?: "cuddle-lamp"
         if (status == lastStatus && title == lastTitle) return
         val wasAudible = lastStatus == 2 || lastStatus == 3
         lastStatus = status

@@ -200,6 +200,28 @@ fn unknown_knob_is_rejected() {
 }
 
 #[test]
+fn invalid_arguments_are_rejected_without_queueing_a_command() {
+    use sound_core::StrokeEvent;
+    let (mut controller, _processor) = create_playing(TEST_SCENE);
+    let queued = controller.queued_command();
+    for position in [f32::NAN, f32::INFINITY] {
+        assert!(matches!(controller.set_knob("brightness", position), Err(EngineError::InvalidArgument(_))));
+    }
+    for (x, y) in [(1.1, 0.5), (0.5, 16.1), (f32::NAN, 0.5)] {
+        for event in [StrokeEvent::Begin { x, y }, StrokeEvent::Move { x, y }] {
+            assert_eq!(
+                controller.stroke(1, event),
+                Err(EngineError::InvalidArgument("координаты штриха вне поверхности"))
+            );
+        }
+    }
+    for seconds in [0.0, 86_401.0, f32::NAN] {
+        assert!(matches!(controller.extend_stage(1, 0, seconds), Err(EngineError::InvalidArgument(_))));
+    }
+    assert_eq!(controller.queued_command(), queued);
+}
+
+#[test]
 fn knobs_follow_the_latest_scene() {
     let (mut controller, _processor) = create_playing(TEST_SCENE);
     controller.load_scene_json(OTHER_SCENE).unwrap();

@@ -47,13 +47,13 @@ type PendingReply = {
 type ComparisonSnapshot = { name: string; bytes: Uint8Array<ArrayBuffer> };
 
 const layerSettings = {
-    pad: { name: 'Пэд', description: 'Протяжные аккорды и гармонический фон.', level: 0.12 },
-    noise: { name: 'Шум', description: 'Непрерывная шуршащая текстура.', level: 0.05 },
-    bells: { name: 'Колокольчики', description: 'Отдельные звенящие ноты.', level: 0.07 },
-    tone: { name: 'Тон', description: 'Синусоида заданной частоты.', level: 0.12 },
-    rhythm: { name: 'Ритм', description: 'Рисунок из ударов и щелчков.', level: 0.12 },
-    stroke: { name: 'Штрихи', description: 'Шелест под пальцем и отзвук вдоль нарисованной линии.', level: 0.085 },
-    woodChimes: { name: 'Деревянные подвески', description: 'Трубки резонируют при столкновениях на ветру.', level: 0.18 },
+    pad: { name: 'Пэд', description: 'Протяжные аккорды и гармонический фон.', level: 0.12, maxLevel: 1 },
+    noise: { name: 'Шум', description: 'Непрерывная шуршащая текстура.', level: 0.05, maxLevel: 1 },
+    bells: { name: 'Колокольчики', description: 'Отдельные звенящие ноты.', level: 0.07, maxLevel: 1 },
+    tone: { name: 'Тон', description: 'Синусоида заданной частоты.', level: 0.12, maxLevel: 1 },
+    rhythm: { name: 'Ритм', description: 'Рисунок из ударов и щелчков.', level: 0.12, maxLevel: 1 },
+    stroke: { name: 'Штрихи', description: 'Шелест под пальцем и отзвук вдоль нарисованной линии.', level: 0.085, maxLevel: 0.4 },
+    woodChimes: { name: 'Деревянные подвески', description: 'Трубки резонируют при столкновениях на ветру.', level: 0.18, maxLevel: 1 },
 };
 const knobDescriptions: Record<string, string> = {
     brightness: 'Больше высоких частот в пэде и шуме.',
@@ -346,7 +346,8 @@ function updateMixer(current: ActiveScene) {
         slider.type = 'range';
         slider.id = `layer-level-${index}`;
         slider.min = '0';
-        slider.max = '1';
+        // Предел как у параметра level в ядре, иначе ползунок записывает в JSON значение, которое ядро отвергнет
+        slider.max = String(settings.maxLevel);
         slider.step = '0.001';
         slider.value = String(layer.params?.level ?? settings.level);
         label.htmlFor = slider.id;

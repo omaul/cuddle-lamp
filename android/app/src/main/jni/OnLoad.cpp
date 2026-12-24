@@ -12,6 +12,7 @@
 #include <array>
 #include <atomic>
 #include <chrono>
+#include <mutex>
 #include <stdexcept>
 #include <thread>
 
@@ -46,10 +47,30 @@ void prepareTransport(bool playing) {
     }
 }
 
+// Как на iOS (SoundEngineModuleProvider.mm), чтобы громкость на платформах совпадала.
+constexpr float kPlaybackOutputGain = 0.5f;
+// Столько вывод работает в тишине после паузы или таймера, прежде чем остановиться.
+constexpr auto kIdleStreamStop = std::chrono::seconds(10);
+
 class AudioOutput {
 public:
     void start() {
         routeMonitor_ = std::thread([this] { monitorRoute(); });
+    }
+
+    // Запускает вывод перед Play. До этого и на паузе команды обрабатывает поток монитора.
+    bool startStream() {
+        std::lock_guard lock(streamMutex_);
+        lastAudible_ = Clock::now();
+        if (running_) {
+            return true;
+        }
+        if (!stream_ || AAudioStream_requestStart(stream_) != AAUDIO_OK) {
+            needsRestart_ = true;
+            return false;
+        }
+        running_ = true;
+        return true;
     }
 
     ~AudioOutput() {
@@ -65,6 +86,8 @@ public:
     }
 
 private:
+    using Clock = std::chrono::steady_clock;
+
     void openStream() {
         AAudioStreamBuilder *builder = nullptr;
         if (AAudio_createStreamBuilder(&builder) != AAUDIO_OK) {
@@ -92,50 +115,105 @@ private:
             AAudioStream_close(stream_);
             stream_ = nullptr;
         }
+        running_ = false;
     }
 
     void monitorRoute() {
-        auto &control = SoundEngineControl::shared();
         while (!stopped_) {
-            if (!needsRestart_.exchange(false)) {
-                std::this_thread::sleep_for(std::chrono::milliseconds(200));
+            if (needsRestart_.exchange(false)) {
+                if (!restartStream()) {
+                    std::this_thread::sleep_for(std::chrono::milliseconds(500));
+                }
                 continue;
             }
-            control.setOutputAvailable(false);
-            if (stream_) {
-                try {
-                    control.setPlaying(false);
-                } catch (...) {
-                    // Очередь может быть заполнена, пока аудиоустройство недоступно.
-                }
-            }
-            closeStream();
-            const bool isInitialStart = !engine_;
+            const bool isRunning = serviceEngine();
+            std::this_thread::sleep_for(std::chrono::milliseconds(isRunning ? 200 : 30));
+        }
+    }
+
+    bool restartStream() {
+        auto &control = SoundEngineControl::shared();
+        control.setOutputAvailable(false);
+        if (stream_) {
             try {
-                openStream();
-                if (isInitialStart) {
-                    sampleRate_ = AAudioStream_getSampleRate(stream_);
-                    engine_ = sound_engine_create(static_cast<float>(sampleRate_));
-                }
-                if (!engine_ || AAudioStream_getSampleRate(stream_) != sampleRate_ ||
-                    AAudioStream_requestStart(stream_) != AAUDIO_OK) {
-                    throw std::runtime_error("Не удалось восстановить аудиовывод");
-                }
-                if (isInitialStart) {
-                    control.attach(engine_);
-                } else {
-                    control.setOutputAvailable(true);
-                }
+                control.setPlaying(false);
             } catch (...) {
-                closeStream();
-                if (isInitialStart) {
-                    sound_engine_destroy(engine_);
-                    engine_ = nullptr;
-                    sampleRate_ = 0;
-                }
-                needsRestart_ = true;
-                std::this_thread::sleep_for(std::chrono::milliseconds(500));
+                // Очередь может быть заполнена, пока аудиоустройство недоступно.
             }
+        }
+        std::lock_guard lock(streamMutex_);
+        closeStream();
+        const bool isInitialStart = !engine_;
+        try {
+            openStream();
+            if (isInitialStart) {
+                sampleRate_ = AAudioStream_getSampleRate(stream_);
+                engine_ = sound_engine_create(static_cast<float>(sampleRate_));
+            }
+            if (!engine_ || AAudioStream_getSampleRate(stream_) != sampleRate_) {
+                throw std::runtime_error("Не удалось восстановить аудиовывод");
+            }
+            if (isInitialStart) {
+                control.attach(engine_);
+            } else {
+                control.setOutputAvailable(true);
+            }
+            return true;
+        } catch (...) {
+            closeStream();
+            if (isInitialStart) {
+                sound_engine_destroy(engine_);
+                engine_ = nullptr;
+                sampleRate_ = 0;
+            }
+            needsRestart_ = true;
+            return false;
+        }
+    }
+
+    // Работающий вывод держит аудиоустройство и тратит батарею, даже если отдаёт тишину.
+    // Поэтому на паузе он останавливается, а команды обрабатывает этот поток. Отсчёт идёт
+    // и от последнего запуска, чтобы не остановить вывод, пока Play ещё не дошёл до движка.
+    // Возвращает, работает ли вывод.
+    bool serviceEngine() {
+        std::lock_guard lock(streamMutex_);
+        if (!engine_) {
+            return false;
+        }
+        const auto status = sound_engine_get_state(engine_).status;
+        if (running_) {
+            if (status == SOUND_ENGINE_STATUS_PLAYING || status == SOUND_ENGINE_STATUS_STOPPING) {
+                lastAudible_ = Clock::now();
+            } else if (Clock::now() - lastAudible_ >= kIdleStreamStop) {
+                stopStream();
+            }
+            return running_;
+        }
+        if (status != SOUND_ENGINE_STATUS_STOPPING) {
+            sound_engine_render(engine_, nullptr, nullptr, 0);
+            return false;
+        }
+        // Затухание отсчитывается по сыгранным отсчётам, поэтому без вывода его доигрывают вхолостую.
+        const auto frames = std::min(static_cast<int32_t>(idleLeft_.size()), sampleRate_ * 3 / 100);
+        sound_engine_render(engine_, idleLeft_.data(), idleRight_.data(), frames);
+        return false;
+    }
+
+    // Вызывается под streamMutex_. Движок переходит этому потоку, только когда колбэк точно остановлен.
+    void stopStream() {
+        if (AAudioStream_requestStop(stream_) != AAUDIO_OK) {
+            needsRestart_ = true;
+            return;
+        }
+        aaudio_stream_state_t state = AAudioStream_getState(stream_);
+        for (int attempt = 0; attempt < 10 && state != AAUDIO_STREAM_STATE_STOPPED; ++attempt) {
+            AAudioStream_waitForStateChange(stream_, state, &state, 100'000'000);
+        }
+        if (state == AAUDIO_STREAM_STATE_STOPPED) {
+            running_ = false;
+        } else {
+            // Перезапуск закроет поток, а закрытие дожидается завершения колбэка.
+            needsRestart_ = true;
         }
     }
 
@@ -150,15 +228,19 @@ private:
             const auto count = std::min(frames, static_cast<int32_t>(output.left_.size()));
             sound_engine_render(output.engine_, output.left_.data(), output.right_.data(), count);
             for (int32_t frame = 0; frame < count; ++frame) {
-                *samples++ = output.left_[frame];
-                *samples++ = output.right_[frame];
+                *samples++ = output.left_[frame] * kPlaybackOutputGain;
+                *samples++ = output.right_[frame] * kPlaybackOutputGain;
             }
             frames -= count;
         }
         return AAUDIO_CALLBACK_RESULT_CONTINUE;
     }
 
+    std::mutex streamMutex_;
     AAudioStream *stream_ = nullptr;
+    // Поток вывода запущен, и движком владеет аудиоколбэк. Под streamMutex_.
+    bool running_ = false;
+    Clock::time_point lastAudible_{};
     SoundEngine *engine_ = nullptr;
     int32_t sampleRate_ = 0;
     std::atomic_bool stopped_{false};
@@ -166,7 +248,18 @@ private:
     std::thread routeMonitor_;
     std::array<float, 256> left_{};
     std::array<float, 256> right_{};
+    std::array<float, 1024> idleLeft_{};
+    std::array<float, 1024> idleRight_{};
 };
+
+std::atomic<AudioOutput *> activeOutput{nullptr};
+
+void startOutput() {
+    auto *output = activeOutput.load();
+    if (output && !output->startStream()) {
+        throw std::runtime_error("Не удалось запустить аудиовывод");
+    }
+}
 
 std::shared_ptr<TurboModule> getCxxModule(
     const std::string &name, const std::shared_ptr<CallInvoker> &invoker) {
@@ -180,10 +273,16 @@ std::shared_ptr<TurboModule> getCxxModule(
             } catch (const std::runtime_error &) {
                 return std::unique_ptr<AudioOutput>{};
             }
+            activeOutput = instance.get();
             return instance;
         }();
         (void)output;
-        return std::make_shared<SoundEngineModule>(invoker, prepareTransport);
+        return std::make_shared<SoundEngineModule>(invoker, [](bool playing) {
+            prepareTransport(playing);
+            if (playing) {
+                startOutput();
+            }
+        });
     }
     return autolinking_cxxModuleProvider(name, invoker);
 }
@@ -216,6 +315,10 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *) {
 extern "C" JNIEXPORT jboolean JNICALL
 Java_com_cuddlelamp_PlaybackService_setNativePlaying(JNIEnv *, jclass, jboolean playing) {
     try {
+        // Play из уведомления и после возврата аудиофокуса идёт мимо prepareTransport.
+        if (playing) {
+            facebook::react::startOutput();
+        }
         facebook::react::SoundEngineControl::shared().setPlaying(playing);
         return JNI_TRUE;
     } catch (...) {

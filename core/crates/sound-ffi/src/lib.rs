@@ -7,7 +7,7 @@ use std::cell::UnsafeCell;
 use std::ffi::{CStr, CString, c_char};
 use std::slice;
 
-use sound_core::{Controller, EngineError, Processor, StateReader, create};
+use sound_core::{Controller, EngineError, Processor, SceneError, StateReader, create};
 
 pub const SOUND_ENGINE_OK: i32 = 0;
 pub const SOUND_ENGINE_ERROR_INVALID_ARGUMENT: i32 = 1;
@@ -45,6 +45,18 @@ pub struct SoundEngineState {
 enum ControlError {
     InvalidArgument(&'static str),
     Engine(EngineError),
+}
+
+impl From<EngineError> for ControlError {
+    fn from(error: EngineError) -> Self {
+        Self::Engine(error)
+    }
+}
+
+impl From<SceneError> for ControlError {
+    fn from(error: SceneError) -> Self {
+        Self::Engine(error.into())
+    }
 }
 
 /// Создаёт движок. Возвращает пустой указатель, если частота дискретизации вне 8–384 кГц.
@@ -89,12 +101,10 @@ pub unsafe extern "C" fn sound_engine_load_scene_with_knobs(
 ) -> i32 {
     unsafe {
         with_controller(engine, |controller| {
-            let scene = sound_core::Scene::from_json(read_str(scene_json)?)
-                .map_err(EngineError::from)
-                .map_err(ControlError::Engine)?;
+            let scene = sound_core::Scene::from_json(read_str(scene_json)?)?;
             let knobs = serde_json::from_str(read_str(knobs_json)?)
                 .map_err(|_| ControlError::InvalidArgument("не удалось прочитать сохранённые положения ручек"))?;
-            controller.load_scene_with_knobs(&scene, &knobs).map_err(ControlError::Engine)
+            Ok(controller.load_scene_with_knobs(&scene, &knobs)?)
         })
     }
 }
@@ -106,28 +116,15 @@ pub unsafe extern "C" fn sound_engine_load_scene_with_knobs(
 /// `engine` — живой движок, `json` — строка в UTF-8 с нулём на конце.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn sound_engine_start_session(engine: *mut SoundEngine, json: *const c_char) -> i32 {
-    unsafe {
-        with_controller(engine, |controller| {
-            controller.start_session_json(read_str(json)?).map_err(ControlError::Engine)
-        })
-    }
+    unsafe { with_controller(engine, |controller| Ok(controller.start_session_json(read_str(json)?)?)) }
 }
 
 /// # Safety
 ///
 /// `engine` — живой движок.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn sound_engine_extend_stage(
-    engine: *mut SoundEngine,
-    id: u32,
-    stage: u32,
-    seconds: f32,
-) -> i32 {
-    unsafe {
-        with_controller(engine, |controller| {
-            controller.extend_stage(id, stage as usize, seconds).map_err(ControlError::Engine)
-        })
-    }
+pub unsafe extern "C" fn sound_engine_extend_stage(engine: *mut SoundEngine, id: u32, stage: u32, seconds: f32) -> i32 {
+    unsafe { with_controller(engine, |controller| Ok(controller.extend_stage(id, stage as usize, seconds)?)) }
 }
 
 /// # Safety
@@ -135,9 +132,7 @@ pub unsafe extern "C" fn sound_engine_extend_stage(
 /// `engine` — живой движок.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn sound_engine_next_stage(engine: *mut SoundEngine, id: u32, stage: u32) -> i32 {
-    unsafe {
-        with_controller(engine, |controller| controller.next_stage(id, stage as usize).map_err(ControlError::Engine))
-    }
+    unsafe { with_controller(engine, |controller| Ok(controller.next_stage(id, stage as usize)?)) }
 }
 
 /// # Safety
@@ -145,7 +140,7 @@ pub unsafe extern "C" fn sound_engine_next_stage(engine: *mut SoundEngine, id: u
 /// `engine` — живой движок.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn sound_engine_end_session(engine: *mut SoundEngine, id: u32) -> i32 {
-    unsafe { with_controller(engine, |controller| controller.end_session(id).map_err(ControlError::Engine)) }
+    unsafe { with_controller(engine, |controller| Ok(controller.end_session(id)?)) }
 }
 
 /// # Safety
@@ -153,7 +148,7 @@ pub unsafe extern "C" fn sound_engine_end_session(engine: *mut SoundEngine, id: 
 /// `engine` — живой движок.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn sound_engine_play(engine: *mut SoundEngine) -> i32 {
-    unsafe { with_controller(engine, |controller| controller.play().map_err(ControlError::Engine)) }
+    unsafe { with_controller(engine, |controller| Ok(controller.play()?)) }
 }
 
 /// # Safety
@@ -161,7 +156,7 @@ pub unsafe extern "C" fn sound_engine_play(engine: *mut SoundEngine) -> i32 {
 /// `engine` — живой движок.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn sound_engine_pause(engine: *mut SoundEngine) -> i32 {
-    unsafe { with_controller(engine, |controller| controller.pause().map_err(ControlError::Engine)) }
+    unsafe { with_controller(engine, |controller| Ok(controller.pause()?)) }
 }
 
 /// Ставит ручку, если команда адресована текущей сцене управления.
@@ -178,10 +173,7 @@ pub unsafe extern "C" fn sound_engine_set_scene_knob(
 ) -> i32 {
     unsafe {
         with_controller(engine, |controller| {
-            if !position.is_finite() {
-                return Err(ControlError::InvalidArgument("положение ручки должно быть конечным числом"));
-            }
-            controller.set_scene_knob(read_str(scene_id)?, read_str(knob_id)?, position).map_err(ControlError::Engine)
+            Ok(controller.set_scene_knob(read_str(scene_id)?, read_str(knob_id)?, position)?)
         })
     }
 }
@@ -193,11 +185,7 @@ pub unsafe extern "C" fn sound_engine_set_scene_knob(
 /// `engine` — живой движок, `scene_id` — строка в UTF-8 с нулём на конце.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn sound_engine_reset_scene_knobs(engine: *mut SoundEngine, scene_id: *const c_char) -> i32 {
-    unsafe {
-        with_controller(engine, |controller| {
-            controller.reset_scene_knobs(read_str(scene_id)?).map_err(ControlError::Engine)
-        })
-    }
+    unsafe { with_controller(engine, |controller| Ok(controller.reset_scene_knobs(read_str(scene_id)?)?)) }
 }
 
 /// Включает таймер на `seconds` секунд игры. Ноль или отрицательное значение выключает таймер.
@@ -208,7 +196,7 @@ pub unsafe extern "C" fn sound_engine_reset_scene_knobs(engine: *mut SoundEngine
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn sound_engine_set_timer(engine: *mut SoundEngine, seconds: f32) -> i32 {
     let seconds = (seconds.is_finite() && seconds > 0.0).then_some(seconds);
-    unsafe { with_controller(engine, |controller| controller.set_timer(seconds).map_err(ControlError::Engine)) }
+    unsafe { with_controller(engine, |controller| Ok(controller.set_timer(seconds)?)) }
 }
 
 /// Добавляет время к включённому таймеру.
@@ -218,7 +206,7 @@ pub unsafe extern "C" fn sound_engine_set_timer(engine: *mut SoundEngine, second
 /// `engine` — живой движок.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn sound_engine_extend_timer(engine: *mut SoundEngine, seconds: f32) -> i32 {
-    unsafe { with_controller(engine, |controller| controller.extend_timer(seconds).map_err(ControlError::Engine)) }
+    unsafe { with_controller(engine, |controller| Ok(controller.extend_timer(seconds)?)) }
 }
 
 /// Передаёт начало, точку, завершение или отмену штриха. Координаты заданы в ширинах поверхности.
@@ -238,7 +226,7 @@ pub unsafe extern "C" fn sound_engine_stroke(engine: *mut SoundEngine, id: u64, 
                 3 => StrokeEvent::Cancel,
                 _ => return Err(ControlError::InvalidArgument("Неизвестная фаза штриха")),
             };
-            controller.stroke(id, event).map_err(ControlError::Engine)
+            Ok(controller.stroke(id, event)?)
         })
     }
 }
@@ -388,6 +376,7 @@ unsafe fn with_controller(
 
 fn error_code(error: &EngineError) -> i32 {
     match error {
+        EngineError::InvalidArgument(_) => SOUND_ENGINE_ERROR_INVALID_ARGUMENT,
         EngineError::Scene(_) => SOUND_ENGINE_ERROR_SCENE,
         EngineError::UnknownKnob(_) => SOUND_ENGINE_ERROR_UNKNOWN_KNOB,
         EngineError::SceneChanged => SOUND_ENGINE_ERROR_SCENE_CHANGED,
@@ -517,6 +506,12 @@ mod tests {
                 sound_engine_set_scene_knob(engine, c"ffi".as_ptr(), c"loudness".as_ptr(), 0.5),
                 SOUND_ENGINE_ERROR_UNKNOWN_KNOB
             );
+            assert_eq!(sound_engine_start_session(engine, c"{}".as_ptr()), SOUND_ENGINE_ERROR_SCENE);
+            assert!(last_error(engine).starts_with("сцена не читается"));
+            assert_eq!(sound_engine_stroke(engine, 1, 0, 2.0, 0.5), SOUND_ENGINE_ERROR_INVALID_ARGUMENT);
+            assert_eq!(last_error(engine), "координаты штриха вне поверхности");
+            assert_eq!(sound_engine_extend_stage(engine, 1, 0, 0.0), SOUND_ENGINE_ERROR_INVALID_ARGUMENT);
+            assert_eq!(last_error(engine), "некорректная длительность продления этапа");
             assert_eq!(sound_engine_play(engine), SOUND_ENGINE_OK);
             assert!(last_error(engine).is_empty());
             sound_engine_destroy(engine);

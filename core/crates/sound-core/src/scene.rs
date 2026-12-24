@@ -144,17 +144,6 @@ pub struct KnobChoices {
     pub unit: String,
 }
 
-pub(crate) fn choice_index(position: f32, count: usize) -> usize {
-    (position * (count - 1) as f32).round() as usize
-}
-
-pub(crate) fn snap_position(position: f32, choice_count: usize) -> f32 {
-    if choice_count < 2 {
-        return position;
-    }
-    choice_index(position, choice_count) as f32 / (choice_count - 1) as f32
-}
-
 /// Параметр, которым управляет ручка: значение в положении 0, значение в положении 1 и кривая между ними.
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]

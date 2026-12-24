@@ -1,10 +1,15 @@
-use super::LayerFrame;
-use crate::dsp::{Phase, sine, smoothing_coefficient};
+use crate::dsp::{Phase, decay_coefficient, sine, smoothing_coefficient};
 use crate::music::midi_to_hz;
 use crate::params::{ParamSet, ParamSpec};
 use crate::rng::Rng;
 
+use super::LayerFrame;
+
 pub const PARAMS: &[ParamSpec] = &[ParamSpec::new("level", 0.0, 0.4, 0.085, 0.05)];
+
+const LEVEL: usize = 0;
+
+const VOICE_COUNT: usize = 12;
 const KNOTS: usize = 64;
 
 /// Обе координаты выражены в ширинах поверхности, чтобы вертикаль и горизонталь имели один масштаб.
@@ -113,9 +118,9 @@ impl Voice {
 
 pub struct StrokeLayer {
     pub(super) params: ParamSet,
-    voices: Box<[Voice; 12]>,
+    voices: Box<[Voice; VOICE_COUNT]>,
     rng: Rng,
-    rate: f32,
+    sample_rate: f32,
     glide: f32,
     motion_decay: f32,
     noise_mix: f32,
@@ -123,44 +128,40 @@ pub struct StrokeLayer {
 }
 
 impl StrokeLayer {
-    pub fn new(params: ParamSet, rng: Rng, rate: f32) -> Self {
+    pub fn new(params: ParamSet, rng: Rng, sample_rate: f32) -> Self {
         Self {
             params,
             rng,
-            rate,
+            sample_rate,
             voices: Box::default(),
-            glide: smoothing_coefficient(0.015, rate),
-            motion_decay: (-1.0 / (0.09 * rate)).exp(),
-            noise_mix: smoothing_coefficient(0.00015, rate),
+            glide: smoothing_coefficient(0.015, sample_rate),
+            motion_decay: decay_coefficient(0.09, sample_rate),
+            noise_mix: smoothing_coefficient(0.00015, sample_rate),
             increment: 0.0,
         }
     }
 
-    pub fn tune(&mut self, note: i32) {
-        self.increment = (midi_to_hz(note as f32 + 12.0) / self.rate).min(0.13);
+    pub(super) fn tune(&mut self, note: i32) {
+        self.increment = (midi_to_hz(note as f32 + 12.0) / self.sample_rate).min(0.13);
     }
 
-    pub fn release(&mut self) {
+    pub(super) fn release(&mut self) {
         for voice in self.voices.iter_mut().filter(|v| v.stage != Stage::Idle) {
             voice.stage = Stage::Release;
         }
     }
 
-    pub fn handle(&mut self, id: u64, event: StrokeEvent) {
+    pub(super) fn handle(&mut self, id: u64, event: StrokeEvent) {
         if let StrokeEvent::Begin { x, y } = event {
-            let Some(voice) = self
-                .voices
-                .iter_mut()
-                .min_by(|a, b| {
-                    let priority = |v: &Voice| match v.stage {
-                        _ if v.id == id => 0,
-                        Stage::Idle => 1,
-                        Stage::Drawing => 3,
-                        _ => 2,
-                    };
-                    priority(a).cmp(&priority(b)).then_with(|| a.gain.total_cmp(&b.gain))
-                })
-            else {
+            let Some(voice) = self.voices.iter_mut().min_by(|a, b| {
+                let priority = |v: &Voice| match v.stage {
+                    _ if v.id == id => 0,
+                    Stage::Idle => 1,
+                    Stage::Drawing => 3,
+                    _ => 2,
+                };
+                priority(a).cmp(&priority(b)).then_with(|| a.gain.total_cmp(&b.gain))
+            }) else {
                 return;
             };
             *voice = Voice { id, stage: Stage::Drawing, last: [x, y], pan: x, ..Default::default() };
@@ -175,6 +176,7 @@ impl StrokeLayer {
         }
     }
 
+    #[inline]
     pub fn render(&mut self) -> LayerFrame {
         self.params.tick();
         let mut left = 0.0;
@@ -187,7 +189,7 @@ impl StrokeLayer {
                 }
                 Stage::Echo => {
                     // Половина ширины экрана в секунду, в том числе на обратном участке петли.
-                    voice.cursor += 0.52 / self.rate;
+                    voice.cursor += 0.52 / self.sample_rate;
                     while voice.segment + 1 < voice.count && voice.cursor > voice.path[voice.segment].distance {
                         voice.segment += 1;
                     }
@@ -219,6 +221,6 @@ impl StrokeLayer {
             left += sample * (1.0 - 0.76 * voice.pan);
             right += sample * (0.24 + 0.76 * voice.pan);
         }
-        LayerFrame::with_send(left, right, 0.24).scaled(self.params.get(0))
+        LayerFrame::with_send(left, right, 0.24).scaled(self.params.get(LEVEL))
     }
 }

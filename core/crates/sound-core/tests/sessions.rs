@@ -1,7 +1,9 @@
 mod common;
 
 use common::{SAMPLE_RATE, evening_session, render, seconds_to_frames};
-use sound_core::{PlaybackStatus, Scenario, Scene, SessionEndReason, SessionRequest, SessionScene, create};
+use sound_core::{
+    EngineError, PlaybackStatus, Scenario, Scene, SceneError, SessionEndReason, SessionRequest, SessionScene, create,
+};
 
 #[test]
 fn evening_scales_duration_and_is_independent_of_block_size() {
@@ -159,8 +161,10 @@ fn focus_publishes_the_actual_scene_during_automatic_transitions() {
     let relax = Scene::from_json(include_str!("../../../../scenes/relax.json")).unwrap();
     let request = SessionRequest {
         scenario,
-        scenes: [groove.clone(), relax, groove].into_iter()
-            .map(|scene| SessionScene { scene, knobs: Default::default() }).collect(),
+        scenes: [groove.clone(), relax, groove]
+            .into_iter()
+            .map(|scene| SessionScene { scene, knobs: Default::default() })
+            .collect(),
         stage_seconds: Some(vec![5.0; 3]),
         duration_scale: 1.0,
         play_final_scene: false,
@@ -190,4 +194,11 @@ fn rejects_an_incompatible_base_before_changing_playback() {
     processor.render(&mut [], &mut []);
     assert_eq!(controller.state().status, PlaybackStatus::Idle);
     assert!(controller.state().session.is_none());
+}
+
+#[test]
+fn unreadable_json_is_reported_as_a_format_error() {
+    let (mut controller, _processor) = create(SAMPLE_RATE);
+    assert!(matches!(controller.start_session_json("{}"), Err(EngineError::Scene(SceneError::Format(_)))));
+    assert!(matches!(Scenario::from_json("{}"), Err(SceneError::Format(_))));
 }

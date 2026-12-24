@@ -7,7 +7,7 @@ Pod::Spec.new do |spec|
   spec.author = 'cuddle-lamp'
   spec.source = { :path => '.' }
   spec.platform = :ios, '16.4'
-  spec.default_subspec = 'Preview'
+  spec.default_subspec = 'Native'
   spec.dependency 'React-Core'
   spec.dependency 'ReactCommon/turbomodule/core'
 

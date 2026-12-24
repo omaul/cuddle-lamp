@@ -7,8 +7,6 @@ mod pad;
 mod rhythm;
 mod stroke;
 mod tone;
-pub use stroke::StrokeEvent;
-use stroke::StrokeLayer;
 mod wood_chimes;
 
 use std::ops::AddAssign;
@@ -22,6 +20,8 @@ pub use self::bells::{BellNote, VOICE_COUNT};
 use self::noise::NoiseLayer;
 use self::pad::PadLayer;
 use self::rhythm::RhythmLayer;
+pub use self::stroke::StrokeEvent;
+use self::stroke::StrokeLayer;
 use self::tone::ToneLayer;
 use self::wood_chimes::WoodChimesLayer;
 
@@ -132,6 +132,18 @@ impl Layer {
         }
         if let Self::Pad(layer) = self {
             layer.start_chord(chord, harmony);
+        }
+    }
+
+    pub fn handle_stroke(&mut self, id: u64, event: StrokeEvent) {
+        if let Self::Stroke(layer) = self {
+            layer.handle(id, event);
+        }
+    }
+
+    pub fn release_strokes(&mut self) {
+        if let Self::Stroke(layer) = self {
+            layer.release();
         }
     }
 

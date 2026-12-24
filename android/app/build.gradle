@@ -7,7 +7,8 @@ react {
     autolinkLibrariesWithApp()
 }
 
-def nativeAudio = providers.environmentVariable("CUDDLE_LAMP_NATIVE_AUDIO").orNull == "1"
+// CUDDLE_LAMP_NATIVE_AUDIO=0 собирает тестовый плеер без звука и без ядра на Rust.
+def nativeAudio = providers.environmentVariable("CUDDLE_LAMP_NATIVE_AUDIO").orNull != "0"
 
 android {
     namespace "com.cuddlelamp"

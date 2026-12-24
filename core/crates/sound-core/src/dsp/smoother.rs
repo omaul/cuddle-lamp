@@ -51,5 +51,10 @@ pub fn smoothing_coefficient(seconds: f32, sample_rate: f32) -> f32 {
     if seconds <= 0.0 {
         return 1.0;
     }
-    1.0 - (-1.0 / (seconds * sample_rate)).exp()
+    1.0 - decay_coefficient(seconds, sample_rate)
+}
+
+/// Возвращает множитель на один отсчёт для экспоненциального затухания с постоянной времени `seconds`.
+pub fn decay_coefficient(seconds: f32, sample_rate: f32) -> f32 {
+    (-1.0 / (seconds * sample_rate)).exp()
 }

@@ -55,6 +55,7 @@ cargo build \
     --manifest-path "${CORE_DIR}/Cargo.toml" \
     --package sound-ffi \
     --release \
+    --locked \
     --target "${DEVICE_TARGET}" \
     --target "${SIMULATOR_TARGET}"
 

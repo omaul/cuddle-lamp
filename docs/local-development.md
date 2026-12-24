@@ -2,19 +2,19 @@
 
 Для оболочек нужны Node.js 22.11 или новее и зависимости из корня проекта (`npm ci`). Из корня проекта выполняются проверка типов (`npm run type-check`) и тесты адаптеров плеера (`npm test`).
 
-На iOS нужны Xcode с установленным симулятором и CocoaPods. Выполните `pod install` в `ios/`, затем запустите `npm start` в корне и `npm run ios` во втором терминале.
+На iOS нужны Xcode с установленным симулятором и CocoaPods. По умолчанию приложение собирается со звуком, поэтому сначала подготовьте ядро по разделу «Синтез на устройстве». Затем выполните `pod install` в `ios/`, запустите `npm start` в корне и `npm run ios` во втором терминале.
 
 На Android нужны JDK 17, Android SDK с платформой API 37, NDK 27.1.12297006 и запущенный эмулятор. Укажите путь к SDK через `ANDROID_HOME` или `android/local.properties`. Запустите `npm start` в корне и `npm run android` во втором терминале. Gradle Wrapper загрузит Gradle при первом запуске.
 
-Для тестового экрана сборка Rust не требуется. В отладочной сборке внизу экрана есть панель «Тестовые состояния». Кнопка «Запуск с таймером на 5 с» переводит плеер в воспроизведение, затем в затухание и паузу. Смена сцены обновляет её ручки. Правки TypeScript и JSX видны через Fast Refresh при работающем Metro.
+Тестовый плеер без звука нужен для работы над экраном, сборка Rust для него не требуется. Он включается только явно: `CUDDLE_LAMP_NATIVE_AUDIO=0 pod install` в `ios/` и затем `npm run ios`, на Android — `CUDDLE_LAMP_NATIVE_AUDIO=0 npm run android`. В его отладочной сборке внизу экрана есть панель «Тестовые состояния». Кнопка «Запуск с таймером на 5 с» переводит плеер в воспроизведение, затем в затухание и паузу. Смена сцены обновляет её ручки. Правки TypeScript и JSX видны через Fast Refresh при работающем Metro.
 
 Проверьте экран в узкой и широкой области, с увеличенным системным текстом, с VoiceOver и TalkBack. На Android проверьте нижний отступ с жестовой и кнопочной навигацией. Основные действия должны быть доступны при прокрутке и с экранным диктором.
 
 ## Синтез на устройстве
 
-На iOS установите Rust-цели `aarch64-apple-ios` и `aarch64-apple-ios-sim`. Выполните `npm run core:ios` в корне, затем `CUDDLE_LAMP_NATIVE_AUDIO=1 pod install` в `ios/`. После этого запустите обычную сборку iOS. Нативный XCFramework содержит срезы для устройства и симулятора на Apple Silicon. Для установки на iPhone выберите команду подписи для цели `CuddleLamp` в `ios/CuddleLamp.xcworkspace`. Для возврата к тестовому плееру повторите установку Pods без переменной.
+На iOS установите Rust-цели `aarch64-apple-ios` и `aarch64-apple-ios-sim`. Выполните `npm run core:ios` в корне, затем `pod install` в `ios/`. После этого запустите обычную сборку iOS. Нативный XCFramework содержит срезы для устройства и симулятора на Apple Silicon. Для установки на iPhone выберите команду подписи для цели `CuddleLamp` в `ios/CuddleLamp.xcworkspace`. После правок в `core/` снова выполните `npm run core:ios` и пересоберите приложение. После тестового плеера повторите `pod install` без переменной, чтобы вернуть звук.
 
-На Android для нативного звука нужен API 26 или выше. Установите `cargo-ndk` и Rust-цели `aarch64-linux-android`, `armv7-linux-androideabi`, `i686-linux-android` и `x86_64-linux-android`. Соберите ядро командой `npm run core:android` и запустите `CUDDLE_LAMP_NATIVE_AUDIO=1 npm run android`. Для возврата к тестовому плееру запустите сборку Android без переменной.
+На Android для нативного звука нужен API 26 или выше. Установите `cargo-ndk` и Rust-цели `aarch64-linux-android`, `armv7-linux-androideabi`, `i686-linux-android` и `x86_64-linux-android`. Соберите ядро командой `npm run core:android` и запустите `npm run android`.
 
 ### Проверка на симуляторе и устройствах
 

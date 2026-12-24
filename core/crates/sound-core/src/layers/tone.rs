@@ -9,7 +9,7 @@ const FREQUENCY: usize = 0;
 const LEVEL: usize = 1;
 
 pub struct ToneLayer {
-    pub params: ParamSet,
+    pub(super) params: ParamSet,
     phase: Phase,
     sample_rate: f32,
 }

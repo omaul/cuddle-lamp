@@ -16,7 +16,7 @@ pub struct Scenario {
 
 impl Scenario {
     pub fn from_json(json: &str) -> Result<Self, SceneError> {
-        serde_json::from_str(json).map_err(|error| SceneError::invalid(format!("сценарий не читается: {error}")))
+        serde_json::from_str(json).map_err(|error| SceneError::Format(error.to_string()))
     }
 }
 
@@ -28,7 +28,6 @@ const MAX_STAGE_SECONDS: f32 = 86_400.0;
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ScenarioScene {
     pub scene_id: String,
-    #[serde(default)]
     pub automation: Option<SceneAutomation>,
     #[serde(default = "unit_gain")]
     pub gain: f32,
@@ -86,7 +85,6 @@ impl StageSound {
 pub struct SessionRequest {
     pub scenario: Scenario,
     pub scenes: Vec<SessionScene>,
-    #[serde(default)]
     pub stage_seconds: Option<Vec<f32>>,
     #[serde(default = "unit_gain")]
     pub duration_scale: f32,
@@ -106,7 +104,7 @@ impl SessionRequest {
     pub(crate) fn validate(&self) -> Result<(), SceneError> {
         let scenario = &self.scenario;
         if scenario.name.trim().is_empty() || !(1..=MAX_STAGES).contains(&scenario.stages.len()) {
-            return Err(SceneError::invalid("сценарию нужны название и от 1 до 32 этапов"));
+            return Err(SceneError::invalid(format!("сценарию нужны название и от 1 до {MAX_STAGES} этапов")));
         }
         if scenario.scenes.len() != self.scenes.len() || !(1..=MAX_SCENES).contains(&self.scenes.len()) {
             return Err(SceneError::invalid("для сценария нужен полный список звуковых баз"));

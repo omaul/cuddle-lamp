@@ -11,9 +11,10 @@ target 'CuddleLamp' do
     :app_path => "#{Pod::Config.instance.installation_root}/.."
   )
 
-  audio_variant = ENV['CUDDLE_LAMP_NATIVE_AUDIO'] == '1' ? 'Native' : 'Preview'
+  # CUDDLE_LAMP_NATIVE_AUDIO=0 собирает тестовый плеер без звука и без ядра на Rust.
+  audio_variant = ENV['CUDDLE_LAMP_NATIVE_AUDIO'] == '0' ? 'Preview' : 'Native'
   if audio_variant == 'Native' && !File.directory?(File.expand_path('../core/target/ios/SoundEngine.xcframework', __dir__))
-    raise 'Нет SoundEngine.xcframework. Выполните npm run core:ios из корня проекта.'
+    raise 'Нет SoundEngine.xcframework. Выполните npm run core:ios из корня проекта или соберите тестовый плеер без звука с CUDDLE_LAMP_NATIVE_AUDIO=0.'
   end
   pod "CuddleLampAudio/#{audio_variant}", :path => '..'
 

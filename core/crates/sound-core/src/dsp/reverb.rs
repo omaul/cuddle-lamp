@@ -34,7 +34,7 @@ pub struct Reverb {
 
 impl Reverb {
     /// Создаёт реверберацию и выделяет буферы задержек. Вызывать вне аудиопотока.
-    pub fn new(sample_rate: f32) -> Self {
+    pub fn new(decay_seconds: f32, damping: f32, sample_rate: f32) -> Self {
         let to_samples = |milliseconds: f32| (milliseconds * sample_rate / 1000.0).round() as usize;
         let mut reverb = Self {
             lines: std::array::from_fn(|index| DelayLine::new(to_samples(LINE_MILLISECONDS[index]))),
@@ -45,8 +45,8 @@ impl Reverb {
             right_diffusers: std::array::from_fn(|index| {
                 Allpass::new(to_samples(DIFFUSER_MILLISECONDS[index] * RIGHT_DIFFUSER_STRETCH))
             }),
-            decay_seconds: 4.0,
-            damping: 0.4,
+            decay_seconds,
+            damping,
             sample_rate,
             samples_until_update: 0,
         };

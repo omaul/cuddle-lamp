@@ -1,5 +1,7 @@
 use std::f32::consts::TAU;
 
+use super::smoother::decay_coefficient;
+
 /// Фаза генератора в долях периода, от 0 до 1.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Phase {
@@ -37,7 +39,7 @@ impl Resonance {
     pub fn strike(&mut self, frequency: f32, decay: f32, level: f32, rate: f32) {
         let angle = TAU * (frequency / rate).min(0.45);
         let (sin, cos) = angle.sin_cos();
-        let damping = (-1.0 / (decay * rate)).exp();
+        let damping = decay_coefficient(decay, rate);
         self.rotation_cos = cos * damping;
         self.rotation_sin = sin * damping;
         self.real += level;

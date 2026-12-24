@@ -2,11 +2,14 @@
 
 mod wav;
 
+use std::error::Error;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::Instant;
 
-use sound_core::{Controller, SESSION_FINAL_FADE_SECONDS, Scenario, Scene, SessionRequest, SessionScene, create};
+use sound_core::{
+    Controller, SESSION_FINAL_FADE_SECONDS, Scenario, Scene, SessionRequest, SessionScene, TIMER_FADE_SECONDS, create,
+};
 
 use crate::wav::WavWriter;
 
@@ -14,7 +17,9 @@ const DEFAULT_SECONDS: f32 = 60.0;
 const DEFAULT_SAMPLE_RATE: f32 = 48_000.0;
 const BLOCK_FRAMES: usize = 512;
 
-const USAGE: &str = "\
+fn usage() -> String {
+    format!(
+        "\
 Рендер сцены или сеанса в WAV.
 
 Использование:
@@ -27,13 +32,15 @@ const USAGE: &str = "\
       --sample-rate <число> частота дискретизации, по умолчанию 48000
       --seed <число>        сид вместо сида из сцены
       --knob <id>=<0..1>    положение ручки, можно указать несколько раз
-      --timer <секунды>     включить таймер, после него звук затихает за 20 секунд
+      --timer <секунды>     включить таймер, после него звук затихает за {TIMER_FADE_SECONDS} секунд
       --session             прочитать сценарий и его сцены
       --scenes-dir <путь>   каталог сцен, по умолчанию рядом с каталогом сценария
       --duration-scale <число> множитель длительности этапов и интервалов между нотами
       --sleep               оставить предусмотренную сценарием финальную сцену
   -h, --help                показать эту справку
-";
+"
+    )
+}
 
 struct Options {
     scene_path: PathBuf,
@@ -52,16 +59,20 @@ struct Options {
 fn main() -> ExitCode {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     if arguments.is_empty() || arguments.iter().any(|argument| argument == "-h" || argument == "--help") {
-        print!("{USAGE}");
+        print!("{}", usage());
         return ExitCode::SUCCESS;
     }
-    match parse_options(&arguments).and_then(|options| render(&options)) {
+    match run(&arguments) {
         Ok(()) => ExitCode::SUCCESS,
-        Err(message) => {
-            eprintln!("Ошибка: {message}");
+        Err(error) => {
+            eprintln!("Ошибка: {error}");
             ExitCode::FAILURE
         }
     }
+}
+
+fn run(arguments: &[String]) -> Result<(), Box<dyn Error>> {
+    render(&parse_options(arguments)?)
 }
 
 fn parse_options(arguments: &[String]) -> Result<Options, String> {
@@ -108,7 +119,9 @@ fn parse_options(arguments: &[String]) -> Result<Options, String> {
     if options.seconds.is_some_and(|seconds| !seconds.is_finite() || seconds <= 0.0) {
         return Err("длительность должна быть больше нуля".to_owned());
     }
-    if !options.is_session && (options.scenes_dir.is_some() || options.duration_scale != 1.0 || options.play_final_scene) {
+    if !options.is_session
+        && (options.scenes_dir.is_some() || options.duration_scale != 1.0 || options.play_final_scene)
+    {
         return Err("параметры сценария требуют --session".to_owned());
     }
     Ok(options)
@@ -122,31 +135,31 @@ fn read_json(path: &Path) -> Result<String, String> {
     std::fs::read_to_string(path).map_err(|error| format!("не удалось прочитать {}: {error}", path.display()))
 }
 
-fn start_scene(controller: &mut Controller, options: &Options) -> Result<(String, String, f32), String> {
-    let mut scene = Scene::from_json(&read_json(&options.scene_path)?).map_err(|error| error.to_string())?;
+fn start_scene(controller: &mut Controller, options: &Options) -> Result<(String, String, f32), Box<dyn Error>> {
+    let mut scene = Scene::from_json(&read_json(&options.scene_path)?)?;
     if let Some(seed) = options.seed {
         scene.seed = seed;
     }
 
-    controller.load_scene(&scene).map_err(|error| error.to_string())?;
+    controller.load_scene(&scene)?;
     for (knob_id, position) in &options.knobs {
-        controller.set_knob(knob_id, *position).map_err(|error| error.to_string())?;
+        controller.set_knob(knob_id, *position)?;
     }
-    controller.play().map_err(|error| error.to_string())?;
+    controller.play()?;
     Ok((scene.id, scene.name, DEFAULT_SECONDS))
 }
 
-fn start_session(controller: &mut Controller, options: &Options) -> Result<(String, String, f32), String> {
-    let scenario = Scenario::from_json(&read_json(&options.scene_path)?).map_err(|error| error.to_string())?;
+fn start_session(controller: &mut Controller, options: &Options) -> Result<(String, String, f32), Box<dyn Error>> {
+    let scenario = Scenario::from_json(&read_json(&options.scene_path)?)?;
     let stages_seconds: f32 = scenario.stages.iter().map(|stage| stage.seconds).sum();
-    let scenes_dir = options.scenes_dir.clone().unwrap_or_else(|| {
-        options.scene_path.parent().unwrap_or_else(|| Path::new(".")).join("../scenes")
-    });
+    let scenes_dir = options
+        .scenes_dir
+        .clone()
+        .unwrap_or_else(|| options.scene_path.parent().unwrap_or_else(|| Path::new(".")).join("../scenes"));
     let first_scene = scenario.stages.first().map(|stage| stage.scene);
     let mut scenes = Vec::with_capacity(scenario.scenes.len());
     for (index, base) in scenario.scenes.iter().enumerate() {
-        let mut scene = Scene::from_json(&read_json(&scenes_dir.join(format!("{}.json", base.scene_id)))?)
-            .map_err(|error| error.to_string())?;
+        let mut scene = Scene::from_json(&read_json(&scenes_dir.join(format!("{}.json", base.scene_id)))?)?;
         let mut knobs = std::collections::BTreeMap::new();
         if Some(index) == first_scene {
             if let Some(seed) = options.seed {
@@ -163,20 +176,20 @@ fn start_session(controller: &mut Controller, options: &Options) -> Result<(Stri
         duration_scale: options.duration_scale,
         play_final_scene: options.play_final_scene,
     };
-    controller.start_session(&request).map_err(|error| error.to_string())?;
+    controller.start_session(&request)?;
     let filename = options.scene_path.file_stem().and_then(|name| name.to_str()).unwrap_or("session");
     let tail = if options.play_final_scene { 30.0 } else { SESSION_FINAL_FADE_SECONDS };
     Ok((filename.to_owned(), request.scenario.name, stages_seconds * options.duration_scale + tail))
 }
 
-fn render(options: &Options) -> Result<(), String> {
+fn render(options: &Options) -> Result<(), Box<dyn Error>> {
     let (mut controller, mut processor) = create(options.sample_rate);
     let (id, name, default_seconds) = if options.is_session {
         start_session(&mut controller, options)?
     } else {
         start_scene(&mut controller, options)?
     };
-    controller.set_timer(options.timer_seconds).map_err(|error| error.to_string())?;
+    controller.set_timer(options.timer_seconds)?;
 
     let seconds = options.seconds.unwrap_or(default_seconds);
     let output_path = options.output_path.clone().unwrap_or_else(|| PathBuf::from(format!("{id}.wav")));
@@ -210,12 +223,7 @@ fn render(options: &Options) -> Result<(), String> {
     } else {
         println!("Сцена «{name}» записана в {}", output_path.display());
     }
-    println!(
-        "Длительность {:.0} с, пик {:.1} dBFS, RMS {:.1} dBFS",
-        seconds,
-        to_decibels(peak),
-        to_decibels(rms)
-    );
+    println!("Длительность {:.0} с, пик {:.1} dBFS, RMS {:.1} dBFS", seconds, to_decibels(peak), to_decibels(rms));
     println!(
         "Рендер занял {:.2} с, это в {:.0} раз быстрее реального времени",
         elapsed_seconds,

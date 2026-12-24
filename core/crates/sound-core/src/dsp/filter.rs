@@ -70,3 +70,25 @@ impl OnePole {
         self.state = 0.0;
     }
 }
+
+/// Полосовой фильтр: разность двух однополюсных фильтров нижних частот.
+#[derive(Clone, Copy, Debug)]
+pub struct BandPass {
+    low: OnePole,
+    high: OnePole,
+}
+
+impl BandPass {
+    pub fn new(low_hz: f32, high_hz: f32, sample_rate: f32) -> Self {
+        let mut low = OnePole::default();
+        let mut high = OnePole::default();
+        low.set_cutoff(low_hz, sample_rate);
+        high.set_cutoff(high_hz, sample_rate);
+        Self { low, high }
+    }
+
+    #[inline]
+    pub fn process(&mut self, input: f32) -> f32 {
+        self.high.process(input) - self.low.process(input)
+    }
+}

@@ -15,6 +15,8 @@ using facebook::react::SoundEngineControl;
 using facebook::react::SoundEngineModule;
 
 static constexpr float kPlaybackOutputGain = 0.5f;
+// Столько вывод работает в тишине после паузы или таймера, прежде чем остановиться.
+static constexpr CFTimeInterval kIdleOutputStopSeconds = 10;
 
 @interface CuddleLampAudioOutput : NSObject
 - (void)startWhenAvailable;
@@ -38,6 +40,8 @@ static constexpr float kPlaybackOutputGain = 0.5f;
   NSString *_lastTitle;
   std::atomic_bool _isInterrupted;
   std::atomic_bool _resumeAfterInterruption;
+  // Когда звук последний раз был слышен или запрошен. Только для главного потока.
+  CFAbsoluteTime _lastAudibleTime;
 }
 
 - (instancetype)init
@@ -138,9 +142,10 @@ static constexpr float kPlaybackOutputGain = 0.5f;
 - (void)processIdleCommands
 {
   if (_audio.isRunning) {
+    [self stopOutputWhenIdle];
     return;
   }
-  // До Play и во время прерывания команды обрабатывает главный поток.
+  // До Play, на паузе и во время прерывания команды обрабатывает главный поток.
   // При работающем выводе движок принадлежит аудиоколбэку.
   [_audio stop];
   if (sound_engine_get_state(_engine).status != SOUND_ENGINE_STATUS_STOPPING) {
@@ -152,12 +157,34 @@ static constexpr float kPlaybackOutputGain = 0.5f;
   sound_engine_render(_engine, left, right, frames);
 }
 
+// С фоновым режимом audio работающий вывод не даёт системе усыпить приложение,
+// даже если он отдаёт тишину. Поэтому на паузе вывод останавливается, а команды
+// снова обрабатывает главный поток. Отсчёт идёт и от последнего запроса Play,
+// чтобы не остановить вывод, пока команда ещё не дошла до аудиопотока.
+- (void)stopOutputWhenIdle
+{
+  const auto status = sound_engine_get_state(_engine).status;
+  const CFAbsoluteTime now = CFAbsoluteTimeGetCurrent();
+  if (status == SOUND_ENGINE_STATUS_PLAYING || status == SOUND_ENGINE_STATUS_STOPPING) {
+    _lastAudibleTime = now;
+    return;
+  }
+  if (now - _lastAudibleTime < kIdleOutputStopSeconds) {
+    return;
+  }
+  [_audio stop];
+  [[AVAudioSession sharedInstance] setActive:NO
+                                 withOptions:AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation
+                                       error:nullptr];
+}
+
 - (BOOL)activateOutput
 {
   AVAudioSession *session = [AVAudioSession sharedInstance];
   if (!_engine || _isInterrupted) {
     return NO;
   }
+  _lastAudibleTime = CFAbsoluteTimeGetCurrent();
   if (_audio.isRunning) {
     return YES;
   }

@@ -3,6 +3,7 @@ import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import type { SceneVisualInput } from '../../components/SceneVisual';
 import type { Scene } from '../../player/catalog';
 import type { PlayerSnapshot, SessionStageId } from '../../player/Player';
+import { useScreenLayout } from '../../useScreenLayout';
 import { getPlaybackState } from '../lib/getPlaybackState';
 import { getSceneKnobs } from '../lib/getSceneKnobs';
 import { isThermalScene, isToneScene } from '../lib/sceneKind';
@@ -60,6 +61,7 @@ const Player: React.FC<PlayerProps> = ({
     onEndSession,
 }) => {
     const { width, height } = useWindowDimensions();
+    const { isWide, isSplit } = useScreenLayout();
     const visualArea = useRef({ width: 0, height: 0 });
     const { session } = snapshot;
     const { canPlay, sessionResult, isStoppedSession } = getPlaybackState(snapshot);
@@ -141,7 +143,7 @@ const Player: React.FC<PlayerProps> = ({
                 <View pointerEvents="none" style={styles.visualSpace} />
                 {renderError()}
                 {renderSessionResult()}
-                <View pointerEvents="box-none" style={styles.thermalTransport}>
+                <View pointerEvents="box-none" style={[styles.thermalTransport, isWide && styles.controlsWide]}>
                     <Text accessibilityRole="header" style={styles.thermalTitle}>{sceneName}</Text>
                     {renderPlayButton()}
                 </View>
@@ -150,14 +152,15 @@ const Player: React.FC<PlayerProps> = ({
     }
 
     if (isTone) {
-        const isWide = width > height * WIDE_ASPECT_RATIO;
+        const isLandscape = width > height * WIDE_ASPECT_RATIO;
+        const landscapeStyle = isLandscape && styles.toneControlsWide;
 
         return (
             <>
                 {renderHeading()}
                 <ScrollView
                     bounces={false}
-                    style={[styles.toneControls, isWide && styles.toneControlsWide]}
+                    style={[styles.toneControls, isWide ? styles.controlsWide : landscapeStyle, isSplit && styles.toneControlsSplit]}
                     contentContainerStyle={styles.toneControlsContent}
                 >
                     {renderControls()}
@@ -167,7 +170,7 @@ const Player: React.FC<PlayerProps> = ({
     }
 
     return (
-        <>
+        <View pointerEvents="box-none" style={[styles.layout, isSplit && styles.layoutSplit]}>
             <View
                 style={styles.visualSpace}
                 pointerEvents={snapshot.sceneId === 'sleep' ? 'auto' : 'none'}
@@ -181,10 +184,14 @@ const Player: React.FC<PlayerProps> = ({
             >
                 {artwork}
             </View>
-            <ScrollView bounces={false} style={styles.controls} contentContainerStyle={styles.controlsContent}>
+            <ScrollView
+                bounces={false}
+                style={[styles.controls, isWide && styles.controlsWide, isSplit && styles.controlsSplit]}
+                contentContainerStyle={[styles.controlsContent, isSplit && styles.controlsContentSplit]}
+            >
                 {renderControls()}
             </ScrollView>
-        </>
+        </View>
     );
 };
 

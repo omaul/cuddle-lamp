@@ -10,6 +10,7 @@ import { SPHERE_SIZE } from '../MoodSphere/styles';
 import { getSceneTabIcon } from '../SceneTabs';
 import SceneArtwork from '../SceneVisual/SceneArtwork';
 import { colors } from '../../theme';
+import { useScreenLayout } from '../../useScreenLayout';
 import styles from './styles';
 
 const RECOMMENDATION_DELAY_MS = 1500;
@@ -20,6 +21,9 @@ const RECOMMENDATION_ENTER = FadeIn.duration(420).easing(Easing.out(Easing.quad)
 const RECOMMENDATION_EXIT = FadeOut.duration(140);
 const FOOTER_ENTER = FadeIn.duration(280).easing(Easing.out(Easing.quad));
 const FOOTER_EXIT = FadeOut.duration(180);
+const WIDE_SPHERE_SIZE = 300;
+// С такой ширины окна плитки сцен помещаются по четыре в ряд и рядом с шаром.
+const SPLIT_FOUR_COLUMNS_WIDTH = 1000;
 type MoodPhase = 'intro' | 'rotating' | 'settling' | 'recommendation';
 const SCENE_TILE_BACKGROUNDS: Readonly<Record<string, string>> = {
     focus: '#302b21',
@@ -118,6 +122,7 @@ const SessionHome: React.FC<SessionHomeProps> = ({
     onConfigureScenarios,
 }) => {
     const { width, height, fontScale } = useWindowDimensions();
+    const { isWide, isSplit } = useScreenLayout();
     const [moodPhase, setMoodPhase] = useState<MoodPhase>(moodIndex === undefined ? 'intro' : 'settling');
     const [isAdjustingMood, setIsAdjustingMood] = useState(false);
     const [bottomInset, setBottomInset] = useState(0);
@@ -142,10 +147,16 @@ const SessionHome: React.FC<SessionHomeProps> = ({
     const areActionsDisabled = isBusy || isLoading;
     const isRecommendationDisabled = areActionsDisabled || !canPlayRecommendation;
     const moodLabel = moodIndex === undefined ? t('mood.question') : MOODS[moodIndex].name;
-    const isSphereLandscape = width > height && !isMoodMatrixEnabled;
+    const isSphereLandscape = !isWide && width > height && !isMoodMatrixEnabled;
+    const hasFourColumns = isWide && (!isSplit || width >= SPLIT_FOUR_COLUMNS_WIDTH);
     const isRecommendationVisible = isMoodMatrixEnabled || moodPhase === 'recommendation';
-    const footerSpace = footer ? FOOTER_SPACE : 0;
-    const sphereSize = isSphereLandscape ? Math.min(SPHERE_SIZE, Math.max(80, height - 175 - 60 * fontScale)) : SPHERE_SIZE;
+    // На большом экране содержимое стоит по центру: место под плашку держим всегда, чтобы оно не сдвигалось.
+    const footerSpace = footer || isWide ? FOOTER_SPACE : 0;
+    const getSphereSize = () => {
+        if (isWide) return Math.max(SPHERE_SIZE, Math.min(WIDE_SPHERE_SIZE, height * (isSplit ? 0.34 : 0.22)));
+        return isSphereLandscape ? Math.min(SPHERE_SIZE, Math.max(80, height - 175 - 60 * fontScale)) : SPHERE_SIZE;
+    };
+    const sphereSize = getSphereSize();
 
     const handleFrameLayout = () => {
         if (Platform.OS !== 'ios') return;
@@ -161,7 +172,7 @@ const SessionHome: React.FC<SessionHomeProps> = ({
     };
 
     const moodSection = (
-        <View style={[styles.moodSection, isMoodMatrixEnabled && styles.matrixSection, isSphereLandscape && styles.sphereSectionLandscape]}>
+        <View style={[styles.moodSection, isMoodMatrixEnabled && styles.matrixSection, isSphereLandscape && styles.sphereSectionLandscape, isSplit && styles.splitMoodSection]}>
             {!isMoodMatrixEnabled && <View pointerEvents="none" style={styles.sphereGlow} />}
             {isMoodMatrixEnabled ? (
                 <MoodMatrix
@@ -179,7 +190,7 @@ const SessionHome: React.FC<SessionHomeProps> = ({
                     onRotationEnd={handleRotationEnd}
                 />
             )}
-            <Text accessibilityRole="header" style={styles.moodLabel}>{moodLabel}</Text>
+            <Text accessibilityRole="header" style={[styles.moodLabel, isWide && styles.wideMoodLabel]}>{moodLabel}</Text>
             <View collapsable={false} style={[styles.recommendationSlot, !isMoodMatrixEnabled && styles.sphereRecommendationSlot]}>
                 {!isMoodMatrixEnabled && moodIndex === undefined && (
                     <Text style={styles.moodHint}>{t('mood.sphere.hint')}</Text>
@@ -207,7 +218,7 @@ const SessionHome: React.FC<SessionHomeProps> = ({
     );
 
     const sceneSections = (
-        <View style={[styles.sceneSections, isMoodMatrixEnabled && styles.matrixSceneSections, isSphereLandscape && styles.sceneSectionsLandscape]}>
+        <View style={[styles.sceneSections, isMoodMatrixEnabled && styles.matrixSceneSections, (isSphereLandscape || isSplit) && styles.sceneSectionsLandscape]}>
             {(isLoading || error) && (
                 <View style={styles.status}>
                     {isLoading && <Text accessibilityLiveRegion="polite" style={styles.secondary}>{t('home.loading')}</Text>}
@@ -221,7 +232,7 @@ const SessionHome: React.FC<SessionHomeProps> = ({
                         const isPlaying = scene.id === activeSceneId;
                         const backgroundColor = SCENE_TILE_BACKGROUNDS[scene.id] ?? styles.sceneTile.backgroundColor;
                         return (
-                            <View key={scene.id} style={styles.sceneColumn}>
+                            <View key={scene.id} style={[styles.sceneColumn, hasFourColumns && styles.fourColumns]}>
                                 <Pressable
                                     accessibilityRole="button"
                                     accessibilityLabel={scene.name}
@@ -229,7 +240,10 @@ const SessionHome: React.FC<SessionHomeProps> = ({
                                     accessibilityState={{ selected: isPlaying, disabled: areActionsDisabled }}
                                     disabled={areActionsDisabled}
                                     onPress={() => onSelectScene(scene)}
-                                    style={({ pressed }) => [styles.sceneTile, { backgroundColor }, isPlaying && styles.activeTile, pressed && styles.dimmed]}
+                                    style={({ pressed }) => [
+                                        styles.sceneTile, isWide && styles.wideTile, hasFourColumns && styles.fourColumnsTile,
+                                        { backgroundColor }, isPlaying && styles.activeTile, pressed && styles.dimmed,
+                                    ]}
                                 >
                                     <SceneTileArtwork {...{ scene, localMinute }} />
                                     <View style={styles.sceneCaption}>
@@ -287,10 +301,10 @@ const SessionHome: React.FC<SessionHomeProps> = ({
                 scrollEnabled={!isAdjustingMood}
                 scrollIndicatorInsets={{ bottom: bottomInset }}
                 style={[styles.scroll, { bottom: -bottomInset }]}
-                contentContainerStyle={[styles.content, { paddingBottom: CONTENT_BOTTOM_PADDING + bottomInset + footerSpace }]}
+                contentContainerStyle={[styles.content, isWide && styles.wideContent, { paddingBottom: CONTENT_BOTTOM_PADDING + bottomInset + footerSpace }]}
             >
                 {header}
-                <View style={[styles.body, isSphereLandscape && styles.bodyLandscape, isMoodMatrixEnabled && styles.matrixBody]}>
+                <View style={[styles.body, isSphereLandscape && styles.bodyLandscape, isMoodMatrixEnabled && styles.matrixBody, isWide && styles.wideBody, isSplit && styles.splitBody]}>
                     {moodSection}
                     {sceneSections}
                 </View>

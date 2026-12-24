@@ -18,7 +18,30 @@ target 'CuddleLamp' do
   end
   pod "CuddleLampAudio/#{audio_variant}", :path => '..'
 
+  script_phase :name => 'Fix Catalyst Frameworks',
+               :script => 'bash "${PODS_ROOT}/../../scripts/fix-catalyst-frameworks.sh"',
+               :execution_position => :before_compile,
+               :always_out_of_date => '1'
+
   post_install do |installer|
-    react_native_post_install(installer, config[:reactNativePath], :mac_catalyst_enabled => false)
+    react_native_post_install(installer, config[:reactNativePath], :mac_catalyst_enabled => true)
+
+    # Для Catalyst Xcode выводит минимум macOS из минимума iOS. Из 15.1, который стоит у подов, получается
+    # неподдерживаемый 10.15, поэтому поды собираются с тем же минимумом, что и приложение.
+    installer.pods_project.targets.each do |target|
+      target.build_configurations.each do |configuration|
+        configuration.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '16.4'
+      end
+    end
+
+    # Под Catalyst Reanimated подключает AppKit после using namespace facebook::react, и Rect и Point из старых
+    # заголовков macOS становятся неоднозначными. Подключаем эти заголовки первыми.
+    installer.pods_project.targets.select { |target| target.name == 'RNReanimated' }.each do |target|
+      target.build_configurations.each do |configuration|
+        flags = Array(configuration.build_settings['OTHER_CPLUSPLUSFLAGS'] || '$(inherited)')
+        configuration.build_settings['OTHER_CPLUSPLUSFLAGS[sdk=macosx*]'] =
+          flags + ['-include', 'ApplicationServices/ApplicationServices.h']
+      end
+    end
   end
 end

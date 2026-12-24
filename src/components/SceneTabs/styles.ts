@@ -3,6 +3,9 @@ import { colors } from '../../theme';
 
 const styles = StyleSheet.create({
     bar: {
+        width: '100%',
+        maxWidth: 600,
+        alignSelf: 'center',
         flexDirection: 'row',
         alignItems: 'stretch',
         padding: 4,

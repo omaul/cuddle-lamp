@@ -18,6 +18,10 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         options connectionOptions: UIScene.ConnectionOptions
     ) {
         guard let windowScene = scene as? UIWindowScene else { return }
+        #if targetEnvironment(macCatalyst)
+        windowScene.sizeRestrictions?.minimumSize = CGSize(width: 420, height: 640)
+        windowScene.titlebar?.titleVisibility = .hidden
+        #endif
         let delegate = ReactNativeDelegate()
         delegate.dependencyProvider = RCTAppDependencyProvider()
         let factory = RCTReactNativeFactory(delegate: delegate)

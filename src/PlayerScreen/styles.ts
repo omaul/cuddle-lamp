@@ -14,6 +14,7 @@ const styles = StyleSheet.create({
         paddingVertical: 8,
         gap: 8,
     },
+    wideContent: { maxWidth: 1240, paddingHorizontal: 32, paddingVertical: 16, gap: 16 },
     homeContent: { paddingHorizontal: 0, paddingVertical: 0 },
 });
 

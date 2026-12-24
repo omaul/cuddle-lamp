@@ -80,5 +80,5 @@ export default StyleSheet.create({
         borderRadius: 220,
     },
     barRow: { ...fill, flexDirection: 'row', justifyContent: 'center', alignItems: 'center' },
-    bar: { width: 3, borderRadius: 2, backgroundColor: '#ffdbb0' },
+    bar: { borderRadius: 2, backgroundColor: '#ffdbb0' },
 });

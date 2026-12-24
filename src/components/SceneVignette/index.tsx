@@ -37,6 +37,7 @@ interface RippleProps extends ArtworkProps {
 
 interface PulseBarProps {
     index: number;
+    width: number;
     height: number;
     motion: SharedValue<number>;
 }
@@ -57,6 +58,10 @@ const RAIN_GRAINS = Array.from({ length: 94 }, (_, index) => {
 });
 const BAR_COUNT = 21;
 const BAR_INDICES = Array.from({ length: BAR_COUNT }, (_, index) => index);
+// На телефоне картинка не шире 342, на большом экране растёт вместе с местом под неё.
+const BASE_FRAME_WIDTH = 342;
+const MAX_FRAME_WIDTH = 640;
+const BASE_BAR_WIDTH = 3;
 const HEIGHT_BY_SCENE = { rain: 0.76, groove: 0.75, 'night-train': 0.66 };
 
 export function isVignetteScene(sceneId: string | null): sceneId is VignetteScene {
@@ -118,7 +123,7 @@ const Rain: React.FC<ArtworkProps> = ({ width, height, motion }) => {
     );
 };
 
-const PulseBar: React.FC<PulseBarProps> = ({ index, height, motion }) => {
+const PulseBar: React.FC<PulseBarProps> = ({ index, width, height, motion }) => {
     const distance = Math.abs(index - (BAR_COUNT - 1) / 2) / ((BAR_COUNT - 1) / 2);
     const contour = (1 - distance) ** 0.8;
     const variation = 0.62 + 0.38 * Math.sin(index * 1.31) ** 2;
@@ -129,10 +134,11 @@ const PulseBar: React.FC<PulseBarProps> = ({ index, height, motion }) => {
             transform: [{ scaleY: 1 + pulse * (0.35 + contour * 0.85) }],
         };
     });
-    return <Animated.View style={[styles.bar, { height: 4 + height * 0.29 * contour * variation }, animation]} />;
+    return <Animated.View style={[styles.bar, { width, height: 4 + height * 0.29 * contour * variation }, animation]} />;
 };
 
 const Groove: React.FC<ArtworkProps> = ({ width, height, motion }) => {
+    const barWidth = BASE_BAR_WIDTH * Math.max(1, width / BASE_FRAME_WIDTH);
     const halo = useAnimatedStyle(() => {
         const pulse = motion.get();
         return { opacity: 0.65 + 0.29 * pulse, transform: [{ scale: 1 + 0.08 * pulse }] };
@@ -146,7 +152,7 @@ const Groove: React.FC<ArtworkProps> = ({ width, height, motion }) => {
                 <View style={styles.orbitInner} />
             </Animated.View>
             <View style={[styles.barRow, { gap: width * 0.013 }]}>
-                {BAR_INDICES.map(index => <PulseBar key={index} {...{ index, height, motion }} />)}
+                {BAR_INDICES.map(index => <PulseBar key={index} width={barWidth} {...{ index, height, motion }} />)}
             </View>
         </>
     );
@@ -177,7 +183,7 @@ const SceneVignette: React.FC<VignetteProps> = ({
 
     const Artwork = isRain ? Rain : Groove;
     const ratio = HEIGHT_BY_SCENE[sceneId];
-    const frameWidth = Math.min(342, width * 0.96, height * 0.95 / ratio);
+    const frameWidth = Math.min(Math.max(BASE_FRAME_WIDTH, Math.min(MAX_FRAME_WIDTH, width * 0.72)), width * 0.96, height * 0.95 / ratio);
     const frameHeight = frameWidth * ratio;
     return (
         <View style={[styles.positioned, {

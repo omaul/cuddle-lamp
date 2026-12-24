@@ -9,6 +9,7 @@ import SceneVisual, { type SceneVisualInput } from '../components/SceneVisual';
 import type { Scene } from '../player/catalog';
 import type { PlayerSnapshot, PlayerStatus, SessionStageId } from '../player/Player';
 import type { SessionOptions } from '../player/sessions';
+import { useScreenLayout } from '../useScreenLayout';
 import Header from './Header';
 import Home from './Home';
 import { getPlaybackState } from './lib/getPlaybackState';
@@ -82,6 +83,7 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
     onScenario,
     onImport,
 }) => {
+    const { isWide } = useScreenLayout();
     const isMotionAllowed = useMotionAllowed();
     const sheet = usePanelSheet(isMotionAllowed);
     const { localMinute, isForeground } = useSceneTime(snapshot.sceneId, isArtworkStatic);
@@ -267,7 +269,7 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
             >
                 {isShowingPlayer && !isTone && !isArtworkAboveControls && renderArtwork()}
                 <Overlay pointerEvents={contentPointerEvents} style={styles.screen}>
-                    <View pointerEvents={contentPointerEvents} style={[styles.content, isHome && styles.homeContent]}>
+                    <View pointerEvents={contentPointerEvents} style={[styles.content, isWide && styles.wideContent, isHome && styles.homeContent]}>
                         {!isHome && renderHeader()}
                         {renderMainView()}
                         {!isHome && (

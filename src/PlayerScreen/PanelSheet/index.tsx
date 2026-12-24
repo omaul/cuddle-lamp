@@ -2,6 +2,7 @@ import React, { useRef } from 'react';
 import { Animated, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { t } from '../../i18n';
 import Chevron from '../../components/Chevron';
+import { useScreenLayout } from '../../useScreenLayout';
 import Overlay from '../lib/Overlay';
 import styles from './styles';
 import type { PanelSheetState } from './usePanelSheet';
@@ -12,9 +13,10 @@ interface PanelSheetProps {
     children: React.ReactNode;
 }
 
-/** Выезжающий снизу лист: подложка, ручка, заголовок с кнопкой «Назад» и содержимое панели. */
+/** Выезжающий снизу лист, на большом экране — окно по центру: подложка, ручка, заголовок с кнопкой «Назад» и содержимое панели. */
 const PanelSheet: React.FC<PanelSheetProps> = ({ sheet, title, children }) => {
     const { openPanel, parentPanel, close, goBack, offset, resetOffset, panHandlers } = sheet;
+    const { isWide } = useScreenLayout();
     const gripStartY = useRef(0);
     const isScrollable = openPanel !== null && openPanel !== 'menu';
     const isSceneOrder = openPanel === 'sceneOrder';
@@ -25,7 +27,7 @@ const PanelSheet: React.FC<PanelSheetProps> = ({ sheet, title, children }) => {
             <KeyboardAvoidingView
                 behavior={Platform.OS === 'ios' ? 'padding' : undefined}
                 enabled={openPanel === 'timer' || openPanel === 'scenarioSetup'}
-                style={styles.layout}
+                style={[styles.layout, isWide && styles.layoutWide]}
             >
                 <Animated.View pointerEvents="none" style={[styles.backdrop, { opacity: sheet.backdropOpacity }]} />
                 <Pressable
@@ -35,7 +37,7 @@ const PanelSheet: React.FC<PanelSheetProps> = ({ sheet, title, children }) => {
                     style={styles.dismissArea}
                 />
                 <Animated.View
-                    style={[styles.sheet, { transform: [{ translateY: sheet.translateY }] }]}
+                    style={[styles.sheet, isWide && styles.sheetWide, { transform: [{ translateY: sheet.translateY }] }]}
                     accessibilityViewIsModal
                     onAccessibilityEscape={goBack}
                     {...(isScrollable ? {} : panHandlers)}

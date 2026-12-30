@@ -70,26 +70,10 @@
     "scenarioSetup.start": "开始",
     "scenarioSetup.starting": "正在开始…",
 
-    "mood.anxious": "焦虑",
-    "mood.focused": "专注",
-    "mood.uplifted": "振奋",
-    "mood.scattered": "分心",
-    "mood.calm": "平静",
-    "mood.light": "轻松",
-    "mood.tired": "疲惫",
-    "mood.sleepy": "困倦",
-    "mood.cozy": "惬意",
-    "mood.question": "你现在心情如何？",
-    "mood.sphere": "心情球",
-    "mood.sphere.hint": "向任意方向转动心情球",
-
     "home.listen": "聆听“{name}”",
     "home.loading": "正在载入声音…",
     "home.scenes": "场景",
     "home.scene.hint": "打开场景并播放声音",
-    "home.scenarios": "快捷流程",
-    "home.scenarios.configure": "自定",
-    "home.scenarios.configure.accessibility": "自定流程",
 
     "tabs.accessibility": "声音场景",
     "tabs.home": "首页",
@@ -146,8 +130,6 @@
     "timer.set": "设定",
 
     "settings.title": "设置",
-    "settings.moodMatrix": "心情网格",
-    "settings.moodMatrix.hint": "在首页上取代心情球",
     "settings.staticArtwork": "静态画面",
 
     "sceneOrder.title": "场景顺序",

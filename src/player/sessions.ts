@@ -4,6 +4,9 @@ import authoredFocus from '../../scenarios/focus-break.json';
 import eveningScene from '../../scenes/evening-lamp.json';
 import { localizeScene, type Scene } from './catalog';
 
+/** Сценарии пока убраны из интерфейса целиком: true вернёт их в меню, боковую полосу и строку меню на Mac. */
+export const ARE_SCENARIOS_VISIBLE: boolean = false;
+
 export const EVENING_DURATIONS = [10, 20, 40] as const;
 export const DEFAULT_EVENING_SESSION = { kind: 'evening', minutes: 20, finale: 'silence' } as const;
 export const DEFAULT_FOCUS_SESSION = { kind: 'focus', workMinutes: 25, breakMinutes: 5 } as const;

@@ -70,26 +70,10 @@
     "scenarioSetup.start": "Başlat",
     "scenarioSetup.starting": "Başlatılıyor…",
 
-    "mood.anxious": "Kaygılı",
-    "mood.focused": "Odaklanmış",
-    "mood.uplifted": "Coşkulu",
-    "mood.scattered": "Dalgın",
-    "mood.calm": "Sakin",
-    "mood.light": "Keyifli",
-    "mood.tired": "Yorgun",
-    "mood.sleepy": "Uykulu",
-    "mood.cozy": "Sıcacık",
-    "mood.question": "Nasıl hissediyorsunuz?",
-    "mood.sphere": "Ruh hali küresi",
-    "mood.sphere.hint": "Küreyi istediğiniz yöne çevirin",
-
     "home.listen": "Dinle: “{name}”",
     "home.loading": "Ses yükleniyor…",
     "home.scenes": "Sahneler",
     "home.scene.hint": "Sahneyi açar ve sesi başlatır",
-    "home.scenarios": "Hızlı rutinler",
-    "home.scenarios.configure": "Özelleştir",
-    "home.scenarios.configure.accessibility": "Rutinleri özelleştir",
 
     "tabs.accessibility": "Ses sahneleri",
     "tabs.home": "Ana sayfa",
@@ -146,8 +130,6 @@
     "timer.set": "Ayarla",
 
     "settings.title": "Ayarlar",
-    "settings.moodMatrix": "Ruh hali tablosu",
-    "settings.moodMatrix.hint": "Ana sayfada kürenin yerini alır",
     "settings.staticArtwork": "Hareketsiz görünüm",
 
     "sceneOrder.title": "Sahne sırası",

@@ -12,12 +12,8 @@
 		A03F0C010000000000000001 /* SceneDrawing.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A03F0C000000000000000001 /* SceneDrawing.cpp */; };
 		A05F0C010000000000000001 /* FocusGallery.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A05F0C000000000000000001 /* FocusGallery.cpp */; };
 		A06F0C010000000000000000 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = A06F0C000000000000000000 /* AppIcon.icon */; };
-		A09F0C010000000000000000 /* MoodGlassComponentView.mm in Sources */ = {isa = PBXBuildFile; fileRef = A09F0C000000000000000000 /* MoodGlassComponentView.mm */; settings = {COMPILER_FLAGS = "-fobjc-arc"; }; };
-		A10F0C010000000000000000 /* MoodGlass.metal in Resources */ = {isa = PBXBuildFile; fileRef = A10F0C000000000000000000 /* MoodGlass.metal */; };
-		B10000000000000000000000 /* MetalKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B11000000000000000000000 /* MetalKit.framework */; };
 		B13F0C010000000000000000 /* AppIconModule.mm in Sources */ = {isa = PBXBuildFile; fileRef = B13F0C000000000000000000 /* AppIconModule.mm */; settings = {COMPILER_FLAGS = "-fobjc-arc"; }; };
 		B16F0C010000000000000000 /* AlternateIcons.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B16F0C000000000000000000 /* AlternateIcons.xcassets */; };
-		B20000000000000000000000 /* Metal.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B21000000000000000000000 /* Metal.framework */; };
 		C78EBC010000000000000000 /* ThermalMatterView.mm in Sources */ = {isa = PBXBuildFile; fileRef = C78EBC000000000000000000 /* ThermalMatterView.mm */; settings = {COMPILER_FLAGS = "-fobjc-arc"; }; };
 		D20F0C010000000000000000 /* Spiral.icon in Resources */ = {isa = PBXBuildFile; fileRef = D20F0C000000000000000000 /* Spiral.icon */; };
 		D21F0C010000000000000000 /* Bloom.icon in Resources */ = {isa = PBXBuildFile; fileRef = D21F0C000000000000000000 /* Bloom.icon */; };
@@ -42,12 +38,8 @@
 		A05F0C000000000000000001 /* FocusGallery.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = FocusGallery.cpp; sourceTree = "<group>"; };
 		A05F0C000000000000000002 /* FocusGallery.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = FocusGallery.h; sourceTree = "<group>"; };
 		A06F0C000000000000000000 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AppIcon.icon; sourceTree = "<group>"; };
-		A09F0C000000000000000000 /* MoodGlassComponentView.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = MoodGlassComponentView.mm; sourceTree = "<group>"; };
-		A10F0C000000000000000000 /* MoodGlass.metal */ = {isa = PBXFileReference; explicitFileType = text; path = MoodGlass.metal; sourceTree = "<group>"; };
-		B11000000000000000000000 /* MetalKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = MetalKit.framework; path = System/Library/Frameworks/MetalKit.framework; sourceTree = SDKROOT; };
 		B13F0C000000000000000000 /* AppIconModule.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = AppIconModule.mm; sourceTree = "<group>"; };
 		B16F0C000000000000000000 /* AlternateIcons.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = AlternateIcons.xcassets; sourceTree = "<group>"; };
-		B21000000000000000000000 /* Metal.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Metal.framework; path = System/Library/Frameworks/Metal.framework; sourceTree = SDKROOT; };
 		C78EBC000000000000000000 /* ThermalMatterView.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = ThermalMatterView.mm; sourceTree = "<group>"; };
 		D20F0C000000000000000000 /* Spiral.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = Spiral.icon; sourceTree = "<group>"; };
 		D21F0C000000000000000000 /* Bloom.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = Bloom.icon; sourceTree = "<group>"; };
@@ -65,8 +57,6 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				B10000000000000000000000 /* MetalKit.framework in Frameworks */,
-				B20000000000000000000000 /* Metal.framework in Frameworks */,
 				FB5037632E1AE84AB7863989 /* libPods-CuddleLamp.a in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -104,8 +94,6 @@
 				A03F0C000000000000000000 /* LampSceneComponentView.mm */,
 				B13F0C000000000000000000 /* AppIconModule.mm */,
 				C78EBC000000000000000000 /* ThermalMatterView.mm */,
-				A09F0C000000000000000000 /* MoodGlassComponentView.mm */,
-				A10F0C000000000000000000 /* MoodGlass.metal */,
 				000000000000000000000007 /* Info.plist */,
 				0FEB5161647A301DFAEC01A8 /* PrivacyInfo.xcprivacy */,
 			);
@@ -123,8 +111,6 @@
 		9C0B7CF1D3844065D580C4D2 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
-				B11000000000000000000000 /* MetalKit.framework */,
-				B21000000000000000000000 /* Metal.framework */,
 				EB8212A7B4E87D6EC5E70F8C /* libPods-CuddleLamp.a */,
 			);
 			name = Frameworks;
@@ -210,7 +196,6 @@
 				D22F0C010000000000000000 /* Flow.icon in Resources */,
 				D23F0C010000000000000000 /* Embrace.icon in Resources */,
 				B16F0C010000000000000000 /* AlternateIcons.xcassets in Resources */,
-				A10F0C010000000000000000 /* MoodGlass.metal in Resources */,
 				E7876168DA3C8B8B8D9FF00E /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -315,7 +300,6 @@
 				A03F0C010000000000000000 /* LampSceneComponentView.mm in Sources */,
 				B13F0C010000000000000000 /* AppIconModule.mm in Sources */,
 				C78EBC010000000000000000 /* ThermalMatterView.mm in Sources */,
-				A09F0C010000000000000000 /* MoodGlassComponentView.mm in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

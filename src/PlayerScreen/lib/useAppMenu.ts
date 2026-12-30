@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { t } from '../../i18n';
 import NativeKeyboard from '../../native/specs/NativeKeyboard';
 import type { Scene } from '../../player/catalog';
+import { ARE_SCENARIOS_VISIBLE } from '../../player/sessions';
 
 const NUMBERED_SCENE_COUNT = 9;
 
@@ -15,7 +16,7 @@ export function useAppMenu(scenes: readonly Scene[], isPlaybackOn: boolean) {
                 items: [
                     { id: 'play', title: t(isPlaybackOn ? 'player.pause' : 'player.play') },
                     { id: 'timer', title: t('timer.title') },
-                    { id: 'scenarios', title: t('scenarios.title') },
+                    ...(ARE_SCENARIOS_VISIBLE ? [{ id: 'scenarios', title: t('scenarios.title') }] : []),
                     { id: 'home', title: t('player.home') },
                 ],
             },

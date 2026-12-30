@@ -70,26 +70,10 @@
     "scenarioSetup.start": "Start",
     "scenarioSetup.starting": "Starting…",
 
-    "mood.anxious": "Anxious",
-    "mood.focused": "Focused",
-    "mood.uplifted": "Uplifted",
-    "mood.scattered": "Scattered",
-    "mood.calm": "Calm",
-    "mood.light": "Lighthearted",
-    "mood.tired": "Tired",
-    "mood.sleepy": "Sleepy",
-    "mood.cozy": "Cozy",
-    "mood.question": "How are you feeling?",
-    "mood.sphere": "Mood sphere",
-    "mood.sphere.hint": "Turn the sphere in any direction",
-
     "home.listen": "Listen to “{name}”",
     "home.loading": "Loading sound…",
     "home.scenes": "Scenes",
     "home.scene.hint": "Opens the scene and starts the sound",
-    "home.scenarios": "Quick routines",
-    "home.scenarios.configure": "Customize",
-    "home.scenarios.configure.accessibility": "Customize routines",
 
     "tabs.accessibility": "Sound scenes",
     "tabs.home": "Home",
@@ -146,8 +130,6 @@
     "timer.set": "Set",
 
     "settings.title": "Settings",
-    "settings.moodMatrix": "Mood grid",
-    "settings.moodMatrix.hint": "Replaces the sphere on the home screen",
     "settings.staticArtwork": "Still visuals",
 
     "sceneOrder.title": "Scene order",

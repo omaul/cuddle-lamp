@@ -58,9 +58,6 @@
                 "LampSceneView": {
                     "className": "LampSceneComponentView"
                 },
-                "MoodGlassView": {
-                    "className": "MoodGlassComponentView"
-                },
                 "WindowMetricsView": {
                     "className": "WindowMetricsComponentView"
                 }

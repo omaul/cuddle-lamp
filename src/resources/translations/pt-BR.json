@@ -70,26 +70,10 @@
     "scenarioSetup.start": "Iniciar",
     "scenarioSetup.starting": "Iniciando…",
 
-    "mood.anxious": "Ansiedade",
-    "mood.focused": "Concentração",
-    "mood.uplifted": "Entusiasmo",
-    "mood.scattered": "Dispersão",
-    "mood.calm": "Calma",
-    "mood.light": "Leveza",
-    "mood.tired": "Cansaço",
-    "mood.sleepy": "Sonolência",
-    "mood.cozy": "Aconchego",
-    "mood.question": "Como você está se sentindo?",
-    "mood.sphere": "Esfera de humor",
-    "mood.sphere.hint": "Gire a esfera em qualquer direção",
-
     "home.listen": "Ouvir “{name}”",
     "home.loading": "Carregando o som…",
     "home.scenes": "Cenas",
     "home.scene.hint": "Abre a cena e ativa o som",
-    "home.scenarios": "Rotinas rápidas",
-    "home.scenarios.configure": "Personalizar",
-    "home.scenarios.configure.accessibility": "Personalizar rotinas",
 
     "tabs.accessibility": "Cenas sonoras",
     "tabs.home": "Início",
@@ -146,8 +130,6 @@
     "timer.set": "Definir",
 
     "settings.title": "Configurações",
-    "settings.moodMatrix": "Grade de humor",
-    "settings.moodMatrix.hint": "Substitui a esfera na tela principal",
     "settings.staticArtwork": "Visual estático",
 
     "sceneOrder.title": "Ordem das cenas",

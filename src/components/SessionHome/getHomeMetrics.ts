@@ -5,16 +5,13 @@ export const COLUMN_GAP = { compactLandscape: 16, regularLandscape: 32 };
 /** Плитка не должна стать уже 140, иначе подпись не помещается. */
 const FOUR_COLUMNS_MIN_WIDTH = 560;
 const LARGE_FOUR_COLUMNS_MIN_WIDTH = 860;
-const MOOD_COLUMN_SHARE = { compactLandscape: 0.4, regularLandscape: 0.36 };
-/** Свечение и поля вокруг шара. */
-const SPHERE_MARGIN = 48;
-/** Название настроения, подсказка и поля под шаром. */
-const MOOD_TEXT_HEIGHT = 160;
-const LARGE_MOOD_TEXT_HEIGHT = 220;
+const HERO_COLUMN_SHARE = { compactLandscape: 0.42, regularLandscape: 0.4 };
+/** Поля страницы над и под карточкой, когда она стоит сбоку от плиток. */
+const HERO_MARGIN = 40;
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 
-/** Размеры главной: шар растёт вместе со свободным местом, число плиток в ряду зависит от ширины сетки. */
+/** Размеры главной: карточка растёт вместе со свободным местом, число плиток в ряду зависит от ширины сетки. */
 export function getHomeMetrics(
     { kind, height, insets, isLargeText }: Pick<Layout, 'kind' | 'height' | 'insets' | 'isLargeText'>, contentWidth: number,
 ) {
@@ -23,20 +20,16 @@ export function getHomeMetrics(
 
     if (kind === 'compact' || kind === 'regular') {
         return {
-            moodWidth: contentWidth,
-            gridWidth: contentWidth,
-            sphereSize: Math.round(clamp(freeHeight * 0.235, 120, Math.min(300, contentWidth - SPHERE_MARGIN))),
+            heroWidth: contentWidth,
+            heroHeight: Math.round(clamp(freeHeight * 0.34, 200, 420)),
             hasFourColumns: contentWidth >= fourColumnsMinWidth,
         };
     }
 
-    const moodWidth = Math.round((contentWidth - COLUMN_GAP[kind]) * MOOD_COLUMN_SHARE[kind]);
-    const gridWidth = contentWidth - moodWidth - COLUMN_GAP[kind];
-    const textHeight = isLargeText ? LARGE_MOOD_TEXT_HEIGHT : MOOD_TEXT_HEIGHT;
+    const heroWidth = Math.round((contentWidth - COLUMN_GAP[kind]) * HERO_COLUMN_SHARE[kind]);
     return {
-        moodWidth,
-        gridWidth,
-        sphereSize: Math.round(clamp(Math.min(moodWidth - SPHERE_MARGIN, freeHeight - textHeight), 96, 420)),
-        hasFourColumns: gridWidth >= fourColumnsMinWidth,
+        heroWidth,
+        heroHeight: Math.round(clamp(Math.min(heroWidth * 1.15, freeHeight - HERO_MARGIN), 200, 620)),
+        hasFourColumns: contentWidth - heroWidth - COLUMN_GAP[kind] >= fourColumnsMinWidth,
     };
 }

@@ -70,26 +70,10 @@
     "scenarioSetup.start": "Starten",
     "scenarioSetup.starting": "Wird gestartet …",
 
-    "mood.anxious": "Unruhig",
-    "mood.focused": "Konzentriert",
-    "mood.uplifted": "Beflügelt",
-    "mood.scattered": "Zerstreut",
-    "mood.calm": "Ruhig",
-    "mood.light": "Unbeschwert",
-    "mood.tired": "Müde",
-    "mood.sleepy": "Schläfrig",
-    "mood.cozy": "Behaglich",
-    "mood.question": "Wie fühlst du dich?",
-    "mood.sphere": "Stimmungskugel",
-    "mood.sphere.hint": "Drehe die Kugel in eine beliebige Richtung",
-
     "home.listen": "„{name}“ anhören",
     "home.loading": "Klang wird geladen …",
     "home.scenes": "Szenen",
     "home.scene.hint": "Öffnet die Szene und startet die Wiedergabe",
-    "home.scenarios": "Schnelle Routinen",
-    "home.scenarios.configure": "Anpassen",
-    "home.scenarios.configure.accessibility": "Routinen anpassen",
 
     "tabs.accessibility": "Klangszenen",
     "tabs.home": "Start",
@@ -146,8 +130,6 @@
     "timer.set": "Festlegen",
 
     "settings.title": "Einstellungen",
-    "settings.moodMatrix": "Stimmungsraster",
-    "settings.moodMatrix.hint": "Ersetzt die Kugel auf der Startseite",
     "settings.staticArtwork": "Statische Szenenbilder",
 
     "sceneOrder.title": "Reihenfolge der Szenen",

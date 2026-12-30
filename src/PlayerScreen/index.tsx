@@ -14,7 +14,7 @@ import { PAGE_PADDING, getRailWidth } from '../layout/metrics';
 import type { Area } from '../layout/types';
 import { getSceneType, type Scene } from '../player/catalog';
 import type { PlayerSnapshot, PlayerStatus, SessionStageId } from '../player/Player';
-import type { SessionOptions } from '../player/sessions';
+import { ARE_SCENARIOS_VISIBLE, type SessionOptions } from '../player/sessions';
 import Header from './Header';
 import Home from './Home';
 import { getPlaybackState } from './lib/getPlaybackState';
@@ -38,6 +38,9 @@ const SCREEN_EXIT = FadeOut.duration(180).easing(Easing.in(Easing.quad));
 
 type MainView = 'home' | 'player' | 'more';
 
+/** Без сценариев в меню остались бы одни настройки, поэтому кнопка в шапке открывает их сразу. */
+const MENU_PANEL = ARE_SCENARIOS_VISIBLE ? 'menu' : 'settings';
+
 interface PlayerScreenProps {
     scenes: readonly Scene[];
     snapshot: PlayerSnapshot;
@@ -46,8 +49,6 @@ interface PlayerScreenProps {
     error?: string;
     isArtworkStatic: boolean;
     onArtworkStatic: (value: boolean) => void;
-    isMoodMatrixEnabled: boolean;
-    onMoodMatrix: (value: boolean) => void;
     isSceneOrderDefault: boolean;
     onSceneOrder: (ids: readonly string[]) => void;
     onScene: (scene: Scene, shouldPlay?: boolean) => Promise<boolean>;
@@ -72,8 +73,6 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
     error,
     isArtworkStatic,
     onArtworkStatic,
-    isMoodMatrixEnabled,
-    onMoodMatrix,
     isSceneOrderDefault,
     onSceneOrder,
     onScene,
@@ -95,10 +94,9 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
     const sheet = usePanelSheet(isMotionAllowed);
     const { localMinute, isForeground } = useSceneTime(snapshot.sceneId, isArtworkStatic);
     const [mainView, setMainView] = useState<MainView>('home');
-    const [homeMoodIndex, setHomeMoodIndex] = useState<number>();
-    const [nowPlayingDock, setNowPlayingDock] = useState<NowPlayingDock>({ side: 'right', offsetY: 0 });
     const [selectedKnobBySceneId, setSelectedKnobBySceneId] = useState<Record<string, string>>({});
     const [isSelectingScene, setIsSelectingScene] = useState(false);
+    const [miniPlayerDock, setMiniPlayerDock] = useState<NowPlayingDock>({ side: 'right', offsetY: 0 });
     const [hasPlayback, setHasPlayback] = useState(false);
     const [hasOpenedPlayer, setHasOpenedPlayer] = useState(false);
     const [minutesInput, setMinutesInput] = useState('');
@@ -132,13 +130,15 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
     const sceneType = getSceneType(snapshot.sceneId);
     const isTimerInline = sheet.shell === 'inline';
 
-    const homeScenes = lastScene && !scenes.some(item => item.id === lastScene.id) ? [...scenes, lastScene] : scenes;
-
-    // Мини-плеер появляется, когда что-то заиграло, и остаётся на паузе, чтобы было куда вернуться.
+    // Мини-плеер нужен, когда что-то уже играло, и остаётся на паузе, чтобы было куда вернуться.
     if ((isPlaying || session) && !hasPlayback) {
         setHasPlayback(true);
     }
-    const isNowPlayingVisible = hasPlayback && snapshot.sceneId !== null && snapshot.status !== 'error' && !isStoppedSession;
+    const hasMiniPlayer = hasPlayback && snapshot.sceneId !== null && snapshot.status !== 'error' && !isStoppedSession;
+
+    // На карточке главной стоит то, что загружено в плеер. После сеанса там остаётся его звук,
+    // отдельно его не включить, поэтому карточка возвращается к последней сцене.
+    const nextHomeScene = isStoppedSession ? lastScene ?? scenes[0] : undefined;
 
     // Картинку создаём при первом входе в плеер и дальше не пересоздаём.
     if (isShowingPlayer && !hasOpenedPlayer) {
@@ -169,7 +169,7 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
         return didStart;
     };
 
-    const handleSelectScene = async (nextScene: Scene, shouldPlay = false) => {
+    const handleSelectScene = async (nextScene: Scene, shouldPlay = false, shouldOpenPlayer = true) => {
         if (isSceneSelectionPending.current || isStartingScenario) {
             return;
         }
@@ -184,7 +184,7 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
         setIsSelectingScene(true);
         try {
             if (session && !(await confirmSceneChange(nextScene.name))) return;
-            if (await onScene(nextScene, shouldPlay)) {
+            if (await onScene(nextScene, shouldPlay) && shouldOpenPlayer) {
                 setMainView('player');
             }
         } finally {
@@ -210,7 +210,9 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
     };
 
     const handleTogglePlaying = () => {
-        if (canPlay) onPlaying(!isPlaybackOn);
+        if (!canPlay) return;
+        if (isHome && nextHomeScene) handleSelectScene(nextHomeScene, true, false);
+        else onPlaying(!isPlaybackOn);
     };
 
     useKeyboard({
@@ -239,9 +241,10 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
             isHome={isHome}
             isFloating={isLandscape && !isHome}
             isMenuTransparent={isShowingPlayer && sceneType.controls === 'choice'}
-            isMenuExpanded={sheet.openPanel === 'menu' || sheet.parentPanel !== undefined}
+            menuTitle={t(ARE_SCENARIOS_VISIBLE ? 'player.menu' : 'settings.title')}
+            isMenuExpanded={sheet.openPanel === MENU_PANEL || sheet.parentPanel !== undefined}
             onHomePress={handleHome}
-            onMenuPress={() => sheet.start('menu')}
+            onMenuPress={() => sheet.start(MENU_PANEL)}
         />
     );
 
@@ -280,25 +283,22 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
                     header={hasRail ? undefined : renderHeader()}
                     width={mainWidth}
                     startInset={startInset}
-                    scenes={homeScenes}
+                    scenes={scenes}
                     snapshot={snapshot}
-                    sceneName={sceneName}
+                    scene={scene ?? lastScene}
+                    sceneName={snapshot.sceneId === null && lastScene ? lastScene.name : sceneName}
+                    nextScene={nextHomeScene}
                     localMinute={localMinute}
-                    moodIndex={homeMoodIndex}
-                    onChangeMood={setHomeMoodIndex}
-                    isMoodMatrixEnabled={isMoodMatrixEnabled}
                     isBusy={isStartingScenario || isSelectingScene}
                     isMotionAllowed={isMotionAllowed}
                     isArtworkAnimated={isForeground && isMotionAllowed && !isArtworkStatic}
                     error={error}
-                    isNowPlayingVisible={isNowPlayingVisible}
-                    nowPlayingDock={nowPlayingDock}
-                    onNowPlayingDock={setNowPlayingDock}
-                    onPlaying={onPlaying}
+                    hasMiniPlayer={hasMiniPlayer}
+                    miniPlayerDock={miniPlayerDock}
+                    onMiniPlayerDock={setMiniPlayerDock}
+                    onTogglePlaying={handleTogglePlaying}
                     onOpenPlayer={() => setMainView('player')}
                     onPlayScene={next => { handleSelectScene(next, true); }}
-                    onStartScenario={options => { handleStartScenario(options); }}
-                    onConfigureScenarios={() => sheet.start('scenarios')}
                 />
             );
         }
@@ -375,7 +375,7 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
                             hasLabels: isSpacious,
                             isHome,
                             onHomePress: handleHome,
-                            onScenariosPress: () => sheet.start('scenarios'),
+                            onScenariosPress: ARE_SCENARIOS_VISIBLE ? () => sheet.start('scenarios') : undefined,
                             onSettingsPress: () => sheet.start('settings'),
                         }}
                     />
@@ -425,8 +425,6 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
                 onSceneOrder={onSceneOrder}
                 isArtworkStatic={isArtworkStatic}
                 onArtworkStatic={onArtworkStatic}
-                isMoodMatrixEnabled={isMoodMatrixEnabled}
-                onMoodMatrix={onMoodMatrix}
                 isStartingScenario={isStartingScenario}
                 error={error}
                 onStartScenario={handleStartScenario}

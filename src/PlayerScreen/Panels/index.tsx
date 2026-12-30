@@ -39,8 +39,6 @@ interface PanelsProps {
     onSceneOrder: (ids: readonly string[]) => void;
     isArtworkStatic: boolean;
     onArtworkStatic: (value: boolean) => void;
-    isMoodMatrixEnabled: boolean;
-    onMoodMatrix: (value: boolean) => void;
     isStartingScenario: boolean;
     error?: string;
     onStartScenario: (options: SessionOptions) => Promise<boolean>;
@@ -62,8 +60,6 @@ const Panels: React.FC<PanelsProps> = ({
     onSceneOrder,
     isArtworkStatic,
     onArtworkStatic,
-    isMoodMatrixEnabled,
-    onMoodMatrix,
     isStartingScenario,
     error,
     onStartScenario,
@@ -100,8 +96,6 @@ const Panels: React.FC<PanelsProps> = ({
                     <SettingsPanel
                         isArtworkStatic={isArtworkStatic}
                         onArtworkStatic={onArtworkStatic}
-                        isMoodMatrixEnabled={isMoodMatrixEnabled}
-                        onMoodMatrix={onMoodMatrix}
                         hasAppIcons={appIcon.currentIcon !== null}
                         hasTools={__DEV__ && (onScenario !== undefined || onImport !== undefined)}
                         onOpen={sheet.open}

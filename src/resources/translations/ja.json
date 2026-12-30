@@ -70,26 +70,10 @@
     "scenarioSetup.start": "開始",
     "scenarioSetup.starting": "開始中…",
 
-    "mood.anxious": "不安",
-    "mood.focused": "集中",
-    "mood.uplifted": "高揚",
-    "mood.scattered": "散漫",
-    "mood.calm": "落ち着き",
-    "mood.light": "軽やかさ",
-    "mood.tired": "疲れ",
-    "mood.sleepy": "眠気",
-    "mood.cozy": "心地よさ",
-    "mood.question": "今の気分は？",
-    "mood.sphere": "気分の球体",
-    "mood.sphere.hint": "球体を好きな方向に回してください",
-
     "home.listen": "「{name}」を聴く",
     "home.loading": "音を読み込み中…",
     "home.scenes": "シーン",
     "home.scene.hint": "シーンを開いて音を再生します",
-    "home.scenarios": "クイックルーティン",
-    "home.scenarios.configure": "カスタマイズ",
-    "home.scenarios.configure.accessibility": "ルーティンをカスタマイズ",
 
     "tabs.accessibility": "サウンドシーン",
     "tabs.home": "ホーム",
@@ -146,8 +130,6 @@
     "timer.set": "セット",
 
     "settings.title": "設定",
-    "settings.moodMatrix": "気分のグリッド",
-    "settings.moodMatrix.hint": "ホーム画面の球体の代わりに表示します",
     "settings.staticArtwork": "静止画で表示",
 
     "sceneOrder.title": "シーンの並び順",

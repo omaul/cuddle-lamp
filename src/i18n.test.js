@@ -49,7 +49,7 @@ test.each(LANGUAGES)('%s: в сценах и сценариях для движ�
         expect(names.filter(name => /[а-яё]/i.test(name))).toEqual([]);
     }
     expect(evening.scenario.name).toBe(evening.scenes[0].name);
-    expect(t('mood.calm')).toBeTruthy();
+    expect(t('home.scenes')).toBeTruthy();
 });
 
 test('русские названия совпадают с авторскими в JSON, которые видит студия', () => {

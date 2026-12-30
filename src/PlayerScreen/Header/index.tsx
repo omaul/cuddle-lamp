@@ -11,13 +11,15 @@ interface HeaderProps {
     isFloating?: boolean;
     /** Поверх картинки во весь экран у кнопки меню нет подложки. */
     isMenuTransparent?: boolean;
+    /** Меню или сразу настройки, если выбирать больше не из чего. */
+    menuTitle: string;
     isMenuExpanded: boolean;
     onHomePress: () => void;
     onMenuPress: () => void;
 }
 
 const Header: React.FC<HeaderProps> = ({
-    isHome, isFloating = false, isMenuTransparent = false, isMenuExpanded, onHomePress, onMenuPress,
+    isHome, isFloating = false, isMenuTransparent = false, menuTitle, isMenuExpanded, onHomePress, onMenuPress,
 }) => (
     <View pointerEvents="box-none" style={[styles.header, isHome && styles.homeHeader]}>
         {isHome ? (
@@ -35,7 +37,7 @@ const Header: React.FC<HeaderProps> = ({
         )}
         <Touchable
             accessibilityRole="button"
-            accessibilityLabel={t('player.menu')}
+            accessibilityLabel={menuTitle}
             accessibilityState={{ expanded: isMenuExpanded }}
             onPress={onMenuPress}
             style={[styles.menuButton, isMenuTransparent && styles.transparentMenuButton]}

@@ -70,26 +70,10 @@
     "scenarioSetup.start": "Запустить",
     "scenarioSetup.starting": "Запуск…",
 
-    "mood.anxious": "Тревожность",
-    "mood.focused": "Собранность",
-    "mood.uplifted": "Воодушевление",
-    "mood.scattered": "Рассеянность",
-    "mood.calm": "Спокойствие",
-    "mood.light": "Лёгкость",
-    "mood.tired": "Усталость",
-    "mood.sleepy": "Сонливость",
-    "mood.cozy": "Уют",
-    "mood.question": "Как ваше настроение?",
-    "mood.sphere": "Шар настроения",
-    "mood.sphere.hint": "Поверните шар в любую сторону",
-
     "home.listen": "Слушать «{name}»",
     "home.loading": "Загрузка звука…",
     "home.scenes": "Сцены",
     "home.scene.hint": "Открывает сцену и включает звук",
-    "home.scenarios": "Быстрые сценарии",
-    "home.scenarios.configure": "Настроить",
-    "home.scenarios.configure.accessibility": "Настроить сценарии",
 
     "tabs.accessibility": "Звуковые сцены",
     "tabs.home": "Главная",
@@ -146,8 +130,6 @@
     "timer.set": "Установить",
 
     "settings.title": "Настройки",
-    "settings.moodMatrix": "Матрица настроений",
-    "settings.moodMatrix.hint": "Заменяет шар на главном экране",
     "settings.staticArtwork": "Статичный облик",
 
     "sceneOrder.title": "Порядок сцен",

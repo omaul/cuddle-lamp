@@ -70,26 +70,10 @@
     "scenarioSetup.start": "Démarrer",
     "scenarioSetup.starting": "Démarrage…",
 
-    "mood.anxious": "Anxiété",
-    "mood.focused": "Concentration",
-    "mood.uplifted": "Entrain",
-    "mood.scattered": "Dispersion",
-    "mood.calm": "Calme",
-    "mood.light": "Légèreté",
-    "mood.tired": "Fatigue",
-    "mood.sleepy": "Somnolence",
-    "mood.cozy": "Cocooning",
-    "mood.question": "Comment vous sentez-vous ?",
-    "mood.sphere": "Sphère des humeurs",
-    "mood.sphere.hint": "Tournez la sphère dans n’importe quelle direction",
-
     "home.listen": "Écouter « {name} »",
     "home.loading": "Chargement du son…",
     "home.scenes": "Ambiances",
     "home.scene.hint": "Ouvre l’ambiance et lance le son",
-    "home.scenarios": "Routines rapides",
-    "home.scenarios.configure": "Configurer",
-    "home.scenarios.configure.accessibility": "Configurer les routines",
 
     "tabs.accessibility": "Ambiances sonores",
     "tabs.home": "Accueil",
@@ -146,8 +130,6 @@
     "timer.set": "Régler",
 
     "settings.title": "Réglages",
-    "settings.moodMatrix": "Grille des humeurs",
-    "settings.moodMatrix.hint": "Remplace la sphère sur la page d’accueil",
     "settings.staticArtwork": "Visuel fixe",
 
     "sceneOrder.title": "Ordre des ambiances",

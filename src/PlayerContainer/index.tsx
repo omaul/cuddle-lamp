@@ -12,8 +12,6 @@ interface PlayerContainerProps {
     preferences: PlayerPreferences;
     isArtworkStatic: boolean;
     onArtworkStatic: (value: boolean) => void;
-    isMoodMatrixEnabled: boolean;
-    onMoodMatrix: (value: boolean) => void;
     onScenario?: (status: PlayerStatus) => void;
 }
 
@@ -22,8 +20,6 @@ const PlayerContainer: React.FC<PlayerContainerProps> = ({
     preferences,
     isArtworkStatic,
     onArtworkStatic,
-    isMoodMatrixEnabled,
-    onMoodMatrix,
     onScenario,
 }) => {
     const snapshot = useSyncExternalStore(player.subscribe, player.getSnapshot);
@@ -99,7 +95,7 @@ const PlayerContainer: React.FC<PlayerContainerProps> = ({
             snapshot={snapshot}
             lastScene={preferences.getLastScene()}
             isStartingScenario={isStartingScenario}
-            {...{ isArtworkStatic, onArtworkStatic, isMoodMatrixEnabled, onMoodMatrix }}
+            {...{ isArtworkStatic, onArtworkStatic }}
             isSceneOrderDefault={isSceneOrderDefault}
             onSceneOrder={handleSceneOrder}
             error={error ?? snapshot.error}

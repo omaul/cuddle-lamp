@@ -29,7 +29,8 @@ export interface RailOptions {
     hasLabels: boolean;
     isHome: boolean;
     onHomePress: () => void;
-    onScenariosPress: () => void;
+    /** Без обработчика кнопки сценариев нет. */
+    onScenariosPress?: () => void;
     onSettingsPress: () => void;
 }
 
@@ -150,7 +151,9 @@ const SceneTabs: React.FC<SceneTabsProps> = ({
             <RailScenes>{sceneTabs}</RailScenes>
             <View style={styles.railDivider} />
             <View style={styles.railGroup}>
-                {renderTab({ key: 'scenarios', title: t('scenarios.title'), icon: ScenariosIcon, isButton: true, onPress: onScenariosPress })}
+                {onScenariosPress && renderTab({
+                    key: 'scenarios', title: t('scenarios.title'), icon: ScenariosIcon, isButton: true, onPress: onScenariosPress,
+                })}
                 {renderTab({ key: 'settings', title: t('settings.title'), icon: SettingsIcon, isButton: true, onPress: onSettingsPress })}
             </View>
         </View>

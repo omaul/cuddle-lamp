@@ -10,8 +10,6 @@ import styles from './styles';
 interface SettingsPanelProps {
     isArtworkStatic: boolean;
     onArtworkStatic: (value: boolean) => void;
-    isMoodMatrixEnabled: boolean;
-    onMoodMatrix: (value: boolean) => void;
     hasAppIcons: boolean;
     hasTools: boolean;
     onOpen: (panel: Panel) => void;
@@ -20,8 +18,6 @@ interface SettingsPanelProps {
 const SettingsPanel: React.FC<SettingsPanelProps> = ({
     isArtworkStatic,
     onArtworkStatic,
-    isMoodMatrixEnabled,
-    onMoodMatrix,
     hasAppIcons,
     hasTools,
     onOpen,
@@ -29,17 +25,6 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({
     <>
         <ListRow title={t('sceneOrder.title')} onPress={() => onOpen('sceneOrder')} />
         {hasAppIcons && <ListRow title={t('appIcon.title')} onPress={() => onOpen('appIcon')} />}
-        <ListRow
-            title={t('settings.moodMatrix')}
-            trailing={
-                <Toggle
-                    accessibilityLabel={t('settings.moodMatrix')}
-                    accessibilityHint={t('settings.moodMatrix.hint')}
-                    value={isMoodMatrixEnabled}
-                    onChange={onMoodMatrix}
-                />
-            }
-        />
         <ListRow
             title={t('settings.staticArtwork')}
             trailing={

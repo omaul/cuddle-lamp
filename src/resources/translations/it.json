@@ -70,26 +70,10 @@
     "scenarioSetup.start": "Avvia",
     "scenarioSetup.starting": "Avvio…",
 
-    "mood.anxious": "Ansia",
-    "mood.focused": "Concentrazione",
-    "mood.uplifted": "Entusiasmo",
-    "mood.scattered": "Distrazione",
-    "mood.calm": "Calma",
-    "mood.light": "Leggerezza",
-    "mood.tired": "Stanchezza",
-    "mood.sleepy": "Sonnolenza",
-    "mood.cozy": "Tepore",
-    "mood.question": "Come ti senti?",
-    "mood.sphere": "Sfera dell’umore",
-    "mood.sphere.hint": "Ruota la sfera in qualsiasi direzione",
-
     "home.listen": "Ascolta «{name}»",
     "home.loading": "Caricamento audio…",
     "home.scenes": "Scene",
     "home.scene.hint": "Apre la scena e avvia l’audio",
-    "home.scenarios": "Routine rapide",
-    "home.scenarios.configure": "Personalizza",
-    "home.scenarios.configure.accessibility": "Personalizza le routine",
 
     "tabs.accessibility": "Scene sonore",
     "tabs.home": "Home",
@@ -146,8 +130,6 @@
     "timer.set": "Imposta",
 
     "settings.title": "Impostazioni",
-    "settings.moodMatrix": "Griglia dell’umore",
-    "settings.moodMatrix.hint": "Sostituisce la sfera nella schermata principale",
     "settings.staticArtwork": "Immagini statiche",
 
     "sceneOrder.title": "Ordine delle scene",

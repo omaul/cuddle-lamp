@@ -5,10 +5,11 @@ const fill = { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 } as c
 
 const styles = StyleSheet.create({
     host: fill,
-    layout: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-    bottomLayout: { justifyContent: 'flex-end' },
-    sideLayout: { alignItems: 'flex-end' },
-    popoverLayout: { justifyContent: 'flex-start', alignItems: 'flex-end' },
+    layout: { flex: 1 },
+    stage: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+    bottomStage: { justifyContent: 'flex-end' },
+    sideStage: { alignItems: 'flex-end' },
+    popoverStage: { justifyContent: 'flex-start', alignItems: 'flex-end' },
     backdrop: { ...fill, backgroundColor: '#00000070' },
     lightBackdrop: { backgroundColor: '#00000030' },
     dismissArea: fill,
@@ -43,10 +44,20 @@ const styles = StyleSheet.create({
         boxShadow: '0 10px 32px #00000080',
     },
     content: { flexGrow: 1, flexShrink: 1 },
+    // Уходящий экран не должен проехать по полоске слева.
+    sideContent: { paddingTop: spacing.sm, overflow: 'hidden' },
     panel: { flexShrink: 1 },
-    grabArea: { height: 36, alignItems: 'center', justifyContent: 'center' },
+    rows: { paddingHorizontal: spacing.sm },
+    // Экран непрозрачный: во время перехода он закрывает тот, что уровнем ниже.
+    page: { backgroundColor: colors.surface },
+    level: { flexShrink: 1 },
+    emptyLevel: { position: 'absolute', top: 0, left: 0, right: 0 },
+    // Без заголовка первая строка подходит ближе к полоске и заходит под её область захвата.
+    untitledPage: { marginTop: -spacing.sm },
+    grip: { zIndex: 1 },
+    grabArea: { height: 28, paddingTop: 8, alignItems: 'center' },
     sideGrabArea: { width: 28, alignItems: 'center', justifyContent: 'center' },
-    grabber: { width: 36, height: 4, borderRadius: 2, backgroundColor: colors.secondary },
+    grabber: { width: 36, height: 4, borderRadius: 2, backgroundColor: colors.secondary, opacity: 0.4 },
     sideGrabber: { width: 4, height: 36 },
     header: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 56, marginBottom: spacing.sm },
     windowHeader: { marginTop: spacing.sm },
@@ -63,7 +74,7 @@ const styles = StyleSheet.create({
     },
     close: {
         position: 'absolute',
-        top: 0,
+        top: spacing.sm,
         right: 12,
         width: 44,
         height: 44,

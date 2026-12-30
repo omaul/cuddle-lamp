@@ -25,8 +25,10 @@ const PANEL_TITLES: Partial<Record<Panel, string>> = {
     tools: 'Инструменты разработки',
 };
 
-function getPanelTitle(panel: Panel | null, scenarioKind: ScenarioKind): string | undefined {
+function getPanelTitle({ openPanel: panel, parentPanel }: PanelSheetState, scenarioKind: ScenarioKind): string | undefined {
     if (panel === null) return undefined;
+    // Настройки, открытые прямо с экрана, — это и есть меню.
+    if (panel === 'settings' && !parentPanel) return undefined;
     if (panel === 'scenarioSetup') return SCENARIO_TITLES[scenarioKind];
     return PANEL_TITLES[panel];
 }
@@ -140,7 +142,7 @@ const Panels: React.FC<PanelsProps> = ({
 
     // Пока открыта панель, поля и списки в ней не пересоздаются: при повороте меняется только оболочка.
     return sheet.isVisible && (
-        <PanelSheet sheet={sheet} title={getPanelTitle(sheet.openPanel, scenarioKind)}>{renderPanel()}</PanelSheet>
+        <PanelSheet sheet={sheet} title={getPanelTitle(sheet, scenarioKind)}>{renderPanel()}</PanelSheet>
     );
 };
 

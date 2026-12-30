@@ -10,8 +10,9 @@ const styles = StyleSheet.create({
         borderColor: colors.text,
         transform: [{ rotate: '45deg' }],
     },
-    down: { borderColor: colors.secondary, transform: [{ rotate: '-45deg' }] },
-    forward: { borderColor: colors.secondary, transform: [{ rotate: '225deg' }] },
+    // Повёрнутый квадрат выступает за свои границы на 2 точки: отступ ставит стрелку вровень с соседями справа.
+    down: { marginRight: 2, borderColor: colors.secondary, transform: [{ rotate: '-45deg' }] },
+    forward: { marginRight: 2, borderColor: colors.secondary, transform: [{ rotate: '225deg' }] },
 });
 
 export default styles;

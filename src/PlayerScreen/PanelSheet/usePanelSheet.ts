@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Keyboard, PanResponder } from 'react-native';
+import { useSharedValue } from 'react-native-reanimated';
 import { useLayout } from '../../layout/LayoutProvider';
 import { getPanelShell, type Panel } from './getPanelShell';
+import { createPageTransition, SYSTEM_CURVE, SYSTEM_DURATION } from './pageTransition';
 
 const PARENT_PANEL: Partial<Record<Panel, Panel>> = {
     settings: 'menu',
@@ -12,6 +14,14 @@ const PARENT_PANEL: Partial<Record<Panel, Panel>> = {
     tools: 'settings',
 };
 
+const CLOSE_DURATION = 300;
+
+/** На каком уровне вложенности лежит панель: у меню и таймера это 0. */
+function getPanelLevel(panel: Panel): number {
+    const parent = PARENT_PANEL[panel];
+    return parent ? getPanelLevel(parent) + 1 : 0;
+}
+
 /** Какая панель открыта, переходы между панелями и движение листа, на котором они лежат. */
 export function usePanelSheet(isMotionAllowed: boolean) {
     const { kind, width, height } = useLayout();
@@ -21,10 +31,13 @@ export function usePanelSheet(isMotionAllowed: boolean) {
     const [offset] = useState(() => new Animated.Value(0));
     const [progress] = useState(() => new Animated.Value(0));
     const isClosing = useRef(false);
+    const isBack = useSharedValue(false);
+    const pageTransition = useMemo(() => createPageTransition(isBack), [isBack]);
     const shell = getPanelShell(kind, openPanel);
     const isSheet = shell === 'bottom' || shell === 'side';
     const isVisible = openPanel !== null && shell !== 'inline';
     const parentPanel = openPanel === null || openPanel === rootPanel ? undefined : PARENT_PANEL[openPanel];
+    const level = openPanel === null ? 0 : getPanelLevel(openPanel);
     const backdropOpacity = isMotionAllowed ? progress : 1;
 
     const sheetStyle = useMemo(() => {
@@ -47,11 +60,11 @@ export function usePanelSheet(isMotionAllowed: boolean) {
         }
         Animated.timing(progress, {
             toValue: 1,
-            duration: 280,
-            easing: Easing.out(Easing.cubic),
+            duration: isSheet ? SYSTEM_DURATION : 280,
+            easing: isSheet ? Easing.bezier(...SYSTEM_CURVE) : Easing.out(Easing.cubic),
             useNativeDriver: true,
         }).start();
-    }, [isMotionAllowed, progress]);
+    }, [isMotionAllowed, isSheet, progress]);
 
     useEffect(() => {
         if (isVisible) show();
@@ -62,6 +75,7 @@ export function usePanelSheet(isMotionAllowed: boolean) {
         offset.setValue(0);
         // Прежняя панель ещё закрывается: новая анимация останавливает эту, иначе она закрыла бы и новую панель.
         if (isClosing.current) show();
+        isBack.set(getPanelLevel(panel) < level);
         setOpenPanel(panel);
     };
 
@@ -82,8 +96,8 @@ export function usePanelSheet(isMotionAllowed: boolean) {
         isClosing.current = true;
         Animated.timing(progress, {
             toValue: 0,
-            duration: 180,
-            easing: Easing.in(Easing.quad),
+            duration: isSheet ? CLOSE_DURATION : 180,
+            easing: isSheet ? Easing.bezier(...SYSTEM_CURVE) : Easing.in(Easing.quad),
             useNativeDriver: true,
         }).start(({ finished }) => {
             isClosing.current = false;
@@ -91,7 +105,7 @@ export function usePanelSheet(isMotionAllowed: boolean) {
                 setOpenPanel(null);
             }
         });
-    }, [isMotionAllowed, isVisible, progress]);
+    }, [isMotionAllowed, isSheet, isVisible, progress]);
 
     const goBack = () => {
         if (isClosing.current) return;
@@ -135,7 +149,7 @@ export function usePanelSheet(isMotionAllowed: boolean) {
     }, [close, isSheet, offset, resetOffset, shell]);
 
     return {
-        openPanel, parentPanel, shell, isSheet, isVisible, start, open, close, goBack,
+        openPanel, parentPanel, level, pageTransition: isMotionAllowed ? pageTransition : undefined, shell, isSheet, isVisible, start, open, close, goBack,
         offset, resetOffset, sheetStyle, backdropOpacity, panHandlers,
     };
 }

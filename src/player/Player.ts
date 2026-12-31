@@ -6,6 +6,14 @@ export type PlayerStatus = 'loading' | 'paused' | 'playing' | 'fading' | 'error'
 export interface BellNote {
     midi: number;
     level: number;
+    /** Номер удара: у каждой следующей ноты он больше. */
+    strike: number;
+}
+
+/** Место в цикле ритма: доля от его начала и темп. */
+export interface RhythmPosition {
+    beat: number;
+    bpm: number;
 }
 
 export interface SessionStageId {
@@ -39,6 +47,7 @@ export interface PlayerSnapshot {
     sessionResult?: SessionResult;
     rms: number;
     bells?: readonly BellNote[];
+    rhythm?: RhythmPosition;
     error?: string;
 }
 

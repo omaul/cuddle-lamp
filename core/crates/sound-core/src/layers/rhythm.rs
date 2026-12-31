@@ -1,3 +1,5 @@
+use serde::Serialize;
+
 use crate::dsp::Resonance;
 use crate::params::{ParamSet, ParamSpec};
 use crate::scene::{RhythmSpec, RhythmStep, SceneError};
@@ -23,6 +25,14 @@ const BODY_DECAY: usize = 4;
 const CLICK_HZ: usize = 5;
 const CLICK_DECAY: usize = 6;
 const REVERB_SEND: usize = 7;
+
+/// Место внутри цикла ритма: по нему картинка попадает в удары.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize)]
+pub struct RhythmPosition {
+    /// Доли от начала цикла.
+    pub beat: f32,
+    pub bpm: f32,
+}
 
 /// Повторяющийся рисунок из приглушённых ударов и коротких щелчков.
 pub struct RhythmLayer {
@@ -94,6 +104,10 @@ impl RhythmLayer {
             (body + click + 0.82 * overtone) * level,
             self.params.get(REVERB_SEND),
         )
+    }
+
+    pub fn position(&self) -> RhythmPosition {
+        RhythmPosition { beat: self.beat as f32, bpm: self.params.get(BPM) }
     }
 
     fn strike(&mut self, step: RhythmStep) {

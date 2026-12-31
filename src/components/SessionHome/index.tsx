@@ -60,6 +60,7 @@ const SceneTileArtwork = React.memo<SceneTileArtworkProps>(({ scene, localMinute
                     isMotionAllowed={false}
                     rms={0}
                     space={knobs.space ?? 0.5}
+                    drive={knobs.drive ?? 0.32}
                     frequencyHz={frequencyHz}
                     trainSpeed={knobs.speed ?? 0.48}
                 />

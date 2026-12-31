@@ -1,0 +1,25 @@
+{
+    "id": "sparse-notes",
+    "name": "Редкие ноты",
+    "seed": 51,
+    "harmony": {
+        "root": 62,
+        "scale": [0, 2, 4, 7, 9],
+        "chords": [[0, 7, 12]],
+        "chordSeconds": [60, 60]
+    },
+    "params": { "gain": 0.5821, "reverbLevel": 0.45, "reverbDecay": 5, "reverbDamping": 0.6 },
+    "layers": [
+        {
+            "type": "bells",
+            "id": "notes",
+            "octaves": [0],
+            "params": { "level": 0.09, "attack": 0.35, "releaseMin": 7, "releaseMax": 7, "doubleChance": 0, "overtone": 0.12, "overtoneRatio": 2, "reverbSend": 0.7, "gapMin": 5, "gapMax": 5 }
+        },
+        {
+            "type": "noise",
+            "id": "night",
+            "params": { "level": 0.018, "cutoff": 420 }
+        }
+    ]
+}

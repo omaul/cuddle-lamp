@@ -1,0 +1,29 @@
+{
+    "id": "pink-noise",
+    "name": "Розовый шум",
+    "seed": 81,
+    "harmony": {
+        "root": 57,
+        "scale": [0],
+        "chords": [[0, 7, 12]],
+        "chordSeconds": [60, 60]
+    },
+    "params": { "gain": 0.3274, "reverbLevel": 0 },
+    "layers": [
+        {
+            "type": "noise",
+            "id": "pink1",
+            "params": { "level": 0.07085, "cutoff": 3300, "grain": 1 }
+        },
+        {
+            "type": "noise",
+            "id": "pink2",
+            "params": { "level": 0.07256, "cutoff": 8000, "grain": 1 }
+        },
+        {
+            "type": "noise",
+            "id": "pink3",
+            "params": { "level": 0.1, "cutoff": 1600, "grain": 1 }
+        }
+    ]
+}

@@ -1,4 +1,5 @@
 import { getInitialKnobs, scenes, snapKnobPosition } from './catalog';
+import type { Scene } from './catalog';
 import type { Player, PlayerSnapshot, PlayerStatus, SessionResult } from './Player';
 import { createPlayerPreferences } from './preferences';
 import { getStageSeconds, type SessionRequest } from './sessions';
@@ -21,6 +22,12 @@ interface PreviewSession {
     tickedAt: number;
 }
 
+/** Автотаймер сцены для засыпания. В сборке со звуком его ставит ядро, здесь правила те же. */
+function getSceneTimerMilliseconds(scene: Scene): number | null {
+    const { timerSeconds } = JSON.parse(scene.json) as { timerSeconds?: number };
+    return timerSeconds === undefined ? null : timerSeconds * 1000;
+}
+
 export function createPreviewPlayer(preferences = createPlayerPreferences()): Player & { setScenario(status: PlayerStatus): void } {
     const listeners = new Set<() => void>();
     let loadedScene = preferences.getLastScene() ?? scenes[0];
@@ -33,6 +40,8 @@ export function createPreviewPlayer(preferences = createPlayerPreferences()): Pl
     };
     let timerDeadline: number | null = null;
     let timerMilliseconds: number | null = null;
+    let isTimerAutomatic = false;
+    let isTimerDeclined = false;
     let fadeDeadline: number | null = null;
     let volume = 1;
     let interval: ReturnType<typeof setInterval> | undefined;
@@ -42,6 +51,25 @@ export function createPreviewPlayer(preferences = createPlayerPreferences()): Pl
     const update = (fields: Partial<PlayerSnapshot>) => {
         snapshot = { ...snapshot, ...fields };
         listeners.forEach(listener => listener());
+    };
+
+    const startAutomaticTimer = () => {
+        if (timerMilliseconds !== null || isTimerDeclined || activeSession || snapshot.isSessionScene) return;
+        timerMilliseconds = getSceneTimerMilliseconds(loadedScene);
+        if (timerMilliseconds === null) return;
+        isTimerAutomatic = true;
+        timerDeadline = snapshot.status === 'playing' ? Date.now() + timerMilliseconds : null;
+        update({ remainingSeconds: Math.ceil(timerMilliseconds / 1000) });
+    };
+
+    const forgetAutomaticTimer = () => {
+        if (isTimerAutomatic) {
+            timerMilliseconds = null;
+            timerDeadline = null;
+            update({ remainingSeconds: null });
+        }
+        isTimerAutomatic = false;
+        isTimerDeclined = false;
     };
 
     const getStageSnapshot = (session: PreviewSession): NonNullable<PlayerSnapshot['session']> => {
@@ -128,6 +156,7 @@ export function createPreviewPlayer(preferences = createPlayerPreferences()): Pl
                 const expiresAt = timerDeadline + PREVIEW_TIMER_FADE_MILLISECONDS;
                 timerDeadline = null;
                 timerMilliseconds = null;
+                isTimerAutomatic = false;
                 const isFinishing = now < expiresAt;
                 const sessionResult: SessionResult | undefined = activeSession
                     ? { id: activeSession.id, reason: 'timer', isFinishing }
@@ -180,6 +209,9 @@ export function createPreviewPlayer(preferences = createPlayerPreferences()): Pl
         async loadScene(scene) {
             const canContinue = snapshot.status === 'playing' || snapshot.status === 'fading';
             const replaced = activeSession;
+            if (snapshot.sceneId !== scene.id) {
+                forgetAutomaticTimer();
+            }
             loadedScene = scene;
             activeSession = undefined;
             preferences.rememberScene(scene);
@@ -193,10 +225,12 @@ export function createPreviewPlayer(preferences = createPlayerPreferences()): Pl
                 status: canContinue ? snapshot.status : 'paused',
                 error: undefined,
             });
+            startAutomaticTimer();
         },
         async startSession(request) {
             tick();
             const now = Date.now();
+            forgetAutomaticTimer();
             fadeDeadline = null;
             timerDeadline = timerMilliseconds === null ? null : now + timerMilliseconds;
             const replaced = activeSession;
@@ -247,6 +281,7 @@ export function createPreviewPlayer(preferences = createPlayerPreferences()): Pl
             tick();
             const now = Date.now();
             if (isPlaying) {
+                startAutomaticTimer();
                 fadeDeadline = null;
                 timerDeadline = timerMilliseconds === null ? null : now + timerMilliseconds;
                 if (activeSession) {
@@ -293,6 +328,8 @@ export function createPreviewPlayer(preferences = createPlayerPreferences()): Pl
         async setTimer(seconds) {
             tick();
             timerMilliseconds = seconds !== null && Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : null;
+            isTimerAutomatic = false;
+            isTimerDeclined = timerMilliseconds === null;
             timerDeadline = snapshot.status === 'playing' && timerMilliseconds !== null ? Date.now() + timerMilliseconds : null;
             update({ remainingSeconds: timerMilliseconds === null ? null : Math.ceil(timerMilliseconds / 1000) });
         },
@@ -302,6 +339,7 @@ export function createPreviewPlayer(preferences = createPlayerPreferences()): Pl
                 return;
             }
             const extension = seconds * 1000;
+            isTimerAutomatic = false;
             timerMilliseconds += extension;
             if (timerDeadline !== null) {
                 timerDeadline += extension;
@@ -315,6 +353,7 @@ export function createPreviewPlayer(preferences = createPlayerPreferences()): Pl
         setScenario(status) {
             timerDeadline = null;
             timerMilliseconds = null;
+            isTimerAutomatic = false;
             fadeDeadline = null;
             activeSession = undefined;
             update({

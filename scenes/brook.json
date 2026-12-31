@@ -1,0 +1,66 @@
+{
+    "id": "brook",
+    "name": "Ручей",
+    "seed": 71,
+    "harmony": {
+        "root": 60,
+        "scale": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+        "chords": [[0, 7, 12]],
+        "chordSeconds": [60, 60]
+    },
+    "params": { "gain": 1.2445, "reverbLevel": 0.35, "reverbDecay": 1.6, "reverbDamping": 0.5 },
+    "layers": [
+        {
+            "type": "noise",
+            "id": "flow",
+            "params": { "level": 0.05, "cutoff": 900, "grain": 0.12, "waveDepth": 0.008, "waveRate": 0.13 }
+        },
+        {
+            "type": "noise",
+            "id": "spray",
+            "params": { "level": 0.02, "cutoff": 6500, "grain": 0.35, "dropLevel": 0.5, "dropRate": 90 }
+        },
+        {
+            "type": "bells",
+            "id": "large",
+            "octaves": [0],
+            "params": { "level": 0.05, "attack": 0.001, "releaseMin": 0.21, "releaseMax": 0.39, "gapMin": 0.063, "gapMax": 0.777, "doubleChance": 0.35, "doubleGapMin": 0.05, "doubleGapMax": 0.14, "overtone": 0, "reverbSend": 0.25 }
+        },
+        {
+            "type": "bells",
+            "id": "middle1",
+            "octaves": [12],
+            "params": { "level": 0.05, "attack": 0.001, "releaseMin": 0.14, "releaseMax": 0.26, "gapMin": 0.05, "gapMax": 0.37, "doubleChance": 0.35, "doubleGapMin": 0.05, "doubleGapMax": 0.14, "overtone": 0, "reverbSend": 0.25 }
+        },
+        {
+            "type": "bells",
+            "id": "middle2",
+            "octaves": [12, 19],
+            "params": { "level": 0.045, "attack": 0.001, "releaseMin": 0.119, "releaseMax": 0.221, "gapMin": 0.05, "gapMax": 0.3145, "doubleChance": 0.35, "doubleGapMin": 0.05, "doubleGapMax": 0.14, "overtone": 0, "reverbSend": 0.25 }
+        },
+        {
+            "type": "bells",
+            "id": "small1",
+            "octaves": [24],
+            "params": { "level": 0.04, "attack": 0.001, "releaseMin": 0.1, "releaseMax": 0.156, "gapMin": 0.05, "gapMax": 0.222, "doubleChance": 0.35, "doubleGapMin": 0.05, "doubleGapMax": 0.14, "overtone": 0, "reverbSend": 0.25 }
+        },
+        {
+            "type": "bells",
+            "id": "small2",
+            "octaves": [24, 31],
+            "params": { "level": 0.035, "attack": 0.001, "releaseMin": 0.1, "releaseMax": 0.143, "gapMin": 0.05, "gapMax": 0.2035, "doubleChance": 0.35, "doubleGapMin": 0.05, "doubleGapMax": 0.14, "overtone": 0, "reverbSend": 0.25 }
+        },
+        {
+            "type": "bells",
+            "id": "tiny1",
+            "octaves": [36],
+            "params": { "level": 0.022, "attack": 0.001, "releaseMin": 0.1, "releaseMax": 0.13, "gapMin": 0.05, "gapMax": 0.185, "doubleChance": 0.35, "doubleGapMin": 0.05, "doubleGapMax": 0.14, "overtone": 0, "reverbSend": 0.25 }
+        },
+        {
+            "type": "bells",
+            "id": "tiny2",
+            "octaves": [36, 43],
+            "params": { "level": 0.018, "attack": 0.001, "releaseMin": 0.1, "releaseMax": 0.13, "gapMin": 0.05, "gapMax": 0.1665, "doubleChance": 0.35, "doubleGapMin": 0.05, "doubleGapMax": 0.14, "overtone": 0, "reverbSend": 0.25 }
+        }
+    ]
+}

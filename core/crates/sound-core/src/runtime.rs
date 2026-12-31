@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use crate::layers::{BellNote, Layer, LayerFrame, MAX_CHORD_NOTES};
+use crate::layers::{BellNote, Layer, LayerFrame, MAX_CHORD_NOTES, RhythmPosition};
 use crate::music::Conductor;
 use crate::params::{ParamSet, ParamSpec, find_param};
 use crate::rng::Rng;
@@ -111,6 +111,7 @@ impl SceneRuntime {
         validate_harmony(&scene.harmony)?;
         validate_layer_ids(scene)?;
         validate_notes(scene)?;
+        validate_timer(scene)?;
 
         let mut rng = Rng::new(scene.seed);
         let mut params = ParamSet::new(SCENE_PARAMS, &scene.params, "сцена", sample_rate)?;
@@ -272,6 +273,14 @@ impl SceneRuntime {
             .map(move |note| BellNote { level: note.level * gain, ..note })
     }
 
+    /// Место в цикле первого ритмического слоя, если он есть.
+    pub fn rhythm_position(&self) -> Option<RhythmPosition> {
+        self.layers.iter().find_map(|layer| match layer {
+            Layer::Rhythm(rhythm) => Some(rhythm.position()),
+            _ => None,
+        })
+    }
+
     pub fn reverb_settings(&self) -> ReverbSettings {
         ReverbSettings {
             decay_seconds: self.params.get(REVERB_DECAY),
@@ -328,6 +337,13 @@ fn validate_harmony(harmony: &Harmony) -> Result<(), SceneError> {
         return Err(SceneError::invalid(
             "гармония: chordSeconds должен быть парой положительных чисел, первое не больше второго",
         ));
+    }
+    Ok(())
+}
+
+fn validate_timer(scene: &Scene) -> Result<(), SceneError> {
+    if scene.timer_seconds.is_some_and(|seconds| !seconds.is_finite() || seconds <= 0.0) {
+        return Err(SceneError::invalid("timerSeconds должно быть положительным числом секунд"));
     }
     Ok(())
 }

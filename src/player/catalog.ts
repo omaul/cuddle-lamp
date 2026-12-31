@@ -3,10 +3,14 @@ import focus from '../../scenes/focus.json';
 import relax from '../../scenes/relax.json';
 import sleep from '../../scenes/sleep.json';
 import rain from '../../scenes/rain.json';
-import groove from '../../scenes/groove.json';
 import nightTrain from '../../scenes/night-train.json';
 import solfeggio from '../../scenes/solfeggio.json';
+import groove from '../../scenes/groove.json';
 import thermalMatter from '../../scenes/thermal-matter.json';
+import brook from '../../scenes/brook.json';
+import surf from '../../scenes/surf.json';
+import pinkNoise from '../../scenes/pink-noise.json';
+import sparseNotes from '../../scenes/sparse-notes.json';
 
 export interface KnobChoices {
     param: string;
@@ -79,12 +83,6 @@ export const scenes: readonly Scene[] = [
         description: t('scene.rain.description'),
     },
     {
-        scene: localizeScene(groove, t('scene.groove.name')),
-        shortName: t('scene.groove.shortName'),
-        purpose: t('scene.groove.purpose'),
-        description: t('scene.groove.description'),
-    },
-    {
         scene: localizeScene(nightTrain, t('scene.nightTrain.name')),
         purpose: t('scene.nightTrain.purpose'),
         description: t('scene.nightTrain.description'),
@@ -95,28 +93,57 @@ export const scenes: readonly Scene[] = [
         description: t('scene.solfeggio.description'),
     },
     {
+        scene: localizeScene(groove, t('scene.groove.name')),
+        shortName: t('scene.groove.shortName'),
+        purpose: t('scene.groove.purpose'),
+        description: t('scene.groove.description'),
+    },
+    {
         scene: localizeScene(thermalMatter, t('scene.thermalMatter.name')),
         shortName: t('scene.thermalMatter.shortName'),
         description: t('scene.thermalMatter.description'),
+    },
+    {
+        scene: localizeScene(brook, t('scene.brook.name')),
+        description: t('scene.brook.description'),
+    },
+    {
+        scene: localizeScene(surf, t('scene.surf.name')),
+        description: t('scene.surf.description'),
+    },
+    {
+        scene: localizeScene(pinkNoise, t('scene.pinkNoise.name')),
+        shortName: t('scene.pinkNoise.shortName'),
+        description: t('scene.pinkNoise.description'),
+    },
+    {
+        scene: localizeScene(sparseNotes, t('scene.sparseNotes.name')),
+        shortName: t('scene.sparseNotes.shortName'),
+        description: t('scene.sparseNotes.description'),
     },
 ].map(({ scene, ...metadata }) => ({ ...scene, ...metadata }));
 
 /** Как устроен экран сцены. Новой сцене достаточно строки здесь, условия в плеере не нужны. */
 export interface SceneType {
-    /** backdrop — картинка во весь экран, framed — картинка в рамке внутри свободной зоны. */
-    artwork: 'backdrop' | 'framed';
+    /** material — интерактивная поверхность, backdrop — обычный фон, framed — рисунок внутри свободной зоны. */
+    artwork: 'backdrop' | 'framed' | 'material';
     /** full — все ручки, choice — выбор значения прямо поверх картинки, transport — только пуск и таймер. */
     controls: 'full' | 'choice' | 'transport';
 }
 
 const DEFAULT_SCENE_TYPE: SceneType = { artwork: 'backdrop', controls: 'full' };
 const FRAMED_SCENE_TYPE: SceneType = { artwork: 'framed', controls: 'full' };
+const MATERIAL_SCENE_TYPE: SceneType = { artwork: 'material', controls: 'transport' };
 const SCENE_TYPES: Readonly<Record<string, SceneType>> = {
     rain: FRAMED_SCENE_TYPE,
-    groove: FRAMED_SCENE_TYPE,
     'night-train': FRAMED_SCENE_TYPE,
     solfeggio: { artwork: 'backdrop', controls: 'choice' },
     'thermal-matter': { artwork: 'backdrop', controls: 'transport' },
+    groove: { artwork: 'material', controls: 'full' },
+    brook: MATERIAL_SCENE_TYPE,
+    surf: MATERIAL_SCENE_TYPE,
+    'pink-noise': MATERIAL_SCENE_TYPE,
+    'sparse-notes': MATERIAL_SCENE_TYPE,
 };
 
 export function getSceneType(sceneId: string | null): SceneType {

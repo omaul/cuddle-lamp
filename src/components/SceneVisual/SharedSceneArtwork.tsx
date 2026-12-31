@@ -8,10 +8,12 @@ import Animated, {
     withRepeat,
     withTiming,
 } from 'react-native-reanimated';
+import { getSceneType } from '../../player/catalog';
 import RelaxContours from '../RelaxContours';
 import SceneVignette, { isVignetteScene } from '../SceneVignette';
 import { getScenePoint, POINT_COUNT } from './geometry';
 import type { SceneArtworkProps, SceneImpulse } from './index';
+import MaterialArtwork from './MaterialArtwork';
 import { getSceneDuration } from './profiles';
 import styles from './styles';
 
@@ -68,6 +70,9 @@ const PointArtwork: React.FC<SceneArtworkProps> = (props) => {
 const SceneArtwork: React.FC<SceneArtworkProps> = (props) => {
     if (isVignetteScene(props.sceneId)) {
         return <SceneVignette key={props.sceneId} {...props} sceneId={props.sceneId} />;
+    }
+    if (props.sceneId && getSceneType(props.sceneId).artwork === 'material') {
+        return <MaterialArtwork key={props.sceneId} {...props} sceneId={props.sceneId} />;
     }
     return <PointArtwork {...props} />;
 };

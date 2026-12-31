@@ -9,6 +9,10 @@ const BACKGROUNDS: Readonly<Record<string, string>> = {
     groove: '#35291f',
     solfeggio: '#302730',
     'evening-lamp': '#35281d',
+    brook: '#1e3133',
+    surf: '#1f2c3b',
+    'pink-noise': '#35262d',
+    'sparse-notes': '#282538',
 };
 
 /** Цвет карточки под картинкой сцены. */

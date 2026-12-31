@@ -6,15 +6,19 @@ import type { Insets } from '../../layout/types';
 import type { Scene } from '../../player/catalog';
 import { MAX_LABEL_SCALE, colors } from '../../theme';
 import Touchable from '../Touchable';
+import BrookIcon from './icons/brook.svg';
 import FocusIcon from './icons/focus.svg';
 import HomeIcon from './icons/home.svg';
 import MoreIcon from './icons/more.svg';
 import MusicIcon from './icons/music.svg';
+import NoiseIcon from './icons/noise.svg';
+import NotesIcon from './icons/notes.svg';
 import RainIcon from './icons/rain.svg';
 import RelaxIcon from './icons/relax.svg';
 import ScenariosIcon from './icons/scenarios.svg';
 import SettingsIcon from './icons/settings.svg';
 import SleepIcon from './icons/sleep.svg';
+import SurfIcon from './icons/surf.svg';
 import ThermalIcon from './icons/thermal.svg';
 import ToneIcon from './icons/tone.svg';
 import TrainIcon from './icons/train.svg';
@@ -67,6 +71,10 @@ const SCENE_ICONS: Readonly<Record<string, SceneIcon>> = {
     'night-train': TrainIcon,
     solfeggio: ToneIcon,
     'thermal-matter': ThermalIcon,
+    brook: BrookIcon,
+    surf: SurfIcon,
+    'pink-noise': NoiseIcon,
+    'sparse-notes': NotesIcon,
 };
 
 export function getSceneTabIcon(sceneId: string): SceneIcon {

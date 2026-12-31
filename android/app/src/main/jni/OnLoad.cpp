@@ -7,6 +7,7 @@
 #include <aaudio/AAudio.h>
 #include <autolinking.h>
 #include <fbjni/fbjni.h>
+#include REACT_NATIVE_APP_COMPONENT_DESCRIPTORS_HEADER
 
 #include <algorithm>
 #include <array>
@@ -308,7 +309,10 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *) {
         prepareTransportMethod = env->GetStaticMethodID(audioService, "prepareTransport", "(Z)Z");
         DefaultTurboModuleManagerDelegate::cxxModuleProvider = getCxxModule;
         DefaultTurboModuleManagerDelegate::javaModuleProvider = getJavaModule;
-        DefaultComponentsRegistry::registerComponentDescriptorsFromEntryPoint = autolinking_registerProviders;
+        DefaultComponentsRegistry::registerComponentDescriptorsFromEntryPoint = [](const auto &registry) {
+            REACT_NATIVE_APP_COMPONENT_REGISTRATION(registry);
+            autolinking_registerProviders(registry);
+        };
     });
 }
 

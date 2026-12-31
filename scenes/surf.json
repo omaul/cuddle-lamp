@@ -1,0 +1,44 @@
+{
+    "id": "surf",
+    "name": "Прибой",
+    "seed": 41,
+    "harmony": {
+        "root": 57,
+        "scale": [0],
+        "chords": [[0, 7, 12]],
+        "chordSeconds": [60, 60]
+    },
+    "params": { "gain": 0.3802, "reverbLevel": 0 },
+    "layers": [
+        {
+            "type": "noise",
+            "id": "body",
+            "params": { "level": 0.2227, "waveDepth": 0.2773, "waveRate": 0.1, "cutoff": 520, "grain": 0.02 }
+        },
+        {
+            "type": "noise",
+            "id": "bodySkew",
+            "params": { "level": 0.0475, "waveDepth": 0.08005, "waveRate": 0.2, "cutoff": 520, "grain": 0.02 }
+        },
+        {
+            "type": "noise",
+            "id": "bodyFloor",
+            "params": { "level": 0.1211, "cutoff": 520, "grain": 0.02 }
+        },
+        {
+            "type": "noise",
+            "id": "foam",
+            "params": { "level": 0.06297, "waveDepth": 0.09703, "waveRate": 0.1, "cutoff": 3200, "grain": 0.55 }
+        },
+        {
+            "type": "noise",
+            "id": "foamSkew",
+            "params": { "level": 0.006706, "waveDepth": 0.02419, "waveRate": 0.2, "cutoff": 3200, "grain": 0.55 }
+        },
+        {
+            "type": "noise",
+            "id": "foamFloor",
+            "params": { "level": 0.02352, "cutoff": 3200, "grain": 0.55 }
+        }
+    ]
+}

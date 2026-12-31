@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Platform, View, type GestureResponderEvent } from 'react-native';
 import type { Area } from '../../layout/types';
 import { getSceneType } from '../../player/catalog';
-import type { BellNote } from '../../player/Player';
+import type { BellNote, RhythmPosition } from '../../player/Player';
 import { getArtworkArea } from './getArtworkArea';
 import GestureField from './GestureField';
 import SceneArtwork from './SceneArtwork';
@@ -18,8 +18,10 @@ interface SceneVisualProps {
     isPlaying: boolean;
     rms: number;
     bells?: readonly BellNote[];
+    rhythm?: RhythmPosition;
     frequencyHz?: number;
     space: number;
+    drive: number;
     trainSpeed: number;
     localMinute: number;
     isForeground: boolean;
@@ -42,15 +44,17 @@ export interface SceneImpulse {
 }
 
 const SceneVisual: React.FC<SceneVisualProps> = ({
-    sceneId, isPlaying, rms, bells, frequencyHz, space, trainSpeed, localMinute, isForeground, isStatic,
-    isMotionAllowed, area, inputRef,
+    sceneId, isPlaying, rms, bells, rhythm, frequencyHz, space, drive, trainSpeed, localMinute, isForeground,
+    isStatic, isMotionAllowed, area, inputRef,
 }) => {
     const [size, setSize] = useState({ width: 0, height: 0 });
-    const artworkArea = area && getArtworkArea(area, getSceneType(sceneId).artwork);
+    const { artwork } = getSceneType(sceneId);
+    const artworkArea = area && getArtworkArea(area, artwork);
+    const interactive = artwork === 'material' || (Platform.OS === 'ios' && (sceneId === 'relax' || sceneId === 'thermal-matter'));
 
     return (
         <View
-            pointerEvents={Platform.OS === 'ios' && (sceneId === 'relax' || sceneId === 'thermal-matter') ? 'box-none' : 'none'}
+            pointerEvents={interactive && isForeground && isMotionAllowed && !isStatic ? 'box-none' : 'none'}
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
             style={[styles.canvas, artworkArea === null && styles.hidden]}
@@ -62,7 +66,7 @@ const SceneVisual: React.FC<SceneVisualProps> = ({
             {sceneId !== null && (sceneId !== 'focus' || Platform.OS === 'ios') && size.width > 0 && size.height > 0 && (
                 <SceneArtwork
                     {...size}
-                    {...{ sceneId, isPlaying, rms, bells, frequencyHz, space, trainSpeed, localMinute }}
+                    {...{ sceneId, isPlaying, rms, bells, rhythm, frequencyHz, space, drive, trainSpeed, localMinute }}
                     area={artworkArea ?? area}
                     isMotionAllowed={isForeground && isMotionAllowed && !isStatic}
                 />

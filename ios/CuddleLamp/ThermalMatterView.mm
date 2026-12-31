@@ -2,9 +2,11 @@
 #import <QuartzCore/QuartzCore.h>
 #include "ThermalField.h"
 #include "ThermalStrokeAudio.h"
+#include "../../cpp/artwork/TouchResponse.h"
 
 @implementation ThermalMatterView {
     lamp::thermal::Field _field;
+    lamp::TouchResponse _touches;
     NSMutableSet<UITouch *> *_contacts;
     NSMapTable<UITouch *, NSNumber *> *_strokeIds;
     NSIndexSet *_notes;
@@ -44,8 +46,9 @@
         _clock = nil;
         _lastFrame = 0;
         for (UITouch *touch in _contacts) {
-            [self sendStroke:ThermalStrokePhase::cancel touch:touch];
+            [self trackStroke:ThermalStrokePhase::cancel touch:touch];
         }
+        _touches.clear();
         [_contacts removeAllObjects];
         [_strokeIds removeAllObjects];
     } else if (!_clock) {
@@ -75,28 +78,25 @@
     _notes = [notes copy];
 }
 
-- (void)warmPoint:(CGPoint)point duration:(CGFloat)duration {
-    CGSize size = self.bounds.size;
-    if (size.width > 0 && size.height > 0) {
-        _field.addTouch(point.x / size.width, point.y / size.height, duration);
-    }
-}
-
 - (void)tick:(CADisplayLink *)clock {
     CGFloat elapsed = _lastFrame ? MIN(0.08, clock.timestamp - _lastFrame) : 0;
     _lastFrame = clock.timestamp;
-    for (UITouch *touch in _contacts) {
-        [self warmPoint:[touch locationInView:self] duration:elapsed];
-    }
+    _touches.advance(elapsed, _field.width, _field.height, .7f, [self](float x, float y, float duration) {
+        self->_field.addTouch(x, y, duration);
+    });
     _field.advance(elapsed);
     [self setNeedsDisplay];
 }
 
-- (void)sendStroke:(ThermalStrokePhase)phase touch:(UITouch *)touch {
+- (void)trackStroke:(ThermalStrokePhase)phase touch:(UITouch *)touch {
     NSNumber *identifier = [_strokeIds objectForKey:touch];
     CGSize size = self.bounds.size;
     if (!identifier || size.width <= 0) return;
     CGPoint p = [touch locationInView:self];
+    if (size.height > 0) {
+        const bool down = phase == ThermalStrokePhase::begin || phase == ThermalStrokePhase::move;
+        _touches.update(identifier.unsignedLongLongValue, p.x / size.width, p.y / size.height, down);
+    }
     sendThermalStroke(identifier.unsignedLongLongValue, phase,
         std::clamp(p.x / size.width, 0.0, 1.0), std::clamp(p.y, 0.0, size.height) / size.width);
 }
@@ -106,31 +106,20 @@
     for (UITouch *touch in touches) {
         static uint64_t nextId = 0;
         [_strokeIds setObject:@(++nextId) forKey:touch];
-        [self sendStroke:ThermalStrokePhase::begin touch:touch];
-        [self warmPoint:[touch locationInView:self] duration:0.09];
+        [self trackStroke:ThermalStrokePhase::begin touch:touch];
     }
 }
 
 - (void)touchesMoved:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
-    CGFloat spacing = MAX(1, MIN(self.bounds.size.width, self.bounds.size.height) * _field.material.touchRadius * 0.5);
     for (UITouch *touch in touches) {
-        [self sendStroke:ThermalStrokePhase::move touch:touch];
-        CGPoint start = [touch previousLocationInView:self], end = [touch locationInView:self];
-        CGFloat dx = end.x - start.x, dy = end.y - start.y;
-        CGFloat distance = hypot(dx, dy) / spacing;
-        NSInteger count = MAX(1, (NSInteger)ceil(distance));
-        for (NSInteger step = 1; step <= count; ++step) {
-            CGFloat fraction = (CGFloat)step / count;
-            [self warmPoint:CGPointMake(start.x + dx * fraction, start.y + dy * fraction)
-                   duration:0.14 * distance / count];
-        }
+        [self trackStroke:ThermalStrokePhase::move touch:touch];
     }
 }
 
 - (void)touchesEnded:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
     for (UITouch *touch in touches) {
-        [self sendStroke:ThermalStrokePhase::move touch:touch];
-        [self sendStroke:ThermalStrokePhase::end touch:touch];
+        [self trackStroke:ThermalStrokePhase::move touch:touch];
+        [self trackStroke:ThermalStrokePhase::end touch:touch];
         [_strokeIds removeObjectForKey:touch];
     }
     [_contacts minusSet:touches];
@@ -138,7 +127,7 @@
 
 - (void)touchesCancelled:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
     for (UITouch *touch in touches) {
-        [self sendStroke:ThermalStrokePhase::cancel touch:touch];
+        [self trackStroke:ThermalStrokePhase::cancel touch:touch];
         [_strokeIds removeObjectForKey:touch];
     }
     [_contacts minusSet:touches];

@@ -12,7 +12,8 @@ test('восстанавливает порядок, пропускает убр
     const preferences = createPlayerPreferences({ read: () => storedValue, write: jest.fn() });
 
     expect(orderScenes(scenes, preferences.getSceneOrder()).map(scene => scene.id)).toEqual([
-        'rain', 'focus', 'relax', 'sleep', 'groove', 'night-train', 'solfeggio', 'thermal-matter',
+        'rain', 'focus', 'relax', 'sleep', 'night-train', 'solfeggio', 'groove', 'thermal-matter',
+        'brook', 'surf', 'pink-noise', 'sparse-notes',
     ]);
     expect(preferences.getLastScene()).toBeUndefined();
 });

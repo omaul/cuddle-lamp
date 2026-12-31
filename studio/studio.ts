@@ -13,6 +13,10 @@ import nightTrain from '../scenes/night-train.json?raw';
 import relax from '../scenes/relax.json?raw';
 import sleep from '../scenes/sleep.json?raw';
 import thermalMatter from '../scenes/thermal-matter.json?raw';
+import brook from '../scenes/brook.json?raw';
+import surf from '../scenes/surf.json?raw';
+import pinkNoise from '../scenes/pink-noise.json?raw';
+import sparseNotes from '../scenes/sparse-notes.json?raw';
 import solfeggio from '../scenes/solfeggio.json?raw';
 
 type Knob = {
@@ -88,7 +92,8 @@ const parameterLabels: Record<string, [string, string]> = {
 };
 const formatParameter = new Intl.NumberFormat('ru', { maximumSignificantDigits: 4 });
 const presets = new Map(Object.entries({
-    focus, relax, sleep, rain, groove, 'night-train': nightTrain, solfeggio, 'thermal-matter': thermalMatter,
+    focus, relax, sleep, rain, 'night-train': nightTrain, solfeggio, groove, 'thermal-matter': thermalMatter,
+    brook, surf, 'pink-noise': pinkNoise, 'sparse-notes': sparseNotes,
 }));
 const referenceKnobs = [...presets.values()].flatMap(text => (JSON.parse(text) as Scene).knobs ?? []);
 

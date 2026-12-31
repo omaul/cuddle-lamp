@@ -41,6 +41,8 @@ pub struct BellNote {
     pub midi: u8,
     /// Текущий уровень звучащей ноты с учётом огибающей и громкости.
     pub level: f32,
+    /// Номер удара. У каждого следующего больше, поэтому новую ноту не спутать с хвостом прошлой.
+    pub strike: u32,
 }
 const FIRST_STRIKE_SECONDS: f32 = 1.2;
 const VELOCITY_RANGE: [f32; 2] = [0.5, 1.0];
@@ -62,6 +64,7 @@ pub struct BellsLayer {
     note_rate: f64,
     interval_scale: f32,
     sample_counter: u64,
+    strike_counter: u32,
     sample_rate: f32,
 }
 
@@ -83,6 +86,7 @@ struct BellVoice {
     left_gain: f32,
     right_gain: f32,
     started_at: u64,
+    strike: u32,
 }
 
 impl BellsLayer {
@@ -97,6 +101,7 @@ impl BellsLayer {
             note_rate: 1.0,
             interval_scale: 1.0,
             sample_counter: 0,
+            strike_counter: 0,
             sample_rate,
         }
     }
@@ -120,10 +125,11 @@ impl BellsLayer {
 
     pub fn sounding_notes(&self) -> impl Iterator<Item = BellNote> + '_ {
         let level = self.params.get(LEVEL);
-        self.voices
-            .iter()
-            .filter(|voice| voice.is_active)
-            .map(move |voice| BellNote { midi: voice.midi, level: voice.envelope * level })
+        self.voices.iter().filter(|voice| voice.is_active).map(move |voice| BellNote {
+            midi: voice.midi,
+            level: voice.envelope * level,
+            strike: voice.strike,
+        })
     }
 
     pub(super) fn set_note_rate(&mut self, rate: f32, interval_scale: f32) {
@@ -182,6 +188,7 @@ impl BellsLayer {
             0.0
         };
 
+        self.strike_counter += 1;
         let voice_index = self.find_free_voice();
         self.voices[voice_index] = BellVoice {
             is_active: true,
@@ -200,6 +207,7 @@ impl BellsLayer {
             left_gain,
             right_gain,
             started_at: self.sample_counter,
+            strike: self.strike_counter,
         };
     }
 

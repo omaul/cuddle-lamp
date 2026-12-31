@@ -54,7 +54,8 @@ test.each(LANGUAGES)('%s: в сценах и сценариях для движ�
 
 test('русские названия совпадают с авторскими в JSON, которые видит студия', () => {
     const { scenes } = load('ios', ['ru']);
-    const authored = ['focus', 'relax', 'sleep', 'rain', 'groove', 'night-train', 'solfeggio', 'thermal-matter']
+    const authored = ['focus', 'relax', 'sleep', 'rain', 'night-train', 'solfeggio', 'groove', 'thermal-matter',
+        'brook', 'surf', 'pink-noise', 'sparse-notes']
         .map(id => require(`../scenes/${id}.json`));
     expect(scenes.map(scene => JSON.parse(scene.json))).toEqual(authored);
 });

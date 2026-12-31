@@ -58,6 +58,9 @@
                 "LampSceneView": {
                     "className": "LampSceneComponentView"
                 },
+                "LampMaterialView": {
+                    "className": "LampMaterialComponentView"
+                },
                 "WindowMetricsView": {
                     "className": "WindowMetricsComponentView"
                 }

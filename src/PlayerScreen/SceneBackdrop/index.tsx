@@ -22,7 +22,7 @@ const SceneBackdrop: React.FC<SceneBackdropProps> = ({ isVisible, isMotionAllowe
     const { width, height, isLandscape, isLargeText } = useLayout();
     const [opacity] = useState(() => new Animated.Value(0));
     // Управление без подложек лежит прямо на картинке, поэтому текст под ним затемнён.
-    const hasScrim = sceneType.controls !== 'full';
+    const hasScrim = sceneType.controls !== 'full' || sceneType.artwork === 'material';
     const scrim = isLandscape ? styles.sideScrim : styles.scrim;
     const glowX = area ? 100 * (area.x + area.width / 2) / width : 50;
     const glowY = area ? 100 * (area.y + area.height / 2) / height : 40;

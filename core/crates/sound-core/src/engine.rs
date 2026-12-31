@@ -8,7 +8,7 @@ use std::sync::mpsc::{self, Receiver, SyncSender, TrySendError};
 use serde::Serialize;
 
 use crate::dsp::{Compressor, Reverb, Smoothed, soft_clip};
-use crate::layers::{BellNote, LayerFrame, VOICE_COUNT};
+use crate::layers::{BellNote, LayerFrame, RhythmPosition, VOICE_COUNT};
 use crate::runtime::{ReverbSettings, SceneRuntime, snap_position};
 use crate::scene::{Scene, SceneError};
 use crate::session::{
@@ -69,6 +69,8 @@ pub struct PlayerState {
     /// Сглаженная громкость выхода (RMS), например для анимации.
     pub level: f32,
     pub bells: [BellNote; VOICE_COUNT],
+    /// Место в ритме текущей сцены. На паузе остаётся там, где звук остановился.
+    pub rhythm: Option<RhythmPosition>,
     /// Номер последней команды, которую обработал аудиопоток.
     pub applied_command: u32,
     pub session: Option<SessionProgress>,
@@ -177,8 +179,10 @@ struct SharedState {
     timer_remaining_milliseconds: AtomicU32,
     timer_expired: AtomicBool,
     level: AtomicU32,
-    bells: [(AtomicU8, AtomicU32); VOICE_COUNT],
+    bells: [(AtomicU8, AtomicU32, AtomicU32); VOICE_COUNT],
     bell_count: AtomicU8,
+    has_rhythm: AtomicBool,
+    rhythm: [AtomicU32; 2],
     volume: AtomicU32,
     applied_command: AtomicU32,
     snapshot_version: AtomicU32,
@@ -209,14 +213,19 @@ impl StateReader {
             let timer_milliseconds = self.shared.timer_remaining_milliseconds.load(Ordering::SeqCst);
             let session_id = self.shared.session_id.load(Ordering::SeqCst);
             let mut bells = [BellNote::default(); VOICE_COUNT];
-            for (bell, (midi, level)) in
+            for (bell, (midi, level, strike)) in
                 bells.iter_mut().zip(&self.shared.bells).take(self.shared.bell_count.load(Ordering::SeqCst) as usize)
             {
-                *bell =
-                    BellNote { midi: midi.load(Ordering::SeqCst), level: f32::from_bits(level.load(Ordering::SeqCst)) };
+                *bell = BellNote {
+                    midi: midi.load(Ordering::SeqCst),
+                    level: f32::from_bits(level.load(Ordering::SeqCst)),
+                    strike: strike.load(Ordering::SeqCst),
+                };
             }
+            let [beat, bpm] = self.shared.rhythm.each_ref().map(|value| f32::from_bits(value.load(Ordering::SeqCst)));
             let state = PlayerState {
                 bells,
+                rhythm: self.shared.has_rhythm.load(Ordering::SeqCst).then_some(RhythmPosition { beat, bpm }),
                 status: PlaybackStatus::from_u8(self.shared.status.load(Ordering::SeqCst)),
                 timer_remaining_seconds: (timer_milliseconds != NO_TIMER).then_some(timer_milliseconds as f32 / 1000.0),
                 timer_expired: self.shared.timer_expired.load(Ordering::SeqCst),
@@ -255,7 +264,9 @@ pub fn create(sample_rate: f32) -> (Controller, Processor) {
         timer_expired: AtomicBool::new(false),
         level: AtomicU32::new(0f32.to_bits()),
         bell_count: AtomicU8::new(0),
-        bells: std::array::from_fn(|_| (AtomicU8::new(0), AtomicU32::new(0))),
+        has_rhythm: AtomicBool::new(false),
+        rhythm: std::array::from_fn(|_| AtomicU32::new(0)),
+        bells: std::array::from_fn(|_| (AtomicU8::new(0), AtomicU32::new(0), AtomicU32::new(0))),
         volume: AtomicU32::new(1f32.to_bits()),
         applied_command: AtomicU32::new(0),
         snapshot_version: AtomicU32::new(0),
@@ -305,6 +316,8 @@ pub fn create(sample_rate: f32) -> (Controller, Processor) {
         transport_step: 0.0,
         timer_samples_left: None,
         timer_expired: false,
+        is_timer_automatic: false,
+        is_timer_declined: false,
         reverb: Reverb::new(reverb.decay_seconds, reverb.damping, sample_rate),
         reverb_decay: Smoothed::new(reverb.decay_seconds, REVERB_SMOOTHING_SECONDS, sample_rate),
         reverb_damping: Smoothed::new(reverb.damping, REVERB_SMOOTHING_SECONDS, sample_rate),
@@ -348,7 +361,8 @@ impl Controller {
         self.reserve(1)?;
         let key = self.take_key();
         let (runtime, record) = self.prepare_scene(scene, saved_knobs)?;
-        self.send(Command::LoadScene(LoadedScene { key, runtime }))?;
+        let timer_samples = scene.timer_seconds.map(|seconds| (seconds * self.sample_rate) as u64);
+        self.send(Command::LoadScene(LoadedScene { key, scene_id: scene.id.clone(), timer_samples, runtime }))?;
         self.records.insert(key, record);
         self.outstanding += 1;
         self.queued_scene = Some((self.queued_command, key));
@@ -422,7 +436,8 @@ impl Controller {
             let (mut runtime, mut record) = self.prepare_scene(&input.scene, &input.knobs)?;
             runtime.configure_session(&input.scene, base.automation.as_ref(), base.gain, request.duration_scale)?;
             record.state.is_session_scene = true;
-            scenes.push((key, Some(LoadedScene { key, runtime })));
+            let scene_id = input.scene.id.clone();
+            scenes.push((key, Some(LoadedScene { key, scene_id, timer_samples: None, runtime })));
             records.push((key, record));
         }
         let stages = scenario
@@ -703,6 +718,10 @@ pub struct Processor {
     transport_step: f32,
     timer_samples_left: Option<u64>,
     timer_expired: bool,
+    /// Таймер поставила сама сцена, поэтому к следующей сцене он не переходит.
+    is_timer_automatic: bool,
+    /// Пользователь выключил таймер. Автотаймер не возвращается, пока открыта та же сцена.
+    is_timer_declined: bool,
     reverb: Reverb,
     reverb_decay: Smoothed,
     reverb_damping: Smoothed,
@@ -757,7 +776,11 @@ impl Processor {
                 Command::LoadScene(scene) => {
                     self.ended_session = None;
                     self.finish_session(SessionEndReason::Replaced);
+                    if self.requested_scene().is_none_or(|current| current.scene_id != scene.scene_id) {
+                        self.forget_automatic_timer();
+                    }
                     self.load(scene);
+                    self.start_automatic_timer();
                 }
                 Command::StartSession(session) => self.start_session(session),
                 Command::ExtendStage { id, stage, frames } => {
@@ -787,6 +810,7 @@ impl Processor {
                     }) {
                         self.ended_session = None;
                     }
+                    self.start_automatic_timer();
                     self.start_playing();
                 }
                 Command::Stroke(id, event) => {
@@ -812,6 +836,8 @@ impl Processor {
                     self.timer_samples_left = seconds
                         .filter(|seconds| seconds.is_finite() && *seconds > 0.0)
                         .map(|seconds| (seconds * self.sample_rate) as u64);
+                    self.is_timer_automatic = false;
+                    self.is_timer_declined = self.timer_samples_left.is_none();
                 }
                 Command::ExtendTimer(seconds) => {
                     if let Some(samples_left) = self.timer_samples_left.as_mut().filter(|left| **left > 0)
@@ -819,6 +845,7 @@ impl Processor {
                         && seconds > 0.0
                     {
                         *samples_left = samples_left.saturating_add((seconds * self.sample_rate) as u64);
+                        self.is_timer_automatic = false;
                     }
                 }
             }
@@ -833,10 +860,33 @@ impl Processor {
         self.current.as_mut().filter(|scene| scene.key == key).map(|scene| (scene.runtime.as_mut(), is_silent))
     }
 
+    /// Сцена, которую выбрали последней: она может ещё ждать конца прошлого перехода.
+    fn requested_scene(&self) -> Option<&LoadedScene> {
+        self.pending_scene.as_ref().or(self.current.as_ref())
+    }
+
+    /// Ставит таймер сцене для засыпания. Работает и при пуске с экрана блокировки, без приложения.
+    fn start_automatic_timer(&mut self) {
+        if self.timer_samples_left.is_some() || self.is_timer_declined {
+            return;
+        }
+        self.timer_samples_left = self.requested_scene().and_then(|scene| scene.timer_samples);
+        self.is_timer_automatic = self.timer_samples_left.is_some();
+    }
+
+    fn forget_automatic_timer(&mut self) {
+        if self.is_timer_automatic {
+            self.timer_samples_left = None;
+        }
+        self.is_timer_automatic = false;
+        self.is_timer_declined = false;
+    }
+
     fn start_session(&mut self, session: Box<SessionRuntime>) {
         self.ended_session = None;
         self.finish_session(SessionEndReason::Replaced);
         self.session = Some(session);
+        self.forget_automatic_timer();
         self.load_stage_scene();
         self.start_playing();
     }
@@ -1026,6 +1076,7 @@ impl Processor {
         match self.timer_samples_left {
             Some(0) => {
                 self.timer_samples_left = None;
+                self.is_timer_automatic = false;
                 self.timer_expired = true;
                 self.finish_session(SessionEndReason::Timer);
                 self.begin_stopping(TIMER_FADE_SECONDS);
@@ -1079,14 +1130,28 @@ impl Processor {
                 * self.transport_gain
                 * (self.crossfade_position * FRAC_PI_2).sin();
             for note in scene.runtime.sounding_bells().take(VOICE_COUNT) {
-                bells[count] = BellNote { level: note.level * gain, ..note };
+                // Ключ сцены растёт с каждой загрузкой, поэтому и номера ударов только растут.
+                let strike = (scene.key << 16).wrapping_add(note.strike);
+                bells[count] = BellNote { level: note.level * gain, strike, ..note };
                 count += 1;
             }
         }
+        let rhythm = if self.pending_scene.is_none() {
+            self.current.as_ref().and_then(|scene| scene.runtime.rhythm_position())
+        } else {
+            None
+        };
         self.shared.snapshot_version.fetch_add(1, Ordering::SeqCst);
+        self.shared.has_rhythm.store(rhythm.is_some(), Ordering::SeqCst);
+        if let Some(RhythmPosition { beat, bpm }) = rhythm {
+            for (shared, value) in self.shared.rhythm.iter().zip([beat, bpm]) {
+                shared.store(value.to_bits(), Ordering::SeqCst);
+            }
+        }
         self.shared.bell_count.store(count as u8, Ordering::SeqCst);
-        for (bell, (midi, level)) in bells[..count].iter().zip(&self.shared.bells) {
+        for (bell, (midi, level, strike)) in bells[..count].iter().zip(&self.shared.bells) {
             midi.store(bell.midi, Ordering::SeqCst);
+            strike.store(bell.strike, Ordering::SeqCst);
             level.store(bell.level.to_bits(), Ordering::SeqCst);
         }
         self.shared.status.store(self.status as u8, Ordering::SeqCst);

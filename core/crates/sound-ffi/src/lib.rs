@@ -336,6 +336,7 @@ pub unsafe extern "C" fn sound_engine_copy_snapshot(engine: *mut SoundEngine) ->
         "timerExpired": state.timer_expired,
         "rms": state.level,
         "bells": state.bells.iter().filter(|note| note.level > 0.0).collect::<Vec<_>>(),
+        "rhythm": state.rhythm,
         "appliedCommand": state.applied_command,
         "scene": scene,
         "session": session,

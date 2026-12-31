@@ -20,6 +20,7 @@ pub use self::bells::{BellNote, VOICE_COUNT};
 use self::noise::NoiseLayer;
 use self::pad::PadLayer;
 use self::rhythm::RhythmLayer;
+pub use self::rhythm::RhythmPosition;
 pub use self::stroke::StrokeEvent;
 use self::stroke::StrokeLayer;
 use self::tone::ToneLayer;

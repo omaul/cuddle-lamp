@@ -21,12 +21,15 @@ android {
         targetSdkVersion 36
         versionCode 1
         versionName "0.1.0"
-    }
-    if (nativeAudio) {
         externalNativeBuild {
             cmake {
-                path "src/main/jni/CMakeLists.txt"
+                arguments "-DCUDDLE_LAMP_NATIVE_AUDIO=${nativeAudio ? 'ON' : 'OFF'}"
             }
+        }
+    }
+    externalNativeBuild {
+        cmake {
+            path "src/main/jni/CMakeLists.txt"
         }
     }
 }

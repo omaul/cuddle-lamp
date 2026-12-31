@@ -214,6 +214,9 @@ pub struct SessionResult {
 
 pub(crate) struct LoadedScene {
     pub key: u32,
+    pub scene_id: String,
+    /// Автотаймер в отсчётах. У сцен сеанса его нет: длительностью управляет сценарий.
+    pub timer_samples: Option<u64>,
     pub runtime: Box<SceneRuntime>,
 }
 

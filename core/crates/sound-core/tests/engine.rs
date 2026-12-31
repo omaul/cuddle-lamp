@@ -1,6 +1,6 @@
 mod common;
 
-use common::{OTHER_SCENE, SAMPLE_RATE, TEST_SCENE, peak, render, rms, seconds_to_frames};
+use common::{OTHER_SCENE, SAMPLE_RATE, TEST_SCENE, evening_session, peak, render, rms, seconds_to_frames};
 use sound_core::{
     Controller, EngineError, LayerSpec, PAUSE_FADE_SECONDS, PlaybackStatus, Processor, Scene, TIMER_FADE_SECONDS,
     create,
@@ -182,6 +182,104 @@ fn disabled_timer_does_not_stop_playback() {
     assert_eq!(controller.state().status, PlaybackStatus::Playing);
 }
 
+/// Сцена для засыпания: сама ставит таймер на две секунды.
+fn sleep_scene() -> Scene {
+    let mut scene = Scene::from_json(TEST_SCENE).unwrap();
+    scene.id = "sleepy".to_owned();
+    scene.timer_seconds = Some(2.0);
+    scene
+}
+
+fn remaining_seconds(controller: &Controller, processor: &mut Processor) -> Option<f32> {
+    processor.render(&mut [], &mut []);
+    controller.state().timer_remaining_seconds
+}
+
+#[test]
+fn sleep_scene_sets_its_timer_again_after_it_expires() {
+    let (mut controller, mut processor) = create(SAMPLE_RATE);
+    controller.load_scene(&sleep_scene()).unwrap();
+    assert_eq!(remaining_seconds(&controller, &mut processor), Some(2.0));
+    controller.play().unwrap();
+    render(&mut processor, seconds_to_frames(2.5 + TIMER_FADE_SECONDS), 512);
+    assert_eq!(controller.state().status, PlaybackStatus::Paused);
+    assert_eq!(controller.state().timer_remaining_seconds, None);
+
+    // Пуск с экрана блокировки доходит до ядра одной командой Play.
+    controller.play().unwrap();
+    assert_eq!(remaining_seconds(&controller, &mut processor), Some(2.0));
+    render(&mut processor, seconds_to_frames(2.5), 512);
+    assert_eq!(controller.state().status, PlaybackStatus::Stopping);
+}
+
+#[test]
+fn chosen_timer_wins_over_the_automatic_one() {
+    let (mut controller, mut processor) = create(SAMPLE_RATE);
+    controller.load_scene(&sleep_scene()).unwrap();
+    // Выбор и пуск приходят подряд, до того как приложение прочитает новое состояние.
+    controller.set_timer(Some(900.0)).unwrap();
+    controller.play().unwrap();
+    assert_eq!(remaining_seconds(&controller, &mut processor), Some(900.0));
+    controller.load_scene_json(OTHER_SCENE).unwrap();
+    assert_eq!(remaining_seconds(&controller, &mut processor), Some(900.0));
+    controller.load_scene(&sleep_scene()).unwrap();
+    assert_eq!(remaining_seconds(&controller, &mut processor), Some(900.0));
+}
+
+#[test]
+fn automatic_timer_does_not_stop_the_next_scene() {
+    let (mut controller, mut processor) = create(SAMPLE_RATE);
+    controller.load_scene(&sleep_scene()).unwrap();
+    controller.play().unwrap();
+    render(&mut processor, seconds_to_frames(2.0), 512);
+    assert!(controller.state().timer_remaining_seconds.is_some_and(|seconds| seconds < 0.01));
+    controller.load_scene_json(OTHER_SCENE).unwrap();
+    render(&mut processor, seconds_to_frames(3.0), 512);
+    assert_eq!(controller.state().status, PlaybackStatus::Playing);
+    assert_eq!(controller.state().timer_remaining_seconds, None);
+}
+
+#[test]
+fn extended_automatic_timer_belongs_to_the_user() {
+    let (mut controller, mut processor) = create(SAMPLE_RATE);
+    controller.load_scene(&sleep_scene()).unwrap();
+    controller.extend_timer(600.0).unwrap();
+    controller.load_scene_json(OTHER_SCENE).unwrap();
+    assert_eq!(remaining_seconds(&controller, &mut processor), Some(602.0));
+}
+
+#[test]
+fn declined_timer_returns_only_with_a_new_choice_of_the_scene() {
+    let (mut controller, mut processor) = create(SAMPLE_RATE);
+    controller.load_scene(&sleep_scene()).unwrap();
+    controller.set_timer(None).unwrap();
+    controller.play().unwrap();
+    assert_eq!(remaining_seconds(&controller, &mut processor), None);
+    controller.load_scene(&sleep_scene()).unwrap();
+    assert_eq!(remaining_seconds(&controller, &mut processor), None);
+    controller.load_scene_json(OTHER_SCENE).unwrap();
+    controller.load_scene(&sleep_scene()).unwrap();
+    assert_eq!(remaining_seconds(&controller, &mut processor), Some(2.0));
+}
+
+#[test]
+fn session_drops_the_automatic_timer() {
+    let (mut controller, mut processor) = create(SAMPLE_RATE);
+    controller.load_scene(&sleep_scene()).unwrap();
+    controller.start_session(&evening_session([5.0; 3], false)).unwrap();
+    assert_eq!(remaining_seconds(&controller, &mut processor), None);
+}
+
+#[test]
+fn scene_timer_must_be_positive() {
+    let (mut controller, _processor) = create(SAMPLE_RATE);
+    for seconds in [0.0, -1.0, f32::NAN] {
+        let mut scene = sleep_scene();
+        scene.timer_seconds = Some(seconds);
+        assert!(matches!(controller.load_scene(&scene), Err(EngineError::Scene(_))));
+    }
+}
+
 #[test]
 fn knob_changes_sound() {
     let (mut dark_controller, mut dark) = create_playing(TEST_SCENE);
@@ -294,6 +392,52 @@ fn bell_meter_follows_the_sounding_scene() {
     controller.load_scene_json(OTHER_SCENE).unwrap();
     render(&mut processor, 64, 64);
     assert!(controller.state().bells.iter().all(|note| note.level == 0.0));
+}
+
+#[test]
+fn bell_strikes_keep_their_numbers_through_a_pause_and_grow_after_a_reload() {
+    let (mut controller, mut processor) = create_playing(TEST_SCENE);
+    let strikes = |controller: &Controller| -> Vec<u32> {
+        controller.state().bells.iter().filter(|note| note.level > 0.0).map(|note| note.strike).collect()
+    };
+    render(&mut processor, seconds_to_frames(1.3), 512);
+    let before = strikes(&controller);
+    controller.pause().unwrap();
+    render(&mut processor, seconds_to_frames(0.05), 512);
+    controller.play().unwrap();
+    render(&mut processor, seconds_to_frames(0.05), 512);
+    assert!(!before.is_empty());
+    assert!(before.iter().all(|strike| strikes(&controller).contains(strike)));
+
+    let last = strikes(&controller).into_iter().max().unwrap();
+    controller.load_scene_json(TEST_SCENE).unwrap();
+    render(&mut processor, seconds_to_frames(1.3), 512);
+    let reloaded = strikes(&controller);
+    assert!(!reloaded.is_empty() && reloaded.iter().all(|strike| *strike > last));
+}
+
+#[test]
+fn rhythm_position_follows_the_sound_and_waits_on_pause() {
+    let (mut controller, mut processor) = create_playing(TEST_SCENE);
+    render(&mut processor, seconds_to_frames(1.0), 512);
+    let rhythm = controller.state().rhythm.unwrap();
+    assert_eq!(rhythm.bpm, 64.0);
+    assert!((rhythm.beat - 64.0 / 60.0).abs() < 0.01, "доля {}", rhythm.beat);
+
+    // Цикл тестовой сцены длится две доли.
+    render(&mut processor, seconds_to_frames(1.0), 512);
+    let rhythm = controller.state().rhythm.unwrap();
+    assert!((rhythm.beat - (2.0 * 64.0 / 60.0 - 2.0)).abs() < 0.01, "доля {}", rhythm.beat);
+
+    controller.pause().unwrap();
+    render(&mut processor, seconds_to_frames(PAUSE_FADE_SECONDS + 0.1), 512);
+    let paused = controller.state().rhythm;
+    render(&mut processor, seconds_to_frames(1.0), 512);
+    assert_eq!(controller.state().rhythm, paused);
+
+    controller.load_scene_json(OTHER_SCENE).unwrap();
+    render(&mut processor, 64, 64);
+    assert_eq!(controller.state().rhythm, None);
 }
 
 #[test]

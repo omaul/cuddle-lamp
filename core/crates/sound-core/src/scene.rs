@@ -22,6 +22,9 @@ pub struct Scene {
     pub layers: Vec<LayerSpec>,
     #[serde(default)]
     pub knobs: Vec<KnobSpec>,
+    /// Сцена для засыпания сама ставит таймер на столько секунд, чтобы звук не играл всю ночь.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub timer_seconds: Option<f32>,
 }
 
 impl Scene {

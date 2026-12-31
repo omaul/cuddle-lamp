@@ -75,7 +75,8 @@ int32_t sound_engine_set_scene_knob(SoundEngine *engine, const char *scene_id, c
 /* Возвращает авторские положения ручек указанной сцены. */
 int32_t sound_engine_reset_scene_knobs(SoundEngine *engine, const char *scene_id);
 
-/* Включает таймер на seconds секунд игры, ноль или отрицательное значение выключает его. */
+/* Включает таймер на seconds секунд игры, ноль или отрицательное значение выключает его.
+ * Сцена с timerSeconds сама ставит таймер при загрузке и пуске, если его нет и пользователь его не выключал. */
 int32_t sound_engine_set_timer(SoundEngine *engine, float seconds);
 
 /* Добавляет секунды к включённому таймеру. */
@@ -104,7 +105,7 @@ SoundEngineState sound_engine_get_state(const SoundEngine *engine);
 /* Номер последней команды в очереди. Вызывается на управляющей стороне. */
 uint32_t sound_engine_queued_command(const SoundEngine *engine);
 
-/* Снимок в JSON со сценой, ручками, текущим этапом сеанса и звучащими колокольчиками. */
+/* Снимок в JSON со сценой, ручками, текущим этапом сеанса, звучащими колокольчиками и местом в ритме. */
 // Поле sessionResult содержит идентификатор сеанса, причину завершения и признак незаконченного финала.
 char *sound_engine_copy_snapshot(SoundEngine *engine);
 

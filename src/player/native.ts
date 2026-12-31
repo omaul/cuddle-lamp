@@ -11,6 +11,7 @@ interface EngineSnapshot {
     remainingSeconds: number | null;
     rms: number;
     bells?: PlayerSnapshot['bells'];
+    rhythm?: PlayerSnapshot['rhythm'] | null;
     appliedCommand: number;
     scene: {
         sceneId: string;
@@ -83,6 +84,7 @@ export function createNativePlayer(module: Spec, initialScene: Scene, preference
             sessionResult: engine.sessionResult ?? undefined,
             rms: engine.rms,
             bells: engine.bells,
+            rhythm: engine.rhythm ?? undefined,
             error: initialSceneError,
         });
         return engine;

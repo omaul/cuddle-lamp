@@ -6,7 +6,7 @@ import { colors } from '../../theme';
 import styles from './styles';
 
 /** Поле ввода, в которое можно попасть клавишей Tab. */
-const Field: React.FC<TextInputProps> = ({ editable = true, style, ...props }) => {
+const Field: React.FC<TextInputProps> = ({ editable = true, selectTextOnFocus = false, value, style, ...props }) => {
     const input = useRef<React.ComponentRef<typeof TextInput>>(null);
     const { isFocused, target } = useFocusTarget(input, {
         isDisabled: !editable,
@@ -24,7 +24,12 @@ const Field: React.FC<TextInputProps> = ({ editable = true, style, ...props }) =
             {...props}
             ref={input}
             editable={editable}
-            onFocus={() => focusStore.follow(target)}
+            value={value}
+            onFocus={() => {
+                focusStore.follow(target);
+                // Сам TextInput на iOS при autoFocus текст не выделяет.
+                if (selectTextOnFocus && value) input.current?.setSelection(0, value.length);
+            }}
             onBlur={() => focusStore.leave(target)}
             style={[styles.input, style, isFocused && styles.focused]}
         />

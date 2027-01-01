@@ -1,5 +1,7 @@
 {
+    "common.hours": "{hours}시간",
     "common.minutes": "{minutes}분",
+    "common.hoursMinutes": "{hours}시간 {minutes}분",
     "common.minutesRange": "1분에서 {max}분까지",
     "common.position": "{count}개 중 {position}번째",
     "common.close": "닫기",
@@ -128,14 +130,14 @@
     "session.result.timer.finished": "타이머로 세션 종료됨",
     "session.result.replaced": "소리가 바뀌어 세션 중단됨",
 
-    "timer.title": "취침 타이머",
-    "timer.option.off": "끔",
-    "timer.accessibility": "취침 타이머, {value}",
-    "timer.extend": "+{minutes}분",
+    "timer.title": "타이머",
+    "timer.accessibility": "타이머, {value}",
     "timer.extend.accessibility": "타이머 {minutes}분 연장",
-    "timer.custom": "직접 입력(분)",
-    "timer.custom.accessibility": "타이머 시간, 분 단위",
+    "timer.reduce.accessibility": "타이머 {minutes}분 단축",
+    "timer.hours": "시간",
+    "timer.minutes": "분",
     "timer.set": "설정하기",
+    "timer.turnOff": "끄기",
 
     "settings.title": "설정",
     "settings.staticArtwork": "움직임 없는 화면",

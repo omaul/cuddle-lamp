@@ -24,7 +24,7 @@ const SIDE_SHEET_WIDTH = 400;
 /** Панели из одних строк: без карточек внутри им нужен больший отступ от скруглённых краёв. */
 const ROW_PANELS: readonly (Panel | null)[] = ['menu', 'scenarios'];
 /** В этих панелях поля ввода: лист сам поднимается над клавиатурой. */
-const INPUT_PANELS: readonly (Panel | null)[] = ['timer', 'scenarioSetup'];
+const INPUT_PANELS: readonly (Panel | null)[] = ['scenarioSetup'];
 /** Уровни вложенности: меню → сценарии → настройка сценария. */
 const LEVELS = [0, 1, 2];
 

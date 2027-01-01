@@ -30,7 +30,7 @@ export function createUnavailablePlayer(initialScene: Scene): Player {
         setKnob: reject,
         resetKnobs: reject,
         setTimer: reject,
-        extendTimer: reject,
+        adjustTimer: reject,
         setVolume: reject,
     };
 }

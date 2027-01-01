@@ -145,3 +145,34 @@ test('восстанавливает встроенные сцены на пау
     await third.loadScene(focus);
     expect(third.getSnapshot().knobs.brightness).toBe(1);
 });
+
+test('два быстрых сокращения таймера складываются, хотя движок умеет только ставить и продлевать', async () => {
+    const engine = {
+        status: 1,
+        scene: { sceneId: scenes[0].id, name: scenes[0].name, knobs: {} },
+        remainingSeconds: 1800,
+        rms: 0,
+        appliedCommand: 0,
+    };
+    const module = {
+        readSnapshot: () => JSON.stringify(engine),
+        setTimer: jest.fn(seconds => {
+            engine.remainingSeconds = seconds;
+            return ++engine.appliedCommand;
+        }),
+        extendTimer: jest.fn(seconds => {
+            engine.remainingSeconds += seconds;
+            return ++engine.appliedCommand;
+        }),
+    };
+    const player = createNativePlayer(module, scenes[0]);
+    const unsubscribe = player.subscribe(() => {});
+    await Promise.all([player.adjustTimer(-300), player.adjustTimer(-300)]);
+    expect(player.getSnapshot().remainingSeconds).toBe(1200);
+    await player.adjustTimer(300);
+    expect(module.extendTimer).toHaveBeenCalledWith(300);
+    expect(player.getSnapshot().remainingSeconds).toBe(1500);
+    await player.adjustTimer(-1500);
+    expect(player.getSnapshot().remainingSeconds).toBe(1500);
+    unsubscribe();
+});

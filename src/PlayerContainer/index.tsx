@@ -103,6 +103,7 @@ const PlayerContainer: React.FC<PlayerContainerProps> = ({
             scenes={orderedScenes}
             snapshot={snapshot}
             timerSeconds={timerSeconds}
+            lastTimerSeconds={preferences.getTimerSeconds()}
             lastScene={preferences.getLastScene()}
             isStartingScenario={isStartingScenario}
             {...{ isArtworkStatic, onArtworkStatic }}
@@ -135,12 +136,13 @@ const PlayerContainer: React.FC<PlayerContainerProps> = ({
             onTimer={seconds => {
                 handleCommand(async () => {
                     await player.setTimer(seconds);
+                    if (seconds !== null) preferences.rememberTimer(seconds);
                     setRequestedTimerSeconds(seconds);
                 });
             }}
-            onExtendTimer={seconds => {
+            onAdjustTimer={seconds => {
                 handleCommand(async () => {
-                    await player.extendTimer(seconds);
+                    await player.adjustTimer(seconds);
                     setRequestedTimerSeconds(total => total === null ? null : total + seconds);
                 });
             }}

@@ -1,5 +1,7 @@
 {
+    "common.hours": "{hours} h",
     "common.minutes": "{minutes} min",
+    "common.hoursMinutes": "{hours} h {minutes} min",
     "common.minutesRange": "De 1 à {max} minutes",
     "common.position": "{position} sur {count}",
     "common.close": "Fermer",
@@ -128,14 +130,14 @@
     "session.result.timer.finished": "Séance arrêtée par le minuteur",
     "session.result.replaced": "Séance interrompue par un changement de son",
 
-    "timer.title": "Minuteur de veille",
-    "timer.option.off": "Désactivé",
-    "timer.accessibility": "Minuteur de veille, {value}",
-    "timer.extend": "+{minutes} min",
+    "timer.title": "Minuteur",
+    "timer.accessibility": "Minuteur, {value}",
     "timer.extend.accessibility": "Prolonger le minuteur de {minutes} minutes",
-    "timer.custom": "Autre durée (min)",
-    "timer.custom.accessibility": "Durée du minuteur en minutes",
+    "timer.reduce.accessibility": "Raccourcir le minuteur de {minutes} minutes",
+    "timer.hours": "Heures",
+    "timer.minutes": "Minutes",
     "timer.set": "Régler",
+    "timer.turnOff": "Désactiver",
 
     "settings.title": "Réglages",
     "settings.staticArtwork": "Visuel fixe",

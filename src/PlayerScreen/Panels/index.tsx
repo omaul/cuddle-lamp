@@ -14,14 +14,14 @@ import type { PanelSheetState } from '../PanelSheet/usePanelSheet';
 import ScenarioList from '../Scenarios/ScenarioList';
 import SettingsPanel from '../Settings/SettingsPanel';
 import ToolsPanel, { type CompactNavigation } from '../Settings/ToolsPanel';
-import CustomTimer from '../Timer/CustomTimer';
-import TimerMenu from '../Timer/TimerMenu';
+import TimerPanel from '../Timer/TimerPanel';
+import { formatRemainingSeconds } from '../Timer/formatRemainingSeconds';
 
 // У меню заголовка нет: оно открывается кнопкой в шапке, и так понятно, что это меню.
 const PANEL_TITLES: Partial<Record<Panel, string>> = {
     appIcon: t('appIcon.title'),
     sceneOrder: t('sceneOrder.title'),
-    timer: t('timer.custom'),
+    timer: t('timer.title'),
     scenarios: t('scenarios.title'),
     tools: 'Инструменты разработки',
 };
@@ -44,15 +44,16 @@ interface PanelsProps {
     error?: string;
     onStartScenario: (options: SessionOptions) => Promise<boolean>;
     timerSeconds: number | null;
+    lastTimerSeconds?: number;
     onTimer: (seconds: number | null) => void;
-    onExtendTimer: (seconds: number) => void;
+    onAdjustTimer: (seconds: number) => void;
     compactNavigation: CompactNavigation;
     onCompactNavigation: (value: CompactNavigation) => void;
     onScenario?: (status: PlayerStatus) => void;
     onImport?: (json: string) => void;
 }
 
-/** Всё, что открывается поверх экрана: меню с таймером и настройками и его вложенные экраны. */
+/** Всё, что открывается поверх экрана: меню и его вложенные экраны. */
 const Panels: React.FC<PanelsProps> = ({
     sheet,
     snapshot,
@@ -65,8 +66,9 @@ const Panels: React.FC<PanelsProps> = ({
     error,
     onStartScenario,
     timerSeconds,
+    lastTimerSeconds,
     onTimer,
-    onExtendTimer,
+    onAdjustTimer,
     compactNavigation,
     onCompactNavigation,
     onScenario,
@@ -76,6 +78,7 @@ const Panels: React.FC<PanelsProps> = ({
     const [scenarioKind, setScenarioKind] = useState<ScenarioKind>('evening');
     const [sceneJson, setSceneJson] = useState('');
     const { canPlay } = getPlaybackState(snapshot);
+    const remainingTime = snapshot.remainingSeconds === null ? undefined : formatRemainingSeconds(snapshot.remainingSeconds);
 
     const handleSelectScenario = (kind: ScenarioKind) => {
         setScenarioKind(kind);
@@ -84,18 +87,17 @@ const Panels: React.FC<PanelsProps> = ({
 
     const handleSelectTimer = (seconds: number | null) => {
         onTimer(seconds);
-        sheet.close();
+        // После выключения экран остаётся: на нём снова колесо, и можно сразу выбрать другое время.
+        if (seconds !== null) sheet.close();
     };
 
     const renderMenu = () => (
         <>
-            <TimerMenu
-                canPlay={canPlay}
-                timerSeconds={timerSeconds}
-                remainingSeconds={snapshot.remainingSeconds}
-                onSelect={handleSelectTimer}
-                onExtend={onExtendTimer}
-                onCustom={() => sheet.open('timer')}
+            <ListRow
+                title={t('timer.title')}
+                value={remainingTime}
+                accessibilityLabel={remainingTime ? t('timer.accessibility', { value: remainingTime }) : t('timer.title')}
+                onPress={() => sheet.open('timer')}
             />
             {ARE_SCENARIOS_VISIBLE && <ListRow title={t('scenarios.title')} onPress={() => sheet.open('scenarios')} />}
             <SettingsPanel
@@ -129,7 +131,16 @@ const Panels: React.FC<PanelsProps> = ({
                     />
                 );
             case 'timer':
-                return <CustomTimer canPlay={canPlay} onSelect={handleSelectTimer} />;
+                return (
+                    <TimerPanel
+                        canPlay={canPlay}
+                        timerSeconds={timerSeconds}
+                        lastTimerSeconds={lastTimerSeconds}
+                        remainingSeconds={snapshot.remainingSeconds}
+                        onSelect={handleSelectTimer}
+                        onAdjust={onAdjustTimer}
+                    />
+                );
             case 'tools':
                 return __DEV__ && (
                     <ToolsPanel

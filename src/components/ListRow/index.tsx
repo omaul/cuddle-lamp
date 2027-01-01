@@ -7,6 +7,8 @@ import styles from './styles';
 interface ListRowProps extends Omit<TouchableProps, 'children' | 'style' | 'pressedStyle' | 'onPress'> {
     title: string;
     detail?: string;
+    /** Текущее значение, справа перед стрелкой. */
+    value?: string;
     isSelected?: boolean;
     leading?: React.ReactNode;
     /** Правый край строки. По умолчанию стрелка, null убирает её. */
@@ -19,6 +21,7 @@ interface ListRowProps extends Omit<TouchableProps, 'children' | 'style' | 'pres
 const ListRow: React.FC<ListRowProps> = ({
     title,
     detail,
+    value,
     isSelected = false,
     leading,
     trailing = <Chevron direction="forward" />,
@@ -36,7 +39,12 @@ const ListRow: React.FC<ListRowProps> = ({
                     {detail && <Text style={styles.detail}>{detail}</Text>}
                 </View>
             ) : titleElement}
-            {trailing}
+            {value ? (
+                <View style={styles.trailing}>
+                    <Text style={styles.value}>{value}</Text>
+                    {trailing}
+                </View>
+            ) : trailing}
         </>
     );
 

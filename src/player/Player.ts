@@ -63,6 +63,7 @@ export interface Player {
     setKnob(sceneId: string, knobId: string, value: number): Promise<void>;
     resetKnobs(sceneId: string): Promise<void>;
     setTimer(seconds: number | null): Promise<void>;
-    extendTimer(seconds: number): Promise<void>;
+    /** Продлевает идущий таймер, отрицательное число сокращает. Меньше нуля остаток не становится: такая правка не применяется. */
+    adjustTimer(seconds: number): Promise<void>;
     setVolume(volume: number): Promise<void>;
 }

@@ -34,6 +34,18 @@ test('таймер сохраняет остаток при паузе и про
     unsubscribe();
 });
 
+test('таймер сокращается, но не до нуля', async () => {
+    const player = createPreviewPlayer();
+    await player.setTimer(900);
+    await player.adjustTimer(-300);
+    expect(player.getSnapshot().remainingSeconds).toBe(600);
+    await player.adjustTimer(-600);
+    expect(player.getSnapshot().remainingSeconds).toBe(600);
+    await player.setTimer(null);
+    await player.adjustTimer(300);
+    expect(player.getSnapshot().remainingSeconds).toBeNull();
+});
+
 test('«Редкие ноты» играют без автотаймера и сохраняют таймер пользователя', async () => {
     const player = createPreviewPlayer();
     const notes = scenes.find(scene => scene.id === 'sparse-notes');
@@ -80,7 +92,7 @@ describe('автотаймер сцены для засыпания', () => {
     test('после продления принадлежит пользователю', async () => {
         const { player, open } = setUp();
         await open();
-        await player.extendTimer(600);
+        await player.adjustTimer(600);
         expect(await open(scenes.find(scene => scene.id === 'brook'))).toBe(2400);
     });
 

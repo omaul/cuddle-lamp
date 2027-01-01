@@ -229,8 +229,14 @@ export function createNativePlayer(module: Spec, initialScene: Scene, preference
         setTimer(seconds) {
             return enqueue(() => module.setTimer(seconds ?? 0));
         },
-        extendTimer(seconds) {
-            return enqueue(() => module.extendTimer(seconds));
+        adjustTimer(seconds) {
+            return enqueue(() => {
+                if (seconds > 0) return module.extendTimer(seconds);
+                // Движок умеет только продлевать, поэтому меньшее время ставим заново. Прошлые команды очередь уже
+                // применила, и остаток здесь свежий.
+                const rest = (snapshot.remainingSeconds ?? 0) + seconds;
+                return rest > 0 ? module.setTimer(rest) : undefined;
+            });
         },
         setVolume(volume) {
             return enqueue(() => module.setVolume(volume));

@@ -1,5 +1,7 @@
 {
+    "common.hours": "{hours} sa",
     "common.minutes": "{minutes} dk",
+    "common.hoursMinutes": "{hours} sa {minutes} dk",
     "common.minutesRange": "1 ile {max} dakika arası",
     "common.position": "{count} içinde {position}. sıra",
     "common.close": "Kapat",
@@ -128,14 +130,14 @@
     "session.result.timer.finished": "Seans, zamanlayıcının süresi dolunca sona erdi",
     "session.result.replaced": "Ses değiştirildiği için seans yarıda kesildi",
 
-    "timer.title": "Uyku zamanlayıcısı",
-    "timer.option.off": "Kapalı",
-    "timer.accessibility": "Uyku zamanlayıcısı, {value}",
-    "timer.extend": "+{minutes} dk",
+    "timer.title": "Zamanlayıcı",
+    "timer.accessibility": "Zamanlayıcı, {value}",
     "timer.extend.accessibility": "Zamanlayıcıyı {minutes} dakika uzat",
-    "timer.custom": "Özel süre (dk)",
-    "timer.custom.accessibility": "Zamanlayıcının dakika olarak süresi",
+    "timer.reduce.accessibility": "Zamanlayıcıyı {minutes} dakika kısalt",
+    "timer.hours": "Saat",
+    "timer.minutes": "Dakika",
     "timer.set": "Ayarla",
+    "timer.turnOff": "Kapat",
 
     "settings.title": "Ayarlar",
     "settings.staticArtwork": "Hareketsiz görünüm",

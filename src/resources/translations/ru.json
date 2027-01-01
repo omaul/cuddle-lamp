@@ -1,5 +1,7 @@
 {
+    "common.hours": "{hours} ч",
     "common.minutes": "{minutes} мин",
+    "common.hoursMinutes": "{hours} ч {minutes} мин",
     "common.minutesRange": "От 1 до {max} минут",
     "common.position": "{position} из {count}",
     "common.close": "Закрыть",
@@ -128,14 +130,14 @@
     "session.result.timer.finished": "Сеанс завершён по таймеру",
     "session.result.replaced": "Сеанс прерван сменой звука",
 
-    "timer.title": "Таймер сна",
-    "timer.option.off": "Выкл.",
-    "timer.accessibility": "Таймер сна, {value}",
-    "timer.extend": "+{minutes} мин",
+    "timer.title": "Таймер",
+    "timer.accessibility": "Таймер, {value}",
     "timer.extend.accessibility": "Продлить таймер на {minutes} минут",
-    "timer.custom": "Свои минуты",
-    "timer.custom.accessibility": "Длительность таймера в минутах",
+    "timer.reduce.accessibility": "Сократить таймер на {minutes} минут",
+    "timer.hours": "Часы",
+    "timer.minutes": "Минуты",
     "timer.set": "Установить",
+    "timer.turnOff": "Выключить",
 
     "settings.title": "Настройки",
     "settings.staticArtwork": "Статичный облик",

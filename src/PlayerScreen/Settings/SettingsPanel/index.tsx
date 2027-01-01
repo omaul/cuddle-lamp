@@ -1,7 +1,5 @@
 import React from 'react';
-import { Text, View } from 'react-native';
 import { t } from '../../../i18n';
-import Chevron from '../../../components/Chevron';
 import ListRow from '../../../components/ListRow';
 import Toggle from '../../../components/Toggle';
 import type { Panel } from '../../PanelSheet/getPanelShell';
@@ -40,13 +38,8 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({
                 title="DEV"
                 accessibilityLabel="DEV, инструменты разработки"
                 onPress={() => onOpen('tools')}
+                value="Инструменты разработки"
                 style={styles.tools}
-                trailing={
-                    <View style={styles.toolsValue}>
-                        <Text style={styles.toolsLabel}>Инструменты разработки</Text>
-                        <Chevron direction="forward" />
-                    </View>
-                }
             />
         )}
     </>

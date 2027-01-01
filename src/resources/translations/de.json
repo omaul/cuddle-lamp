@@ -1,5 +1,7 @@
 {
+    "common.hours": "{hours} Std.",
     "common.minutes": "{minutes} Min.",
+    "common.hoursMinutes": "{hours} Std. {minutes} Min.",
     "common.minutesRange": "1 bis {max} Minuten",
     "common.position": "{position} von {count}",
     "common.close": "Schließen",
@@ -128,14 +130,14 @@
     "session.result.timer.finished": "Session durch Timer beendet",
     "session.result.replaced": "Session durch Klangwechsel abgebrochen",
 
-    "timer.title": "Sleep-Timer",
-    "timer.option.off": "Aus",
-    "timer.accessibility": "Sleep-Timer, {value}",
-    "timer.extend": "+{minutes} Min.",
+    "timer.title": "Timer",
+    "timer.accessibility": "Timer, {value}",
     "timer.extend.accessibility": "Timer um {minutes} Minuten verlängern",
-    "timer.custom": "Dauer (Min.)",
-    "timer.custom.accessibility": "Timer-Dauer in Minuten",
+    "timer.reduce.accessibility": "Timer um {minutes} Minuten verkürzen",
+    "timer.hours": "Stunden",
+    "timer.minutes": "Minuten",
     "timer.set": "Festlegen",
+    "timer.turnOff": "Ausschalten",
 
     "settings.title": "Einstellungen",
     "settings.staticArtwork": "Statische Szenenbilder",

@@ -41,8 +41,10 @@ type MainView = 'home' | 'player' | 'more';
 interface PlayerScreenProps {
     scenes: readonly Scene[];
     snapshot: PlayerSnapshot;
-    /** На сколько поставлен таймер, вместе с продлениями. */
+    /** На сколько поставлен таймер, вместе с поправками. */
     timerSeconds: number | null;
+    /** На сколько его ставили в прошлый раз. */
+    lastTimerSeconds?: number;
     lastScene?: Scene;
     isStartingScenario: boolean;
     error?: string;
@@ -55,7 +57,7 @@ interface PlayerScreenProps {
     onKnob: (id: string, value: number) => void;
     onResetKnobs: () => void;
     onTimer: (seconds: number | null) => void;
-    onExtendTimer: (seconds: number) => void;
+    onAdjustTimer: (seconds: number) => void;
     onStartScenario: (options: SessionOptions) => Promise<boolean>;
     onExtendStage: (stage: SessionStageId, seconds: number) => void;
     onNextStage: (stage: SessionStageId) => void;
@@ -68,6 +70,7 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
     scenes,
     snapshot,
     timerSeconds,
+    lastTimerSeconds,
     lastScene,
     isStartingScenario,
     error,
@@ -80,7 +83,7 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
     onKnob,
     onResetKnobs,
     onTimer,
-    onExtendTimer,
+    onAdjustTimer,
     onStartScenario,
     onExtendStage,
     onNextStage,
@@ -213,7 +216,8 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
             if (id === 'play') handleTogglePlaying();
             else if (id === 'home') handleHome();
             else if (id === 'scenarios') sheet.start('scenarios');
-            else if (id === 'settings' || id === 'timer') sheet.start('menu');
+            else if (id === 'settings') sheet.start('menu');
+            else if (id === 'timer') sheet.start('timer');
             else {
                 const next = scenes.find(item => `scene:${item.id}` === id);
                 if (next) handleSelectScene(next);
@@ -226,7 +230,7 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
         <TimerBadge
             timerSeconds={timerSeconds}
             remainingSeconds={snapshot.remainingSeconds}
-            onPress={() => sheet.start('menu')}
+            onPress={() => sheet.start('timer')}
         />
     );
 
@@ -411,8 +415,9 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
                 error={error}
                 onStartScenario={handleStartScenario}
                 timerSeconds={timerSeconds}
+                lastTimerSeconds={lastTimerSeconds}
                 onTimer={onTimer}
-                onExtendTimer={onExtendTimer}
+                onAdjustTimer={onAdjustTimer}
                 compactNavigation={compactNavigation}
                 onCompactNavigation={setCompactNavigation}
                 onScenario={onScenario}

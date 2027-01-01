@@ -37,3 +37,19 @@ test('сохраняет изменения порядка вместе с по�
     expect(getOrder().slice(0, 3)).toEqual(['focus', 'relax', 'sleep']);
     expect(createPlayerPreferences(storage).getLastScene().id).toBe('relax');
 });
+
+test('помнит, на сколько ставили таймер, и не берёт негодное значение', () => {
+    let storedValue = JSON.stringify({ lastSceneId: 'sleep', timerSeconds: 'скоро' });
+    const storage = {
+        read: () => storedValue,
+        write: value => { storedValue = value; },
+    };
+    const preferences = createPlayerPreferences(storage);
+    expect(preferences.getTimerSeconds()).toBeUndefined();
+
+    preferences.rememberTimer(6300);
+    // Проверочный таймер на несколько секунд привычным временем не становится.
+    preferences.rememberTimer(5);
+    expect(createPlayerPreferences(storage).getTimerSeconds()).toBe(6300);
+    expect(createPlayerPreferences(storage).getLastScene().id).toBe('sleep');
+});

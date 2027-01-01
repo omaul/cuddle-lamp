@@ -1,5 +1,7 @@
 {
+    "common.hours": "{hours} h",
     "common.minutes": "{minutes} min",
+    "common.hoursMinutes": "{hours} h {minutes} min",
     "common.minutesRange": "De 1 a {max} minutos",
     "common.position": "{position} de {count}",
     "common.close": "Cerrar",
@@ -128,14 +130,14 @@
     "session.result.timer.finished": "Sesión terminada por el temporizador",
     "session.result.replaced": "Sesión interrumpida por un cambio de sonido",
 
-    "timer.title": "Temporizador para dormir",
-    "timer.option.off": "Desactivado",
-    "timer.accessibility": "Temporizador para dormir, {value}",
-    "timer.extend": "+{minutes} min",
+    "timer.title": "Temporizador",
+    "timer.accessibility": "Temporizador, {value}",
     "timer.extend.accessibility": "Ampliar el temporizador {minutes} minutos",
-    "timer.custom": "Otra duración, min",
-    "timer.custom.accessibility": "Duración del temporizador en minutos",
+    "timer.reduce.accessibility": "Acortar el temporizador {minutes} minutos",
+    "timer.hours": "Horas",
+    "timer.minutes": "Minutos",
     "timer.set": "Establecer",
+    "timer.turnOff": "Desactivar",
 
     "settings.title": "Ajustes",
     "settings.staticArtwork": "Imagen estática",

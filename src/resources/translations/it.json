@@ -1,5 +1,7 @@
 {
+    "common.hours": "{hours} h",
     "common.minutes": "{minutes} min",
+    "common.hoursMinutes": "{hours} h {minutes} min",
     "common.minutesRange": "Da 1 a {max} minuti",
     "common.position": "{position} di {count}",
     "common.close": "Chiudi",
@@ -128,14 +130,14 @@
     "session.result.timer.finished": "Sessione terminata dal timer",
     "session.result.replaced": "Sessione interrotta dal cambio di suono",
 
-    "timer.title": "Timer di spegnimento",
-    "timer.option.off": "Off",
-    "timer.accessibility": "Timer di spegnimento, {value}",
-    "timer.extend": "+{minutes} min",
+    "timer.title": "Timer",
+    "timer.accessibility": "Timer, {value}",
     "timer.extend.accessibility": "Prolunga il timer di {minutes} minuti",
-    "timer.custom": "Minuti a scelta",
-    "timer.custom.accessibility": "Durata del timer in minuti",
+    "timer.reduce.accessibility": "Riduci il timer di {minutes} minuti",
+    "timer.hours": "Ore",
+    "timer.minutes": "Minuti",
     "timer.set": "Imposta",
+    "timer.turnOff": "Disattiva",
 
     "settings.title": "Impostazioni",
     "settings.staticArtwork": "Immagini statiche",

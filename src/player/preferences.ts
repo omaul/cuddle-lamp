@@ -17,9 +17,17 @@ function normalizeSceneOrder(order: readonly string[]): string[] {
     return ordered.map(scene => scene.id);
 }
 
+const MIN_TIMER_SECONDS = 60;
+const MAX_TIMER_SECONDS = 24 * 60 * 60;
+
+function isTimerDuration(value: unknown): value is number {
+    return typeof value === 'number' && value >= MIN_TIMER_SECONDS && value <= MAX_TIMER_SECONDS;
+}
+
 export function createPlayerPreferences(storage?: PreferencesStorage) {
     let lastSceneId: string | undefined;
     let sceneOrder: readonly string[] = [];
+    let timerSeconds: number | undefined;
     const knobValuesBySceneId = new Map<string, KnobValues>();
     const storedValue = storage?.read();
     if (typeof storedValue === 'string') {
@@ -28,6 +36,9 @@ export function createPlayerPreferences(storage?: PreferencesStorage) {
             lastSceneId = scenes.find(scene => scene.id === saved?.lastSceneId)?.id;
             if (Array.isArray(saved?.sceneOrder)) {
                 sceneOrder = normalizeSceneOrder(saved.sceneOrder.filter((id: unknown) => typeof id === 'string'));
+            }
+            if (isTimerDuration(saved?.timerSeconds)) {
+                timerSeconds = saved.timerSeconds;
             }
             for (const scene of scenes) {
                 const savedKnobs = saved?.knobValuesBySceneId?.[scene.id];
@@ -50,6 +61,7 @@ export function createPlayerPreferences(storage?: PreferencesStorage) {
         storage?.write(JSON.stringify({
             lastSceneId,
             sceneOrder,
+            timerSeconds,
             knobValuesBySceneId: Object.fromEntries(knobValuesBySceneId),
         }));
     };
@@ -60,6 +72,10 @@ export function createPlayerPreferences(storage?: PreferencesStorage) {
         },
         getSceneOrder(): readonly string[] {
             return sceneOrder;
+        },
+        /** На сколько таймер ставили в прошлый раз. */
+        getTimerSeconds(): number | undefined {
+            return timerSeconds;
         },
         getKnobs(scene: Scene): KnobValues {
             return scenes.includes(scene) ? knobValuesBySceneId.get(scene.id) ?? {} : {};
@@ -74,6 +90,12 @@ export function createPlayerPreferences(storage?: PreferencesStorage) {
             const nextOrder = normalizeSceneOrder(order);
             if (nextOrder.length !== sceneOrder.length || nextOrder.some((id, index) => id !== sceneOrder[index])) {
                 sceneOrder = nextOrder;
+                save();
+            }
+        },
+        rememberTimer(seconds: number) {
+            if (isTimerDuration(seconds) && seconds !== timerSeconds) {
+                timerSeconds = seconds;
                 save();
             }
         },

@@ -3,17 +3,18 @@ import { Text } from 'react-native';
 import { t } from '../../../i18n';
 import Touchable from '../../../components/Touchable';
 import { MAX_LABEL_SCALE } from '../../../theme';
+import { formatDuration } from '../formatDuration';
 import { formatRemainingSeconds } from '../formatRemainingSeconds';
 import styles from './styles';
 
 interface TimerBadgeProps {
-    /** На сколько таймер поставлен, вместе с продлениями. */
+    /** На сколько таймер поставлен, вместе с поправками. */
     timerSeconds: number;
     remainingSeconds: number;
     onPress: () => void;
 }
 
-/** Идущий таймер в плеере: сверху, на сколько поставлен, снизу остаток. Открывает меню, где таймер настраивают. */
+/** Идущий таймер в плеере: сверху, на сколько поставлен, снизу остаток. Открывает экран таймера. */
 const TimerBadge: React.FC<TimerBadgeProps> = ({ timerSeconds, remainingSeconds, onPress }) => {
     const time = formatRemainingSeconds(remainingSeconds);
 
@@ -25,7 +26,7 @@ const TimerBadge: React.FC<TimerBadgeProps> = ({ timerSeconds, remainingSeconds,
             style={styles.badge}
         >
             <Text maxFontSizeMultiplier={MAX_LABEL_SCALE} style={styles.total}>
-                {t('common.minutes', { minutes: Math.ceil(timerSeconds / 60) })}
+                {formatDuration(timerSeconds)}
             </Text>
             <Text maxFontSizeMultiplier={MAX_LABEL_SCALE} style={styles.time}>{time}</Text>
         </Touchable>

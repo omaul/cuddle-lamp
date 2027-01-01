@@ -333,16 +333,16 @@ export function createPreviewPlayer(preferences = createPlayerPreferences()): Pl
             timerDeadline = snapshot.status === 'playing' && timerMilliseconds !== null ? Date.now() + timerMilliseconds : null;
             update({ remainingSeconds: timerMilliseconds === null ? null : Math.ceil(timerMilliseconds / 1000) });
         },
-        async extendTimer(seconds) {
+        async adjustTimer(seconds) {
             tick();
-            if (timerMilliseconds === null || !Number.isFinite(seconds) || seconds <= 0) {
+            if (timerMilliseconds === null || !Number.isFinite(seconds) || timerMilliseconds + seconds * 1000 <= 0) {
                 return;
             }
-            const extension = seconds * 1000;
+            const change = seconds * 1000;
             isTimerAutomatic = false;
-            timerMilliseconds += extension;
+            timerMilliseconds += change;
             if (timerDeadline !== null) {
-                timerDeadline += extension;
+                timerDeadline += change;
             }
             update({ remainingSeconds: Math.ceil(timerMilliseconds / 1000) });
         },

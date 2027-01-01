@@ -1,5 +1,7 @@
 {
+    "common.hours": "{hours} h",
     "common.minutes": "{minutes} min",
+    "common.hoursMinutes": "{hours} h {minutes} min",
     "common.minutesRange": "De 1 a {max} minutos",
     "common.position": "{position} de {count}",
     "common.close": "Fechar",
@@ -128,14 +130,14 @@
     "session.result.timer.finished": "Sessão encerrada pelo timer",
     "session.result.replaced": "Sessão interrompida pela troca de som",
 
-    "timer.title": "Timer de sono",
-    "timer.option.off": "Desativado",
-    "timer.accessibility": "Timer de sono, {value}",
-    "timer.extend": "+{minutes} min",
+    "timer.title": "Timer",
+    "timer.accessibility": "Timer, {value}",
     "timer.extend.accessibility": "Prolongar o timer em {minutes} minutos",
-    "timer.custom": "Outro valor, min",
-    "timer.custom.accessibility": "Duração do timer em minutos",
+    "timer.reduce.accessibility": "Reduzir o timer em {minutes} minutos",
+    "timer.hours": "Horas",
+    "timer.minutes": "Minutos",
     "timer.set": "Definir",
+    "timer.turnOff": "Desativar",
 
     "settings.title": "Configurações",
     "settings.staticArtwork": "Visual estático",

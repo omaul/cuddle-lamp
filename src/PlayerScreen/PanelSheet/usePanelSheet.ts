@@ -6,17 +6,17 @@ import { getPanelShell, type Panel } from './getPanelShell';
 import { createPageTransition, SYSTEM_CURVE, SYSTEM_DURATION } from './pageTransition';
 
 const PARENT_PANEL: Partial<Record<Panel, Panel>> = {
-    settings: 'menu',
-    appIcon: 'settings',
-    sceneOrder: 'settings',
+    timer: 'menu',
+    appIcon: 'menu',
+    sceneOrder: 'menu',
     scenarios: 'menu',
     scenarioSetup: 'scenarios',
-    tools: 'settings',
+    tools: 'menu',
 };
 
 const CLOSE_DURATION = 300;
 
-/** На каком уровне вложенности лежит панель: у меню и таймера это 0. */
+/** На каком уровне вложенности лежит панель: у меню это 0. */
 function getPanelLevel(panel: Panel): number {
     const parent = PARENT_PANEL[panel];
     return parent ? getPanelLevel(parent) + 1 : 0;
@@ -33,9 +33,9 @@ export function usePanelSheet(isMotionAllowed: boolean) {
     const isClosing = useRef(false);
     const isBack = useSharedValue(false);
     const pageTransition = useMemo(() => createPageTransition(isBack), [isBack]);
-    const shell = getPanelShell(kind, openPanel);
+    const shell = getPanelShell(kind);
     const isSheet = shell === 'bottom' || shell === 'side';
-    const isVisible = openPanel !== null && shell !== 'inline';
+    const isVisible = openPanel !== null;
     const parentPanel = openPanel === null || openPanel === rootPanel ? undefined : PARENT_PANEL[openPanel];
     const level = openPanel === null ? 0 : getPanelLevel(openPanel);
     const backdropOpacity = isMotionAllowed ? progress : 1;

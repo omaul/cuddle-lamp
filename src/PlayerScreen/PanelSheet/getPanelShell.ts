@@ -1,16 +1,12 @@
 import type { LayoutKind } from '../../layout/getLayout';
 
-export type Panel = 'appIcon' | 'menu' | 'settings' | 'sceneOrder' | 'timer' | 'scenarios' | 'scenarioSetup' | 'tools';
+/** Меню и его вложенные экраны. timer — своя длительность таймера: остальной таймер лежит в самом меню. */
+export type Panel = 'menu' | 'timer' | 'appIcon' | 'sceneOrder' | 'scenarios' | 'scenarioSetup' | 'tools';
 
-/**
- * Во что завёрнута панель: лист снизу, лист справа, окно по центру или список под кнопкой меню.
- * inline значит, что панель раскрывается прямо в колонке управления.
- */
-export type PanelShell = 'bottom' | 'side' | 'window' | 'popover' | 'inline';
+/** Во что завёрнута панель: лист снизу, лист справа или окно по центру. */
+export type PanelShell = 'bottom' | 'side' | 'window';
 
-export function getPanelShell(kind: LayoutKind, panel: Panel | null): PanelShell {
+export function getPanelShell(kind: LayoutKind): PanelShell {
     if (kind === 'compact') return 'bottom';
-    if (kind === 'compactLandscape') return 'side';
-    if (kind === 'regularLandscape' && panel === 'timer') return 'inline';
-    return panel === 'menu' ? 'popover' : 'window';
+    return kind === 'compactLandscape' ? 'side' : 'window';
 }

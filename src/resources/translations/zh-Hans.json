@@ -129,8 +129,6 @@
     "session.result.replaced": "声音已切换，本次流程已中断",
 
     "timer.title": "睡眠定时器",
-    "timer.shortTitle": "定时器",
-    "timer.off": "未开启",
     "timer.option.off": "不开启",
     "timer.accessibility": "睡眠定时器，{value}",
     "timer.extend": "+{minutes} 分钟",

@@ -9,9 +9,7 @@ const styles = StyleSheet.create({
     stage: { flex: 1, justifyContent: 'center', alignItems: 'center' },
     bottomStage: { justifyContent: 'flex-end' },
     sideStage: { alignItems: 'flex-end' },
-    popoverStage: { justifyContent: 'flex-start', alignItems: 'flex-end' },
     backdrop: { ...fill, backgroundColor: '#00000070' },
-    lightBackdrop: { backgroundColor: '#00000030' },
     dismissArea: fill,
     sheet: { backgroundColor: colors.surface, borderColor: colors.border, overflow: 'hidden' },
     bottomSheet: {
@@ -36,12 +34,6 @@ const styles = StyleSheet.create({
         borderWidth: StyleSheet.hairlineWidth,
         borderRadius: radii.xl,
         paddingBottom: spacing.md,
-    },
-    popover: {
-        width: 300,
-        borderWidth: StyleSheet.hairlineWidth,
-        borderRadius: radii.lg,
-        boxShadow: '0 10px 32px #00000080',
     },
     content: { flexGrow: 1, flexShrink: 1 },
     // Уходящий экран не должен проехать по полоске слева.

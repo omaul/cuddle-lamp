@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { Animated, KeyboardAvoidingView, Platform, Pressable, Text, View } from 'react-native';
+import { Animated, Pressable, Text, View } from 'react-native';
 import Reanimated, { LayoutAnimationConfig } from 'react-native-reanimated';
 import { t } from '../../i18n';
 import Chevron from '../../components/Chevron';
@@ -7,11 +7,11 @@ import ScrollArea from '../../components/ScrollArea';
 import Touchable from '../../components/Touchable';
 import { FocusScopeContext } from '../../input/focusContext';
 import { useLayout } from '../../layout/LayoutProvider';
-import { PAGE_PADDING } from '../../layout/metrics';
 import PanelHost from './PanelHost';
 import type { Panel } from './getPanelShell';
 import { spacing } from '../../theme';
 import styles from './styles';
+import { useKeyboardInset } from './useKeyboardInset';
 import type { PanelSheetState } from './usePanelSheet';
 
 interface PanelSheetProps {
@@ -20,32 +20,29 @@ interface PanelSheetProps {
     children: React.ReactNode;
 }
 
-const HEADER_HEIGHT = 60;
 const SIDE_SHEET_WIDTH = 400;
 /** Панели из одних строк: без карточек внутри им нужен больший отступ от скруглённых краёв. */
-const ROW_PANELS: readonly (Panel | null)[] = ['menu', 'settings', 'scenarios'];
+const ROW_PANELS: readonly (Panel | null)[] = ['menu', 'scenarios'];
 /** В этих панелях поля ввода: лист сам поднимается над клавиатурой. */
 const INPUT_PANELS: readonly (Panel | null)[] = ['timer', 'scenarioSetup'];
-/** Уровни вложенности: сценарии → настройка сценария, настройки → порядок сцен, всё это внутри меню. */
+/** Уровни вложенности: меню → сценарии → настройка сценария. */
 const LEVELS = [0, 1, 2];
 
-/** Оболочка панели: лист снизу или справа, окно по центру или список под кнопкой меню. Содержимое везде одно. */
+/** Оболочка панели: лист снизу или справа либо окно по центру. Содержимое везде одно. */
 const PanelSheet: React.FC<PanelSheetProps> = ({ sheet, title, children }) => {
     const {
         openPanel, parentPanel, level, pageTransition, shell, isSheet, close, goBack, offset, resetOffset, panHandlers,
     } = sheet;
-    const { kind, width, insets } = useLayout();
+    const { width, insets } = useLayout();
     const gripStart = useRef(0);
     const isBottom = shell === 'bottom';
     const isSide = shell === 'side';
     const isWindow = shell === 'window';
-    const isPopover = shell === 'popover';
-    const isScrollable = openPanel !== 'menu';
     const isSceneOrder = openPanel === 'sceneOrder';
-    const hasInput = INPUT_PANELS.includes(openPanel);
-    const Content = isScrollable && !isSceneOrder ? ScrollArea : View;
+    const keyboardInset = useKeyboardInset(INPUT_PANELS.includes(openPanel));
+    const Content = isSceneOrder ? View : ScrollArea;
     // Смахнуть лист можно и за полоску, и за заголовок. Списки под ними прокручиваются сами.
-    const headerPanHandlers = isSheet && isScrollable ? panHandlers : {};
+    const headerPanHandlers = isSheet ? panHandlers : {};
 
     const renderGrip = () => (
         <View
@@ -103,7 +100,7 @@ const PanelSheet: React.FC<PanelSheetProps> = ({ sheet, title, children }) => {
             )}
             <Content
                 style={[styles.panel, (isBottom || isWindow) && ROW_PANELS.includes(openPanel) && styles.rows]}
-                {...(isScrollable && !isSceneOrder && {
+                {...(!isSceneOrder && {
                     keyboardShouldPersistTaps: 'handled',
                     automaticallyAdjustKeyboardInsets: openPanel === 'tools',
                     bounces: false,
@@ -117,21 +114,19 @@ const PanelSheet: React.FC<PanelSheetProps> = ({ sheet, title, children }) => {
     return (
         <PanelHost onRequestClose={goBack}>
             <FocusScopeContext.Provider value="panel">
-                <KeyboardAvoidingView
-                    behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-                    enabled={hasInput}
+                <View
                     style={[
                         styles.layout,
+                        { paddingBottom: keyboardInset },
                         isWindow && {
                             paddingTop: insets.top, paddingRight: insets.right,
-                            paddingBottom: insets.bottom, paddingLeft: insets.left,
+                            paddingBottom: Math.max(insets.bottom, keyboardInset), paddingLeft: insets.left,
                         },
-                        isPopover && { paddingTop: insets.top + HEADER_HEIGHT, paddingRight: insets.right + PAGE_PADDING[kind] },
                     ]}
                 >
                     <Animated.View
                         pointerEvents="none"
-                        style={[styles.backdrop, isPopover && styles.lightBackdrop, { opacity: sheet.backdropOpacity }]}
+                        style={[styles.backdrop, { opacity: sheet.backdropOpacity }]}
                     />
                     <Pressable
                         accessible={false}
@@ -146,12 +141,11 @@ const PanelSheet: React.FC<PanelSheetProps> = ({ sheet, title, children }) => {
                             styles.stage,
                             isBottom && styles.bottomStage,
                             isSide && styles.sideStage,
-                            isPopover && styles.popoverStage,
                             sheet.sheetStyle,
                         ]}
                     >
                         <Reanimated.View
-                            layout={hasInput ? undefined : pageTransition?.resize}
+                            layout={pageTransition?.resize}
                             style={[
                                 styles.sheet,
                                 isBottom && [styles.bottomSheet, { paddingLeft: insets.left, paddingRight: insets.right }],
@@ -161,11 +155,9 @@ const PanelSheet: React.FC<PanelSheetProps> = ({ sheet, title, children }) => {
                                     paddingRight: insets.right,
                                 }],
                                 isWindow && styles.window,
-                                isPopover && styles.popover,
                             ]}
                             accessibilityViewIsModal
                             onAccessibilityEscape={goBack}
-                            {...(isSheet && !isScrollable ? panHandlers : {})}
                         >
                             {isSide && renderGrip()}
                             <View
@@ -204,7 +196,7 @@ const PanelSheet: React.FC<PanelSheetProps> = ({ sheet, title, children }) => {
                             </View>
                         </Reanimated.View>
                     </Animated.View>
-                </KeyboardAvoidingView>
+                </View>
             </FocusScopeContext.Provider>
         </PanelHost>
     );

@@ -129,8 +129,6 @@
     "session.result.replaced": "Sessione interrotta dal cambio di suono",
 
     "timer.title": "Timer di spegnimento",
-    "timer.shortTitle": "Timer",
-    "timer.off": "Disattivato",
     "timer.option.off": "Off",
     "timer.accessibility": "Timer di spegnimento, {value}",
     "timer.extend": "+{minutes} min",

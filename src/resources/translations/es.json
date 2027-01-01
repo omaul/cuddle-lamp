@@ -129,8 +129,6 @@
     "session.result.replaced": "Sesión interrumpida por un cambio de sonido",
 
     "timer.title": "Temporizador para dormir",
-    "timer.shortTitle": "Temporizador",
-    "timer.off": "Desactivado",
     "timer.option.off": "Desactivado",
     "timer.accessibility": "Temporizador para dormir, {value}",
     "timer.extend": "+{minutes} min",

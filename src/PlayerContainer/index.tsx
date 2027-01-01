@@ -25,12 +25,21 @@ const PlayerContainer: React.FC<PlayerContainerProps> = ({
     const snapshot = useSyncExternalStore(player.subscribe, player.getSnapshot);
     const [error, setError] = useState<string>();
     const [isStartingScenario, setIsStartingScenario] = useState(false);
+    // Движок отдаёт только остаток, поэтому исходную длительность таймера помним здесь.
+    const [requestedTimerSeconds, setRequestedTimerSeconds] = useState<number | null>(null);
     const [catalog, setCatalog] = useState<readonly Scene[]>(scenes);
     const [sceneOrder, setSceneOrder] = useState(() => preferences.getSceneOrder());
     const commandVersion = useRef(0);
     const startingScenario = useRef(false);
     const orderedScenes = useMemo(() => orderScenes(catalog, sceneOrder), [catalog, sceneOrder]);
     const isSceneOrderDefault = orderedScenes.every((scene, index) => scene === catalog[index]);
+
+    const { remainingSeconds } = snapshot;
+    if (remainingSeconds === null && requestedTimerSeconds !== null) {
+        setRequestedTimerSeconds(null);
+    }
+    // Таймер, который сцена поставила сама, здесь неизвестен: тогда вместо длительности стоит остаток.
+    const timerSeconds = remainingSeconds === null ? null : Math.max(requestedTimerSeconds ?? 0, remainingSeconds);
 
     const handleSceneOrder = (ids: readonly string[]) => {
         setSceneOrder(ids);
@@ -93,6 +102,7 @@ const PlayerContainer: React.FC<PlayerContainerProps> = ({
         <PlayerScreen
             scenes={orderedScenes}
             snapshot={snapshot}
+            timerSeconds={timerSeconds}
             lastScene={preferences.getLastScene()}
             isStartingScenario={isStartingScenario}
             {...{ isArtworkStatic, onArtworkStatic }}
@@ -122,8 +132,18 @@ const PlayerContainer: React.FC<PlayerContainerProps> = ({
                     handleCommand(() => player.resetKnobs(sceneId));
                 }
             }}
-            onTimer={seconds => { void handleCommand(() => player.setTimer(seconds)); }}
-            onExtendTimer={seconds => { handleCommand(() => player.extendTimer(seconds)); }}
+            onTimer={seconds => {
+                handleCommand(async () => {
+                    await player.setTimer(seconds);
+                    setRequestedTimerSeconds(seconds);
+                });
+            }}
+            onExtendTimer={seconds => {
+                handleCommand(async () => {
+                    await player.extendTimer(seconds);
+                    setRequestedTimerSeconds(total => total === null ? null : total + seconds);
+                });
+            }}
             onStartScenario={handleStartScenario}
             onExtendStage={(stage, seconds) => { void handleCommand(() => player.extendStage(stage, seconds)); }}
             onNextStage={stage => { void handleCommand(() => player.nextStage(stage)); }}

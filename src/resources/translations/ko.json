@@ -129,8 +129,6 @@
     "session.result.replaced": "소리가 바뀌어 세션 중단됨",
 
     "timer.title": "취침 타이머",
-    "timer.shortTitle": "타이머",
-    "timer.off": "꺼짐",
     "timer.option.off": "끔",
     "timer.accessibility": "취침 타이머, {value}",
     "timer.extend": "+{minutes}분",

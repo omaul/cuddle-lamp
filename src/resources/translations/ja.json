@@ -129,8 +129,6 @@
     "session.result.replaced": "音が切り替わったため、セッションが中断されました",
 
     "timer.title": "スリープタイマー",
-    "timer.shortTitle": "タイマー",
-    "timer.off": "オフ",
     "timer.option.off": "オフ",
     "timer.accessibility": "スリープタイマー、{value}",
     "timer.extend": "+{minutes}分",

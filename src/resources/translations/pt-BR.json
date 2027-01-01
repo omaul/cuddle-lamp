@@ -129,8 +129,6 @@
     "session.result.replaced": "Sessão interrompida pela troca de som",
 
     "timer.title": "Timer de sono",
-    "timer.shortTitle": "Timer",
-    "timer.off": "Desativado",
     "timer.option.off": "Desativado",
     "timer.accessibility": "Timer de sono, {value}",
     "timer.extend": "+{minutes} min",

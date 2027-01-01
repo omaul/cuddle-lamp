@@ -129,8 +129,6 @@
     "session.result.replaced": "Сеанс прерван сменой звука",
 
     "timer.title": "Таймер сна",
-    "timer.shortTitle": "Таймер",
-    "timer.off": "Выключен",
     "timer.option.off": "Выкл.",
     "timer.accessibility": "Таймер сна, {value}",
     "timer.extend": "+{minutes} мин",

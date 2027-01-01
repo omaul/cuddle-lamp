@@ -6,7 +6,7 @@ import ScenarioSetup from '../../components/ScenarioSetup';
 import SceneOrder from '../../components/SceneOrder';
 import type { Scene } from '../../player/catalog';
 import type { PlayerSnapshot, PlayerStatus } from '../../player/Player';
-import { SCENARIO_TITLES, type ScenarioKind, type SessionOptions } from '../../player/sessions';
+import { ARE_SCENARIOS_VISIBLE, SCENARIO_TITLES, type ScenarioKind, type SessionOptions } from '../../player/sessions';
 import { getPlaybackState } from '../lib/getPlaybackState';
 import PanelSheet from '../PanelSheet';
 import type { Panel } from '../PanelSheet/getPanelShell';
@@ -14,21 +14,20 @@ import type { PanelSheetState } from '../PanelSheet/usePanelSheet';
 import ScenarioList from '../Scenarios/ScenarioList';
 import SettingsPanel from '../Settings/SettingsPanel';
 import ToolsPanel, { type CompactNavigation } from '../Settings/ToolsPanel';
+import CustomTimer from '../Timer/CustomTimer';
+import TimerMenu from '../Timer/TimerMenu';
 
 // У меню заголовка нет: оно открывается кнопкой в шапке, и так понятно, что это меню.
 const PANEL_TITLES: Partial<Record<Panel, string>> = {
-    settings: t('settings.title'),
     appIcon: t('appIcon.title'),
     sceneOrder: t('sceneOrder.title'),
-    timer: t('timer.title'),
+    timer: t('timer.custom'),
     scenarios: t('scenarios.title'),
     tools: 'Инструменты разработки',
 };
 
-function getPanelTitle({ openPanel: panel, parentPanel }: PanelSheetState, scenarioKind: ScenarioKind): string | undefined {
+function getPanelTitle(panel: Panel | null, scenarioKind: ScenarioKind): string | undefined {
     if (panel === null) return undefined;
-    // Настройки, открытые прямо с экрана, — это и есть меню.
-    if (panel === 'settings' && !parentPanel) return undefined;
     if (panel === 'scenarioSetup') return SCENARIO_TITLES[scenarioKind];
     return PANEL_TITLES[panel];
 }
@@ -44,16 +43,16 @@ interface PanelsProps {
     isStartingScenario: boolean;
     error?: string;
     onStartScenario: (options: SessionOptions) => Promise<boolean>;
+    timerSeconds: number | null;
     onTimer: (seconds: number | null) => void;
-    /** Выбор таймера. В просторной колонке он раскрывается в плеере, поэтому приходит снаружи. */
-    timerPanel: React.ReactNode;
+    onExtendTimer: (seconds: number) => void;
     compactNavigation: CompactNavigation;
     onCompactNavigation: (value: CompactNavigation) => void;
     onScenario?: (status: PlayerStatus) => void;
     onImport?: (json: string) => void;
 }
 
-/** Всё, что открывается поверх экрана: меню, настройки, сценарии и таймер. */
+/** Всё, что открывается поверх экрана: меню с таймером и настройками и его вложенные экраны. */
 const Panels: React.FC<PanelsProps> = ({
     sheet,
     snapshot,
@@ -65,8 +64,9 @@ const Panels: React.FC<PanelsProps> = ({
     isStartingScenario,
     error,
     onStartScenario,
+    timerSeconds,
     onTimer,
-    timerPanel,
+    onExtendTimer,
     compactNavigation,
     onCompactNavigation,
     onScenario,
@@ -82,10 +82,29 @@ const Panels: React.FC<PanelsProps> = ({
         sheet.open('scenarioSetup');
     };
 
+    const handleSelectTimer = (seconds: number | null) => {
+        onTimer(seconds);
+        sheet.close();
+    };
+
     const renderMenu = () => (
         <>
-            <ListRow title={t('scenarios.title')} onPress={() => sheet.open('scenarios')} />
-            <ListRow title={t('settings.title')} onPress={() => sheet.open('settings')} />
+            <TimerMenu
+                canPlay={canPlay}
+                timerSeconds={timerSeconds}
+                remainingSeconds={snapshot.remainingSeconds}
+                onSelect={handleSelectTimer}
+                onExtend={onExtendTimer}
+                onCustom={() => sheet.open('timer')}
+            />
+            {ARE_SCENARIOS_VISIBLE && <ListRow title={t('scenarios.title')} onPress={() => sheet.open('scenarios')} />}
+            <SettingsPanel
+                isArtworkStatic={isArtworkStatic}
+                onArtworkStatic={onArtworkStatic}
+                hasAppIcons={appIcon.currentIcon !== null}
+                hasTools={__DEV__ && (onScenario !== undefined || onImport !== undefined)}
+                onOpen={sheet.open}
+            />
         </>
     );
 
@@ -93,16 +112,6 @@ const Panels: React.FC<PanelsProps> = ({
         switch (sheet.openPanel) {
             case 'menu':
                 return renderMenu();
-            case 'settings':
-                return (
-                    <SettingsPanel
-                        isArtworkStatic={isArtworkStatic}
-                        onArtworkStatic={onArtworkStatic}
-                        hasAppIcons={appIcon.currentIcon !== null}
-                        hasTools={__DEV__ && (onScenario !== undefined || onImport !== undefined)}
-                        onOpen={sheet.open}
-                    />
-                );
             case 'appIcon':
                 return <AppIconPicker {...appIcon} />;
             case 'sceneOrder':
@@ -120,7 +129,7 @@ const Panels: React.FC<PanelsProps> = ({
                     />
                 );
             case 'timer':
-                return timerPanel;
+                return <CustomTimer canPlay={canPlay} onSelect={handleSelectTimer} />;
             case 'tools':
                 return __DEV__ && (
                     <ToolsPanel
@@ -142,7 +151,7 @@ const Panels: React.FC<PanelsProps> = ({
 
     // Пока открыта панель, поля и списки в ней не пересоздаются: при повороте меняется только оболочка.
     return sheet.isVisible && (
-        <PanelSheet sheet={sheet} title={getPanelTitle(sheet, scenarioKind)}>{renderPanel()}</PanelSheet>
+        <PanelSheet sheet={sheet} title={getPanelTitle(sheet.openPanel, scenarioKind)}>{renderPanel()}</PanelSheet>
     );
 };
 

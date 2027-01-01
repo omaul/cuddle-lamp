@@ -129,8 +129,6 @@
     "session.result.replaced": "Session interrupted by a sound change",
 
     "timer.title": "Sleep timer",
-    "timer.shortTitle": "Timer",
-    "timer.off": "Off",
     "timer.option.off": "Off",
     "timer.accessibility": "Sleep timer, {value}",
     "timer.extend": "+{minutes} min",

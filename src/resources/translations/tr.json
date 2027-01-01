@@ -129,8 +129,6 @@
     "session.result.replaced": "Ses değiştirildiği için seans yarıda kesildi",
 
     "timer.title": "Uyku zamanlayıcısı",
-    "timer.shortTitle": "Zamanlayıcı",
-    "timer.off": "Kapalı",
     "timer.option.off": "Kapalı",
     "timer.accessibility": "Uyku zamanlayıcısı, {value}",
     "timer.extend": "+{minutes} dk",

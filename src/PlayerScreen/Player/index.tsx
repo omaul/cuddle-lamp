@@ -13,7 +13,6 @@ import { getSceneKnobs } from '../lib/getSceneKnobs';
 import { STATUS_LABELS } from '../lib/statusLabels';
 import SessionPanel from '../Session/SessionPanel';
 import SessionResult from '../Session/SessionResult';
-import TimerRow from '../Timer/TimerRow';
 import PlayButton from './PlayButton';
 import SoundControls from './SoundControls';
 import styles from './styles';
@@ -33,11 +32,6 @@ interface PlayerProps {
     onKnob: (id: string, value: number) => void;
     onResetKnobs: () => void;
     onPlaying: (isPlaying: boolean) => void;
-    isTimerOpen: boolean;
-    /** Выбор таймера, раскрытый прямо в колонке управления. */
-    timerPanel?: React.ReactNode;
-    onToggleTimer: () => void;
-    onExtendTimer: (seconds: number) => void;
     onExtendStage: (stage: SessionStageId, seconds: number) => void;
     onNextStage: (stage: SessionStageId) => void;
     onEndSession: (id: number) => void;
@@ -58,10 +52,6 @@ const Player: React.FC<PlayerProps> = ({
     onKnob,
     onResetKnobs,
     onPlaying,
-    isTimerOpen,
-    timerPanel,
-    onToggleTimer,
-    onExtendTimer,
     onExtendStage,
     onNextStage,
     onEndSession,
@@ -78,8 +68,6 @@ const Player: React.FC<PlayerProps> = ({
     // Над картинкой во весь экран подложки не нужны: их заменяет затемнение самой картинки.
     const isPlain = controls !== 'full';
     const hasPlayButton = !session && (!isStoppedSession || !snapshot.isSessionScene);
-    // В просторной колонке пуск стоит рядом с таймером, в остальных — рядом с названием.
-    const isPlayBesideTimer = kind === 'regularLandscape';
     // Рядом с карточкой сеанса в низком окне прокрутке не осталось бы места, поэтому прокручивается вся колонка.
     const isAllScrollable = isLargeText || (kind === 'compactLandscape' && (session !== null || sessionResult !== null));
 
@@ -95,10 +83,6 @@ const Player: React.FC<PlayerProps> = ({
     };
 
     useLayoutEffect(measureStage);
-
-    const renderPlayButton = () => hasPlayButton && (
-        <PlayButton snapshot={snapshot} isMotionAllowed={isMotionAllowed} onPlaying={onPlaying} />
-    );
 
     const renderHeading = () => {
         const title = session?.name ?? sceneName;
@@ -120,29 +104,17 @@ const Player: React.FC<PlayerProps> = ({
                         </Text>
                     )}
                 </View>
-                {!isPlayBesideTimer && renderPlayButton()}
+                {hasPlayButton && (
+                    <PlayButton snapshot={snapshot} isMotionAllowed={isMotionAllowed} onPlaying={onPlaying} />
+                )}
             </View>
         );
     };
-
-    const renderTimer = () => (
-        <View style={styles.transport}>
-            <TimerRow
-                snapshot={snapshot}
-                isPlain={isPlain}
-                isExpanded={isTimerOpen}
-                onOpen={onToggleTimer}
-                onExtend={onExtendTimer}
-            />
-            {isPlayBesideTimer && renderPlayButton()}
-        </View>
-    );
 
     // Название, пуск и этап сеанса видны всегда, остальное при нехватке места уходит в прокрутку.
     const pinnedBlocks = (
         <>
             {renderHeading()}
-            {isPlayBesideTimer && renderTimer()}
             {error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
             {session && (
                 <SessionPanel
@@ -182,17 +154,8 @@ const Player: React.FC<PlayerProps> = ({
                 ]}
             >
                 {!isAllScrollable && <View style={styles.blocks}>{pinnedBlocks}</View>}
-                {/* Таймер с полем ввода раскрывается прямо здесь, поэтому прокрутка сама уступает место клавиатуре. */}
-                <ScrollArea
-                    bounces={false}
-                    automaticallyAdjustKeyboardInsets
-                    keyboardShouldPersistTaps="handled"
-                    style={styles.scroll}
-                    contentContainerStyle={styles.blocks}
-                >
+                <ScrollArea bounces={false} style={styles.scroll} contentContainerStyle={styles.blocks}>
                     {isAllScrollable && pinnedBlocks}
-                    {!isPlayBesideTimer && renderTimer()}
-                    {timerPanel && <View style={styles.timerPanel}>{timerPanel}</View>}
                     {activeKnob && controls !== 'transport' && !isStoppedSession && (
                         <SoundControls
                             sceneId={snapshot.sceneId ?? ''}

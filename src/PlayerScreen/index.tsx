@@ -31,19 +31,18 @@ import { useSessionAnnouncements } from './Session/useSessionAnnouncements';
 import SceneBackdrop from './SceneBackdrop';
 import type { CompactNavigation } from './Settings/ToolsPanel';
 import styles from './styles';
-import TimerPanel from './Timer/TimerPanel';
+import TimerBadge from './Timer/TimerBadge';
 
 const SCREEN_ENTER = FadeIn.duration(280).easing(Easing.out(Easing.quad));
 const SCREEN_EXIT = FadeOut.duration(180).easing(Easing.in(Easing.quad));
 
 type MainView = 'home' | 'player' | 'more';
 
-/** Без сценариев в меню остались бы одни настройки, поэтому кнопка в шапке открывает их сразу. */
-const MENU_PANEL = ARE_SCENARIOS_VISIBLE ? 'menu' : 'settings';
-
 interface PlayerScreenProps {
     scenes: readonly Scene[];
     snapshot: PlayerSnapshot;
+    /** На сколько поставлен таймер, вместе с продлениями. */
+    timerSeconds: number | null;
     lastScene?: Scene;
     isStartingScenario: boolean;
     error?: string;
@@ -68,6 +67,7 @@ interface PlayerScreenProps {
 const PlayerScreen: React.FC<PlayerScreenProps> = ({
     scenes,
     snapshot,
+    timerSeconds,
     lastScene,
     isStartingScenario,
     error,
@@ -99,7 +99,6 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
     const [miniPlayerDock, setMiniPlayerDock] = useState<NowPlayingDock>({ side: 'right', offsetY: 0 });
     const [hasPlayback, setHasPlayback] = useState(false);
     const [hasOpenedPlayer, setHasOpenedPlayer] = useState(false);
-    const [minutesInput, setMinutesInput] = useState('');
     const [compactNavigation, setCompactNavigation] = useState<CompactNavigation>('rail');
     const [artworkArea, setArtworkArea] = useState<Area>();
     const screen = useRef<HostInstance>(null);
@@ -128,7 +127,6 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
     const scene = scenes.find(item => item.id === snapshot.sceneId);
     const sceneName = sceneId === 'night-train' ? getTrainTitle(localMinute) : snapshot.sceneName ?? scene?.name ?? t('player.defaultTitle');
     const sceneType = getSceneType(snapshot.sceneId);
-    const isTimerInline = sheet.shell === 'inline';
 
     // Мини-плеер нужен, когда что-то уже играло, и остаётся на паузе, чтобы было куда вернуться.
     if ((isPlaying || session) && !hasPlayback) {
@@ -198,17 +196,6 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
         setMainView('home');
     };
 
-    const handleToggleTimer = () => {
-        if (sheet.openPanel === 'timer') sheet.close();
-        else sheet.start('timer');
-    };
-
-    const handleSelectTimer = (seconds: number | null) => {
-        onTimer(seconds);
-        setMinutesInput('');
-        sheet.close();
-    };
-
     const handleTogglePlaying = () => {
         if (!canPlay) return;
         if (isHome && nextHomeScene) handleSelectScene(nextHomeScene, true, false);
@@ -225,10 +212,9 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
         onCommand: id => {
             if (id === 'play') handleTogglePlaying();
             else if (id === 'home') handleHome();
-            else if (id === 'settings' || id === 'scenarios') sheet.start(id);
-            else if (id === 'timer') {
-                if (isShowingPlayer) sheet.start('timer');
-            } else {
+            else if (id === 'scenarios') sheet.start('scenarios');
+            else if (id === 'settings' || id === 'timer') sheet.start('menu');
+            else {
                 const next = scenes.find(item => `scene:${item.id}` === id);
                 if (next) handleSelectScene(next);
             }
@@ -236,15 +222,23 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
     });
     useAppMenu(scenes, isPlaybackOn);
 
+    const timerBadge = isShowingPlayer && timerSeconds !== null && snapshot.remainingSeconds !== null && (
+        <TimerBadge
+            timerSeconds={timerSeconds}
+            remainingSeconds={snapshot.remainingSeconds}
+            onPress={() => sheet.start('menu')}
+        />
+    );
+
     const renderHeader = () => (
         <Header
             isHome={isHome}
             isFloating={isLandscape && !isHome}
             isMenuTransparent={isShowingPlayer && sceneType.controls === 'choice'}
-            menuTitle={t(ARE_SCENARIOS_VISIBLE ? 'player.menu' : 'settings.title')}
-            isMenuExpanded={sheet.openPanel === MENU_PANEL || sheet.parentPanel !== undefined}
+            timer={timerBadge}
+            isMenuExpanded={sheet.openPanel === 'menu' || sheet.parentPanel !== undefined}
             onHomePress={handleHome}
-            onMenuPress={() => sheet.start(MENU_PANEL)}
+            onMenuPress={() => sheet.start('menu')}
         />
     );
 
@@ -265,16 +259,6 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
             isMotionAllowed={isMotionAllowed}
             area={artworkArea}
             inputRef={visualInput}
-        />
-    );
-
-    const timerPanel = (
-        <TimerPanel
-            canPlay={canPlay}
-            isTimerOff={snapshot.remainingSeconds === null}
-            minutesInput={minutesInput}
-            onMinutesInput={setMinutesInput}
-            onSelect={handleSelectTimer}
         />
     );
 
@@ -330,10 +314,6 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
                 onKnob={onKnob}
                 onResetKnobs={onResetKnobs}
                 onPlaying={onPlaying}
-                isTimerOpen={sheet.openPanel === 'timer'}
-                timerPanel={isTimerInline ? timerPanel : undefined}
-                onToggleTimer={handleToggleTimer}
-                onExtendTimer={onExtendTimer}
                 onExtendStage={onExtendStage}
                 onNextStage={onNextStage}
                 onEndSession={onEndSession}
@@ -378,7 +358,7 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
                             isHome,
                             onHomePress: handleHome,
                             onScenariosPress: ARE_SCENARIOS_VISIBLE ? () => sheet.start('scenarios') : undefined,
-                            onSettingsPress: () => sheet.start('settings'),
+                            onMenuPress: () => sheet.start('menu'),
                         }}
                     />
                 )}
@@ -404,14 +384,14 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
                                         onMorePress={() => setMainView(isShowingMoreScenes ? 'player' : 'more')}
                                     />
                                 )}
-                                {isLandscape && !hasRail && (
+                                {isLandscape && (!hasRail || timerBadge) && (
                                     <View
                                         pointerEvents="box-none"
                                         style={[styles.floatingHeader, {
                                             top: contentInsets.paddingTop, left: contentInsets.paddingLeft,
                                         }]}
                                     >
-                                        {renderHeader()}
+                                        {hasRail ? timerBadge : renderHeader()}
                                     </View>
                                 )}
                             </View>
@@ -430,8 +410,9 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({
                 isStartingScenario={isStartingScenario}
                 error={error}
                 onStartScenario={handleStartScenario}
+                timerSeconds={timerSeconds}
                 onTimer={onTimer}
-                timerPanel={timerPanel}
+                onExtendTimer={onExtendTimer}
                 compactNavigation={compactNavigation}
                 onCompactNavigation={setCompactNavigation}
                 onScenario={onScenario}

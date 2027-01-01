@@ -129,8 +129,6 @@
     "session.result.replaced": "Séance interrompue par un changement de son",
 
     "timer.title": "Minuteur de veille",
-    "timer.shortTitle": "Minuteur",
-    "timer.off": "Désactivé",
     "timer.option.off": "Désactivé",
     "timer.accessibility": "Minuteur de veille, {value}",
     "timer.extend": "+{minutes} min",

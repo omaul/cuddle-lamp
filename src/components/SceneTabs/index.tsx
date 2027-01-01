@@ -9,6 +9,7 @@ import Touchable from '../Touchable';
 import BrookIcon from './icons/brook.svg';
 import FocusIcon from './icons/focus.svg';
 import HomeIcon from './icons/home.svg';
+import MenuIcon from './icons/menu.svg';
 import MoreIcon from './icons/more.svg';
 import MusicIcon from './icons/music.svg';
 import NoiseIcon from './icons/noise.svg';
@@ -16,7 +17,6 @@ import NotesIcon from './icons/notes.svg';
 import RainIcon from './icons/rain.svg';
 import RelaxIcon from './icons/relax.svg';
 import ScenariosIcon from './icons/scenarios.svg';
-import SettingsIcon from './icons/settings.svg';
 import SleepIcon from './icons/sleep.svg';
 import SurfIcon from './icons/surf.svg';
 import ThermalIcon from './icons/thermal.svg';
@@ -35,7 +35,7 @@ export interface RailOptions {
     onHomePress: () => void;
     /** Без обработчика кнопки сценариев нет. */
     onScenariosPress?: () => void;
-    onSettingsPress: () => void;
+    onMenuPress: () => void;
 }
 
 interface SceneTabsProps {
@@ -56,7 +56,7 @@ interface Tab {
     accessibilityLabel?: string;
     icon: SceneIcon;
     isSelected?: boolean;
-    /** «Сценарии» и «Настройки» открывают окно, а не переключают экран. */
+    /** «Сценарии» и «Меню» открывают окно, а не переключают экран. */
     isButton?: boolean;
     onPress: () => void;
 }
@@ -140,7 +140,7 @@ const SceneTabs: React.FC<SceneTabsProps> = ({
         );
     }
 
-    const { width, insets, isHome, onHomePress, onScenariosPress, onSettingsPress } = rail;
+    const { width, insets, isHome, onHomePress, onScenariosPress, onMenuPress } = rail;
     return (
         <View
             accessibilityRole="tablist"
@@ -162,7 +162,7 @@ const SceneTabs: React.FC<SceneTabsProps> = ({
                 {onScenariosPress && renderTab({
                     key: 'scenarios', title: t('scenarios.title'), icon: ScenariosIcon, isButton: true, onPress: onScenariosPress,
                 })}
-                {renderTab({ key: 'settings', title: t('settings.title'), icon: SettingsIcon, isButton: true, onPress: onSettingsPress })}
+                {renderTab({ key: 'menu', title: t('player.menu'), icon: MenuIcon, isButton: true, onPress: onMenuPress })}
             </View>
         </View>
     );

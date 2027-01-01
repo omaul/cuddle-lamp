@@ -23,8 +23,6 @@ const styles = StyleSheet.create({
     smallTitle: { fontSize: fontSizes.title, fontWeight: '600', letterSpacing: -0.5 },
     status: { color: colors.secondary, fontSize: fontSizes.small },
     error: { color: colors.error, fontSize: fontSizes.body },
-    transport: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-    timerPanel: { paddingVertical: spacing.md, borderRadius: 20, backgroundColor: colors.surface },
 });
 
 export default styles;

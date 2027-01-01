@@ -14,6 +14,7 @@ const styles = StyleSheet.create({
         backgroundColor: colors.surface,
     },
     homeTitle: { color: colors.text, fontSize: 16, fontWeight: '500', flexShrink: 1 },
+    actions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     menuButton: {
         minWidth: 46,
         minHeight: 44,

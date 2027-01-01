@@ -129,8 +129,6 @@
     "session.result.replaced": "Session durch Klangwechsel abgebrochen",
 
     "timer.title": "Sleep-Timer",
-    "timer.shortTitle": "Timer",
-    "timer.off": "Aus",
     "timer.option.off": "Aus",
     "timer.accessibility": "Sleep-Timer, {value}",
     "timer.extend": "+{minutes} Min.",

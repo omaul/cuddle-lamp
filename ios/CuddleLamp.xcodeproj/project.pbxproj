@@ -9,15 +9,15 @@
 /* Begin PBXBuildFile section */
 		000000000000000000000009 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000006 /* AppDelegate.swift */; };
 		A03F0C010000000000000000 /* LampSceneComponentView.mm in Sources */ = {isa = PBXBuildFile; fileRef = A03F0C000000000000000000 /* LampSceneComponentView.mm */; settings = {COMPILER_FLAGS = "-fobjc-arc"; }; };
-		A08F0C010000000000000000 /* LampMaterialComponentView.mm in Sources */ = {isa = PBXBuildFile; fileRef = A08F0C000000000000000000 /* LampMaterialComponentView.mm */; settings = {COMPILER_FLAGS = "-fobjc-arc"; }; };
 		A03F0C010000000000000001 /* SceneDrawing.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A03F0C000000000000000001 /* SceneDrawing.cpp */; };
 		A05F0C010000000000000001 /* FocusGallery.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A05F0C000000000000000001 /* FocusGallery.cpp */; };
-		A07F0C010000000000000001 /* MaterialField.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A07F0C000000000000000001 /* MaterialField.cpp */; settings = {COMPILER_FLAGS = "-O2"; }; };
-		A07F0C010000000000000003 /* MaterialFrame.h in Resources */ = {isa = PBXBuildFile; fileRef = A07F0C000000000000000003 /* MaterialFrame.h */; };
-		A07F0C010000000000000004 /* MaterialShading.h in Resources */ = {isa = PBXBuildFile; fileRef = A07F0C000000000000000004 /* MaterialShading.h */; };
+		A06F0C010000000000000000 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = A06F0C000000000000000000 /* AppIcon.icon */; };
+		A07F0C010000000000000001 /* ../../cpp/artwork/MaterialField.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A07F0C000000000000000001 /* ../../cpp/artwork/MaterialField.cpp */; settings = {COMPILER_FLAGS = "-O2"; }; };
+		A07F0C010000000000000003 /* ../../cpp/artwork/MaterialFrame.h in Resources */ = {isa = PBXBuildFile; fileRef = A07F0C000000000000000003 /* ../../cpp/artwork/MaterialFrame.h */; };
+		A07F0C010000000000000004 /* ../../cpp/artwork/MaterialShading.h in Resources */ = {isa = PBXBuildFile; fileRef = A07F0C000000000000000004 /* ../../cpp/artwork/MaterialShading.h */; };
+		A08F0C010000000000000000 /* LampMaterialComponentView.mm in Sources */ = {isa = PBXBuildFile; fileRef = A08F0C000000000000000000 /* LampMaterialComponentView.mm */; settings = {COMPILER_FLAGS = "-fobjc-arc"; }; };
 		A09F0C010000000000000000 /* MetalCanvas.mm in Sources */ = {isa = PBXBuildFile; fileRef = A09F0C000000000000000000 /* MetalCanvas.mm */; settings = {COMPILER_FLAGS = "-fobjc-arc"; }; };
 		A09F0C010000000000000002 /* Materials.metal in Resources */ = {isa = PBXBuildFile; fileRef = A09F0C000000000000000002 /* Materials.metal */; };
-		A06F0C010000000000000000 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = A06F0C000000000000000000 /* AppIcon.icon */; };
 		B13F0C010000000000000000 /* AppIconModule.mm in Sources */ = {isa = PBXBuildFile; fileRef = B13F0C000000000000000000 /* AppIconModule.mm */; settings = {COMPILER_FLAGS = "-fobjc-arc"; }; };
 		B16F0C010000000000000000 /* AlternateIcons.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B16F0C000000000000000000 /* AlternateIcons.xcassets */; };
 		C78EBC010000000000000000 /* ThermalMatterView.mm in Sources */ = {isa = PBXBuildFile; fileRef = C78EBC000000000000000000 /* ThermalMatterView.mm */; settings = {COMPILER_FLAGS = "-fobjc-arc"; }; };
@@ -28,6 +28,7 @@
 		E30F0C010000000000000000 /* AppWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = E30F0C000000000000000000 /* AppWindow.swift */; };
 		E31F0C010000000000000000 /* KeyboardModule.mm in Sources */ = {isa = PBXBuildFile; fileRef = E31F0C000000000000000000 /* KeyboardModule.mm */; settings = {COMPILER_FLAGS = "-fobjc-arc"; }; };
 		E32F0C010000000000000000 /* WindowMetricsComponentView.mm in Sources */ = {isa = PBXBuildFile; fileRef = E32F0C000000000000000000 /* WindowMetricsComponentView.mm */; settings = {COMPILER_FLAGS = "-fobjc-arc"; }; };
+		E36F0C010000000000000000 /* ScreenModule.mm in Sources */ = {isa = PBXBuildFile; fileRef = E36F0C000000000000000000 /* ScreenModule.mm */; settings = {COMPILER_FLAGS = "-fobjc-arc"; }; };
 		E7876168DA3C8B8B8D9FF00E /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 0FEB5161647A301DFAEC01A8 /* PrivacyInfo.xcprivacy */; };
 		FB5037632E1AE84AB7863989 /* libPods-CuddleLamp.a in Frameworks */ = {isa = PBXBuildFile; fileRef = EB8212A7B4E87D6EC5E70F8C /* libPods-CuddleLamp.a */; };
 /* End PBXBuildFile section */
@@ -39,19 +40,19 @@
 		0FEB5161647A301DFAEC01A8 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xml; name = PrivacyInfo.xcprivacy; path = ../PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		93D331DF29CDD068AF262FF8 /* Pods-CuddleLamp.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-CuddleLamp.debug.xcconfig"; path = "Target Support Files/Pods-CuddleLamp/Pods-CuddleLamp.debug.xcconfig"; sourceTree = "<group>"; };
 		A03F0C000000000000000000 /* LampSceneComponentView.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = LampSceneComponentView.mm; sourceTree = "<group>"; };
-		A08F0C000000000000000000 /* LampMaterialComponentView.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = LampMaterialComponentView.mm; sourceTree = "<group>"; };
 		A03F0C000000000000000001 /* SceneDrawing.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SceneDrawing.cpp; sourceTree = "<group>"; };
 		A03F0C000000000000000002 /* SceneDrawing.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SceneDrawing.h; sourceTree = "<group>"; };
 		A05F0C000000000000000001 /* FocusGallery.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = FocusGallery.cpp; sourceTree = "<group>"; };
-		A07F0C000000000000000001 /* MaterialField.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = ../../cpp/artwork/MaterialField.cpp; sourceTree = "<group>"; };
 		A05F0C000000000000000002 /* FocusGallery.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = FocusGallery.h; sourceTree = "<group>"; };
-		A07F0C000000000000000002 /* MaterialField.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ../../cpp/artwork/MaterialField.h; sourceTree = "<group>"; };
-		A07F0C000000000000000003 /* MaterialFrame.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ../../cpp/artwork/MaterialFrame.h; sourceTree = "<group>"; };
-		A07F0C000000000000000004 /* MaterialShading.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ../../cpp/artwork/MaterialShading.h; sourceTree = "<group>"; };
+		A06F0C000000000000000000 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AppIcon.icon; sourceTree = "<group>"; };
+		A07F0C000000000000000001 /* ../../cpp/artwork/MaterialField.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = ../../cpp/artwork/MaterialField.cpp; sourceTree = "<group>"; };
+		A07F0C000000000000000002 /* ../../cpp/artwork/MaterialField.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ../../cpp/artwork/MaterialField.h; sourceTree = "<group>"; };
+		A07F0C000000000000000003 /* ../../cpp/artwork/MaterialFrame.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ../../cpp/artwork/MaterialFrame.h; sourceTree = "<group>"; };
+		A07F0C000000000000000004 /* ../../cpp/artwork/MaterialShading.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ../../cpp/artwork/MaterialShading.h; sourceTree = "<group>"; };
+		A08F0C000000000000000000 /* LampMaterialComponentView.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = LampMaterialComponentView.mm; sourceTree = "<group>"; };
 		A09F0C000000000000000000 /* MetalCanvas.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = MetalCanvas.mm; sourceTree = "<group>"; };
 		A09F0C000000000000000001 /* MetalCanvas.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MetalCanvas.h; sourceTree = "<group>"; };
 		A09F0C000000000000000002 /* Materials.metal */ = {isa = PBXFileReference; explicitFileType = text; path = Materials.metal; sourceTree = "<group>"; };
-		A06F0C000000000000000000 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AppIcon.icon; sourceTree = "<group>"; };
 		B13F0C000000000000000000 /* AppIconModule.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = AppIconModule.mm; sourceTree = "<group>"; };
 		B16F0C000000000000000000 /* AlternateIcons.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = AlternateIcons.xcassets; sourceTree = "<group>"; };
 		C78EBC000000000000000000 /* ThermalMatterView.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = ThermalMatterView.mm; sourceTree = "<group>"; };
@@ -63,6 +64,7 @@
 		E30F0C000000000000000000 /* AppWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppWindow.swift; sourceTree = "<group>"; };
 		E31F0C000000000000000000 /* KeyboardModule.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = KeyboardModule.mm; sourceTree = "<group>"; };
 		E32F0C000000000000000000 /* WindowMetricsComponentView.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = WindowMetricsComponentView.mm; sourceTree = "<group>"; };
+		E36F0C000000000000000000 /* ScreenModule.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = ScreenModule.mm; sourceTree = "<group>"; };
 		EB8212A7B4E87D6EC5E70F8C /* libPods-CuddleLamp.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-CuddleLamp.a"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -94,6 +96,7 @@
 				000000000000000000000006 /* AppDelegate.swift */,
 				E30F0C000000000000000000 /* AppWindow.swift */,
 				E31F0C000000000000000000 /* KeyboardModule.mm */,
+				E36F0C000000000000000000 /* ScreenModule.mm */,
 				E32F0C000000000000000000 /* WindowMetricsComponentView.mm */,
 				A06F0C000000000000000000 /* AppIcon.icon */,
 				D20F0C000000000000000000 /* Spiral.icon */,
@@ -103,13 +106,13 @@
 				B16F0C000000000000000000 /* AlternateIcons.xcassets */,
 				A03F0C000000000000000002 /* SceneDrawing.h */,
 				A05F0C000000000000000002 /* FocusGallery.h */,
-				A07F0C000000000000000002 /* MaterialField.h */,
-				A07F0C000000000000000003 /* MaterialFrame.h */,
-				A07F0C000000000000000004 /* MaterialShading.h */,
+				A07F0C000000000000000002 /* ../../cpp/artwork/MaterialField.h */,
+				A07F0C000000000000000003 /* ../../cpp/artwork/MaterialFrame.h */,
+				A07F0C000000000000000004 /* ../../cpp/artwork/MaterialShading.h */,
 				A09F0C000000000000000001 /* MetalCanvas.h */,
 				A03F0C000000000000000001 /* SceneDrawing.cpp */,
 				A05F0C000000000000000001 /* FocusGallery.cpp */,
-				A07F0C000000000000000001 /* MaterialField.cpp */,
+				A07F0C000000000000000001 /* ../../cpp/artwork/MaterialField.cpp */,
 				A09F0C000000000000000000 /* MetalCanvas.mm */,
 				A09F0C000000000000000002 /* Materials.metal */,
 				A03F0C000000000000000000 /* LampSceneComponentView.mm */,
@@ -219,8 +222,8 @@
 				D23F0C010000000000000000 /* Embrace.icon in Resources */,
 				B16F0C010000000000000000 /* AlternateIcons.xcassets in Resources */,
 				E7876168DA3C8B8B8D9FF00E /* PrivacyInfo.xcprivacy in Resources */,
-				A07F0C010000000000000003 /* MaterialFrame.h in Resources */,
-				A07F0C010000000000000004 /* MaterialShading.h in Resources */,
+				A07F0C010000000000000003 /* ../../cpp/artwork/MaterialFrame.h in Resources */,
+				A07F0C010000000000000004 /* ../../cpp/artwork/MaterialShading.h in Resources */,
 				A09F0C010000000000000002 /* Materials.metal in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -250,9 +253,13 @@
 			inputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-CuddleLamp/Pods-CuddleLamp-frameworks-${CONFIGURATION}-input-files.xcfilelist",
 			);
+			inputPaths = (
+			);
 			name = "[CP] Embed Pods Frameworks";
 			outputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-CuddleLamp/Pods-CuddleLamp-frameworks-${CONFIGURATION}-output-files.xcfilelist",
+			);
+			outputPaths = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
@@ -267,9 +274,13 @@
 			inputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-CuddleLamp/Pods-CuddleLamp-resources-${CONFIGURATION}-input-files.xcfilelist",
 			);
+			inputPaths = (
+			);
 			name = "[CP] Copy Pods Resources";
 			outputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-CuddleLamp/Pods-CuddleLamp-resources-${CONFIGURATION}-output-files.xcfilelist",
+			);
+			outputPaths = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
@@ -282,7 +293,11 @@
 			buildActionMask = 2147483647;
 			files = (
 			);
+			inputPaths = (
+			);
 			name = "[CP-User] Fix Catalyst Frameworks";
+			outputPaths = (
+			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "bash \"${PODS_ROOT}/../../scripts/fix-catalyst-frameworks.sh\"";
@@ -318,11 +333,12 @@
 			files = (
 				E30F0C010000000000000000 /* AppWindow.swift in Sources */,
 				E31F0C010000000000000000 /* KeyboardModule.mm in Sources */,
+				E36F0C010000000000000000 /* ScreenModule.mm in Sources */,
 				E32F0C010000000000000000 /* WindowMetricsComponentView.mm in Sources */,
 				000000000000000000000009 /* AppDelegate.swift in Sources */,
 				A03F0C010000000000000001 /* SceneDrawing.cpp in Sources */,
 				A05F0C010000000000000001 /* FocusGallery.cpp in Sources */,
-				A07F0C010000000000000001 /* MaterialField.cpp in Sources */,
+				A07F0C010000000000000001 /* ../../cpp/artwork/MaterialField.cpp in Sources */,
 				A09F0C010000000000000000 /* MetalCanvas.mm in Sources */,
 				A03F0C010000000000000000 /* LampSceneComponentView.mm in Sources */,
 				A08F0C010000000000000000 /* LampMaterialComponentView.mm in Sources */,

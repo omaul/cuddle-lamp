@@ -99,6 +99,8 @@
     "player.open.hint": "Открывает плеер",
     "player.play": "Воспроизвести",
     "player.pause": "Приостановить",
+    "player.fullscreen.enter": "Перейти в полноэкранный режим",
+    "player.fullscreen.exit": "Выйти из полноэкранного режима",
     "player.moreScenes": "Другие сцены",
     "player.status.loading": "Загрузка",
     "player.status.paused": "Пауза",

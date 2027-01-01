@@ -13,7 +13,7 @@ import type { Panel } from '../PanelSheet/getPanelShell';
 import type { PanelSheetState } from '../PanelSheet/usePanelSheet';
 import ScenarioList from '../Scenarios/ScenarioList';
 import SettingsPanel from '../Settings/SettingsPanel';
-import ToolsPanel, { type CompactNavigation } from '../Settings/ToolsPanel';
+import ToolsPanel from '../Settings/ToolsPanel';
 import TimerPanel from '../Timer/TimerPanel';
 import { formatRemainingSeconds } from '../Timer/formatRemainingSeconds';
 
@@ -47,8 +47,6 @@ interface PanelsProps {
     lastTimerSeconds?: number;
     onTimer: (seconds: number | null) => void;
     onAdjustTimer: (seconds: number) => void;
-    compactNavigation: CompactNavigation;
-    onCompactNavigation: (value: CompactNavigation) => void;
     onScenario?: (status: PlayerStatus) => void;
     onImport?: (json: string) => void;
 }
@@ -69,8 +67,6 @@ const Panels: React.FC<PanelsProps> = ({
     lastTimerSeconds,
     onTimer,
     onAdjustTimer,
-    compactNavigation,
-    onCompactNavigation,
     onScenario,
     onImport,
 }) => {
@@ -147,8 +143,6 @@ const Panels: React.FC<PanelsProps> = ({
                         canPlay={canPlay}
                         sceneJson={sceneJson}
                         onSceneJson={setSceneJson}
-                        compactNavigation={compactNavigation}
-                        onCompactNavigation={onCompactNavigation}
                         onTimer={onTimer}
                         onScenario={onScenario}
                         onImport={onImport}

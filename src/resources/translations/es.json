@@ -99,6 +99,8 @@
     "player.open.hint": "Abre el reproductor",
     "player.play": "Reproducir",
     "player.pause": "Pausar",
+    "player.fullscreen.enter": "Ver en pantalla completa",
+    "player.fullscreen.exit": "Salir de pantalla completa",
     "player.moreScenes": "Otras escenas",
     "player.status.loading": "Cargando",
     "player.status.paused": "En pausa",

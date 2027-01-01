@@ -115,7 +115,36 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     #endif
 }
 
+/// В полном экране прячет строку состояния и полоску «домой». StatusBar из React Native на iOS этого уже не может:
+/// вызовы, на которых он построен, система больше не выполняет.
+final class RootViewController: UIViewController {
+    private var isFullscreen = false
+
+    override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
+    override var prefersStatusBarHidden: Bool { isFullscreen }
+    override var preferredStatusBarUpdateAnimation: UIStatusBarAnimation { .fade }
+    override var prefersHomeIndicatorAutoHidden: Bool { isFullscreen }
+
+    // React Native подставляет свой view, поэтому viewDidLoad здесь не вызывается.
+    init() {
+        super.init(nibName: nil, bundle: nil)
+        NotificationCenter.default.addObserver(forName: .fullscreenChanged, object: nil, queue: .main) { [weak self] note in
+            guard let self else { return }
+            isFullscreen = note.object as? Bool ?? false
+            setNeedsUpdateOfHomeIndicatorAutoHidden()
+            UIView.animate(withDuration: 0.28) { self.setNeedsStatusBarAppearanceUpdate() }
+        }
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("Контроллер создаётся только из кода") }
+}
+
 class ReactNativeDelegate: RCTDefaultReactNativeFactoryDelegate {
+    override func createRootViewController() -> UIViewController {
+        RootViewController()
+    }
+
     override func sourceURL(for bridge: RCTBridge) -> URL? {
         bundleURL()
     }

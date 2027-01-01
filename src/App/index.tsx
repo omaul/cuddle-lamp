@@ -47,7 +47,8 @@ const App: React.FC = () => {
 
     return (
         <View style={styles.screen}>
-            <StatusBar barStyle="light-content" />
+            {/* На iOS строкой состояния управляет RootViewController. */}
+            {Platform.OS === 'android' && <StatusBar barStyle="light-content" />}
             <LayoutProvider>
                 <PlayerContainer
                     player={player}

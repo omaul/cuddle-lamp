@@ -4,13 +4,14 @@ import ScrollArea from '../../components/ScrollArea';
 import type { SceneVisualInput } from '../../components/SceneVisual';
 import { useLayout } from '../../layout/LayoutProvider';
 import { CONTROLS_MAX_WIDTH, getSideControlsWidth } from '../../layout/metrics';
-import type { Area } from '../../layout/types';
 import { getSceneType, type Scene } from '../../player/catalog';
 import type { PlayerSnapshot, SessionStageId } from '../../player/Player';
 import { MAX_LABEL_SCALE } from '../../theme';
+import type { MeasuredArea } from '../Fullscreen/getMaterialArea';
 import { getPlaybackState } from '../lib/getPlaybackState';
 import { getSceneKnobs } from '../lib/getSceneKnobs';
 import { STATUS_LABELS } from '../lib/statusLabels';
+import SceneTouchArea from '../SceneTouchArea';
 import SessionPanel from '../Session/SessionPanel';
 import SessionResult from '../Session/SessionResult';
 import PlayButton from './PlayButton';
@@ -25,7 +26,7 @@ interface PlayerProps {
     isMotionAllowed: boolean;
     /** Экран, относительно которого считается свободная зона картинки. */
     screen: React.RefObject<HostInstance | null>;
-    onArea: (area: Area) => void;
+    onArea: (measured: MeasuredArea) => void;
     visualInput: React.RefObject<SceneVisualInput | null>;
     selectedKnobId?: string;
     onSelectKnob: (id: string) => void;
@@ -57,9 +58,9 @@ const Player: React.FC<PlayerProps> = ({
     onEndSession,
 }) => {
     const layout = useLayout();
-    const { kind, width, insets, isLandscape, isLargeText } = layout;
+    const { kind, width, height, insets, isLandscape, isLargeText } = layout;
     const stage = useRef<HostInstance>(null);
-    const stageArea = useRef<Area>({ x: 0, y: 0, width: 0, height: 0 });
+    const measured = useRef<MeasuredArea>({ area: { x: 0, y: 0, width: 0, height: 0 }, width: 0, height: 0 });
     const { session } = snapshot;
     const { canPlay, sessionResult, isStoppedSession } = getPlaybackState(snapshot);
     const { knobs, hasStandaloneFrequency } = getSceneKnobs(snapshot, scene);
@@ -74,11 +75,13 @@ const Player: React.FC<PlayerProps> = ({
     const measureStage = () => {
         if (!stage.current || !screen.current) return;
         stage.current.measureLayout(screen.current, (x, y, stageWidth, stageHeight) => {
-            const area = { x, y, width: stageWidth, height: stageHeight };
-            const prev = stageArea.current;
-            if (prev.x === x && prev.y === y && prev.width === stageWidth && prev.height === stageHeight) return;
-            stageArea.current = area;
-            onArea(area);
+            const prev = measured.current;
+            const { area } = prev;
+            // Вёрстка меняется раньше, чем сюда приходит новый размер окна. Тогда зона та же, а окно уже другое.
+            if (area.x === x && area.y === y && area.width === stageWidth && area.height === stageHeight
+                && prev.width === width && prev.height === height) return;
+            measured.current = { area: { x, y, width: stageWidth, height: stageHeight }, width, height };
+            onArea(measured.current);
         });
     };
 
@@ -133,16 +136,13 @@ const Player: React.FC<PlayerProps> = ({
 
     return (
         <View pointerEvents="box-none" style={[styles.layout, isLandscape && styles.landscapeLayout]} onLayout={measureStage}>
-            <View
+            <SceneTouchArea
                 ref={stage}
-                collapsable={false}
+                sceneId={snapshot.sceneId}
+                visualInput={visualInput}
+                getArea={() => measured.current.area}
                 style={styles.stage}
-                pointerEvents={snapshot.sceneId === 'sleep' ? 'auto' : 'none'}
                 onLayout={measureStage}
-                onTouchStart={event => visualInput.current?.handleTouches(event, stageArea.current)}
-                onTouchMove={event => visualInput.current?.handleTouches(event, stageArea.current)}
-                onTouchEnd={event => visualInput.current?.handleTouchEnd(event)}
-                onTouchCancel={event => visualInput.current?.handleTouchEnd(event)}
             />
             <View
                 pointerEvents="box-none"

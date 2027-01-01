@@ -6,7 +6,8 @@ const styles = StyleSheet.create({
     landscapeLayout: { flexDirection: 'row', gap: spacing.xl },
     stage: { flex: 1 },
     controls: { width: '100%', alignSelf: 'center', flexShrink: 1, gap: spacing.sm },
-    sideControls: { alignSelf: 'stretch', flexShrink: 0, justifyContent: 'center' },
+    /** Отступ сверху не даёт высокой колонке зайти под кнопку полного экрана. */
+    sideControls: { alignSelf: 'stretch', flexShrink: 0, justifyContent: 'flex-end', paddingTop: 44 + spacing.sm },
     blocks: { gap: spacing.sm },
     scroll: { flexGrow: 0, flexShrink: 1 },
     heading: {

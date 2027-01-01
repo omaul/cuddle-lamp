@@ -99,6 +99,8 @@
     "player.open.hint": "Opens the player",
     "player.play": "Play",
     "player.pause": "Pause",
+    "player.fullscreen.enter": "Enter full screen",
+    "player.fullscreen.exit": "Exit full screen",
     "player.moreScenes": "Other scenes",
     "player.status.loading": "Loading",
     "player.status.paused": "Paused",

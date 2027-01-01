@@ -99,6 +99,8 @@
     "player.open.hint": "Öffnet den Player",
     "player.play": "Abspielen",
     "player.pause": "Pausieren",
+    "player.fullscreen.enter": "Vollbildmodus starten",
+    "player.fullscreen.exit": "Vollbildmodus beenden",
     "player.moreScenes": "Andere Szenen",
     "player.status.loading": "Wird geladen",
     "player.status.paused": "Pausiert",

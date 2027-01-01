@@ -11,15 +11,10 @@ import styles from './styles';
 const STATUSES = Object.keys(STATUS_LABELS) as PlayerStatus[];
 const TEST_TIMER_SECONDS = 5;
 
-/** Полоса с иконками или только кнопки поверх картинки: вариант для телефона горизонтально ещё не выбран. */
-export type CompactNavigation = 'rail' | 'buttons';
-
 interface ToolsPanelProps {
     canPlay: boolean;
     sceneJson: string;
     onSceneJson: (json: string) => void;
-    compactNavigation: CompactNavigation;
-    onCompactNavigation: (value: CompactNavigation) => void;
     onTimer: (seconds: number) => void;
     onScenario?: (status: PlayerStatus) => void;
     onImport?: (json: string) => void;
@@ -31,8 +26,6 @@ const ToolsPanel: React.FC<ToolsPanelProps> = ({
     canPlay,
     sceneJson,
     onSceneJson,
-    compactNavigation,
-    onCompactNavigation,
     onTimer,
     onScenario,
     onImport,
@@ -53,19 +46,6 @@ const ToolsPanel: React.FC<ToolsPanelProps> = ({
                         onPress={() => onPreview(preset)}
                     />
                 ))}
-            </View>
-            <Text accessibilityRole="header" style={styles.heading}>Навигация на телефоне горизонтально</Text>
-            <View style={styles.choices}>
-                <Choice
-                    title="Полоса с иконками"
-                    selected={compactNavigation === 'rail'}
-                    onPress={() => onCompactNavigation('rail')}
-                />
-                <Choice
-                    title="Только кнопки"
-                    selected={compactNavigation === 'buttons'}
-                    onPress={() => onCompactNavigation('buttons')}
-                />
             </View>
             {onScenario && (
                 <>

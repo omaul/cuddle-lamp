@@ -4,6 +4,7 @@ extension Notification.Name {
     static let keyPressed = Notification.Name("CuddleLampKey")
     static let commandChosen = Notification.Name("CuddleLampCommand")
     static let menuChanged = Notification.Name("CuddleLampMenu")
+    static let fullscreenChanged = Notification.Name("CuddleLampFullscreen")
 }
 
 /// Окно передаёт нажатия клавиш в JS: у обычных элементов React Native на iOS таких событий нет.

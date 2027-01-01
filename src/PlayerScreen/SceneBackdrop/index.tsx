@@ -11,6 +11,8 @@ interface SceneBackdropProps {
     sceneType: SceneType;
     /** Свободная зона: в её середине подсвечена подложка под фигурой. */
     area?: Area;
+    /** Управления поверх картинки нет, затемнять её не для чего. */
+    isFullscreen: boolean;
     children: React.ReactNode;
 }
 
@@ -18,11 +20,13 @@ interface SceneBackdropProps {
  * Картинка сцены под всем экраном. Плавно появляется и гаснет вместе с плеером и не создаётся заново,
  * когда меняется раскладка.
  */
-const SceneBackdrop: React.FC<SceneBackdropProps> = ({ isVisible, isMotionAllowed, sceneType, area, children }) => {
+const SceneBackdrop: React.FC<SceneBackdropProps> = ({
+    isVisible, isMotionAllowed, sceneType, area, isFullscreen, children,
+}) => {
     const { width, height, isLandscape, isLargeText } = useLayout();
     const [opacity] = useState(() => new Animated.Value(0));
     // Управление без подложек лежит прямо на картинке, поэтому текст под ним затемнён.
-    const hasScrim = sceneType.controls !== 'full' || sceneType.artwork === 'material';
+    const hasScrim = !isFullscreen && (sceneType.controls !== 'full' || sceneType.artwork === 'material');
     const scrim = isLandscape ? styles.sideScrim : styles.scrim;
     const glowX = area ? 100 * (area.x + area.width / 2) / width : 50;
     const glowY = area ? 100 * (area.y + area.height / 2) / height : 40;

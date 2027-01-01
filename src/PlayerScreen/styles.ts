@@ -9,7 +9,7 @@ const styles = StyleSheet.create({
     homeScreen: { backgroundColor: colors.background },
     content: { flex: 1, gap: spacing.sm },
     spaciousContent: { gap: spacing.lg },
-    floatingHeader: { position: 'absolute' },
+    floating: { position: 'absolute' },
 });
 
 export default styles;

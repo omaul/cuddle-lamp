@@ -8,19 +8,19 @@ import styles from './styles';
 
 interface HeaderProps {
     isHome: boolean;
-    /** Кнопки без подложки и подписи, прямо поверх картинки. */
-    isFloating?: boolean;
     /** Поверх картинки во весь экран у кнопки меню нет подложки. */
     isMenuTransparent?: boolean;
     /** Идущий таймер рядом с кнопкой меню. */
     timer?: React.ReactNode;
+    /** Кнопка полного экрана. Есть только в сцене. */
+    fullscreenButton?: React.ReactNode;
     isMenuExpanded: boolean;
     onHomePress: () => void;
     onMenuPress: () => void;
 }
 
 const Header: React.FC<HeaderProps> = ({
-    isHome, isFloating = false, isMenuTransparent = false, timer, isMenuExpanded, onHomePress, onMenuPress,
+    isHome, isMenuTransparent = false, timer, fullscreenButton, isMenuExpanded, onHomePress, onMenuPress,
 }) => (
     <View pointerEvents="box-none" style={[styles.header, isHome && styles.homeHeader]}>
         {isHome ? (
@@ -30,16 +30,15 @@ const Header: React.FC<HeaderProps> = ({
                 accessibilityRole="button"
                 accessibilityLabel={t('player.home')}
                 onPress={onHomePress}
-                style={[styles.homeButton, isFloating && styles.floatingHomeButton]}
+                style={styles.homeButton}
             >
                 <Chevron direction="back" />
-                {!isFloating && (
-                    <Text maxFontSizeMultiplier={MAX_LABEL_SCALE} style={styles.homeTitle}>{t('player.home')}</Text>
-                )}
+                <Text maxFontSizeMultiplier={MAX_LABEL_SCALE} style={styles.homeTitle}>{t('player.home')}</Text>
             </Touchable>
         )}
         <View pointerEvents="box-none" style={styles.actions}>
             {timer}
+            {fullscreenButton}
             <Touchable
                 accessibilityRole="button"
                 accessibilityLabel={t('player.menu')}

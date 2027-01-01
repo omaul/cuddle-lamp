@@ -99,6 +99,8 @@
     "player.open.hint": "Abre o player",
     "player.play": "Reproduzir",
     "player.pause": "Pausar",
+    "player.fullscreen.enter": "Entrar em tela cheia",
+    "player.fullscreen.exit": "Sair da tela cheia",
     "player.moreScenes": "Outras cenas",
     "player.status.loading": "Carregando",
     "player.status.paused": "Em pausa",

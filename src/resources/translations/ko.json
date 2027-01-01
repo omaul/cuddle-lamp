@@ -99,6 +99,8 @@
     "player.open.hint": "플레이어를 열어요",
     "player.play": "재생",
     "player.pause": "일시 정지",
+    "player.fullscreen.enter": "전체 화면 시작",
+    "player.fullscreen.exit": "전체 화면 종료",
     "player.moreScenes": "다른 사운드",
     "player.status.loading": "불러오는 중",
     "player.status.paused": "일시 정지됨",

@@ -99,6 +99,8 @@
     "player.open.hint": "Oynatıcıyı açar",
     "player.play": "Çal",
     "player.pause": "Duraklat",
+    "player.fullscreen.enter": "Tam ekrana geç",
+    "player.fullscreen.exit": "Tam ekrandan çık",
     "player.moreScenes": "Diğer sahneler",
     "player.status.loading": "Yükleniyor",
     "player.status.paused": "Duraklatıldı",

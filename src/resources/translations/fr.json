@@ -99,6 +99,8 @@
     "player.open.hint": "Ouvre le lecteur",
     "player.play": "Lire",
     "player.pause": "Mettre en pause",
+    "player.fullscreen.enter": "Passer en plein écran",
+    "player.fullscreen.exit": "Quitter le plein écran",
     "player.moreScenes": "Autres ambiances",
     "player.status.loading": "Chargement",
     "player.status.paused": "En pause",

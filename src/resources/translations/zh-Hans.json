@@ -99,6 +99,8 @@
     "player.open.hint": "打开播放器",
     "player.play": "播放",
     "player.pause": "暂停",
+    "player.fullscreen.enter": "进入全屏幕",
+    "player.fullscreen.exit": "退出全屏幕",
     "player.moreScenes": "其他场景",
     "player.status.loading": "正在载入",
     "player.status.paused": "已暂停",

@@ -1,9 +1,9 @@
 #pragma once
 
+#include "../../cpp/artwork/MaterialFrame.h"
+
 #include <algorithm>
-#include <array>
 #include <cmath>
-#include <cstdint>
 #include <vector>
 
 namespace lamp::thermal {
@@ -13,22 +13,23 @@ struct Material {
     float conductivity = 4.5f;
     float cooling = 0.19f;
     float touchPower = 1.8f;
-    float touchRadius = 0.095f;
+    float touchRadius = 0.15f;
     float sourcePower = 0.34f;
     float pulseRate = 0.19f;
     float pulseDepth = 0.48f;
     int sourceCount = 6;
     float grain = 2.4f;
     float exposure = 1.32f;
-    std::array<std::array<float, 3>, 6> palette = {{
+    lamp::material::Color palette[lamp::material::paletteStops] = {
         {17, 15, 17}, {43, 26, 26}, {96, 46, 32}, {163, 83, 43}, {222, 150, 77}, {255, 223, 157}
-    }};
+    };
 };
 
 class Field {
 public:
     Material material;
     int width = 0, height = 0;
+    std::vector<float> heat;
 
     void resize(int columns, int rows) {
         if (width == columns && height == rows) return;
@@ -36,20 +37,6 @@ public:
         height = rows;
         heat.assign(width * height, 0);
         next.resize(heat.size());
-        texture.resize(heat.size());
-        structure.resize(heat.size());
-        pixels.resize(4 * heat.size());
-        uint32_t seed = 7949;
-        for (size_t index = 0; index < heat.size(); ++index) {
-            float x = static_cast<float>(index % width) / std::min(width, height);
-            float y = static_cast<float>(index / width) / std::min(width, height);
-            // Неоднородная толщина матового слоя остаётся на месте, пока тепло проходит сквозь него.
-            float bend = 5 * y + 1.8f * std::sin(3.8f * x - 1.4f * y);
-            structure[index] = 0.95f + 0.18f * std::sin(bend + 4.2f * x)
-                + 0.11f * std::cos(2.6f * bend - 3.3f * x) + 0.045f * std::sin(6 * bend + x);
-            seed = seed * 1664525u + 1013904223u;
-            texture[index] = static_cast<float>(seed >> 16) / 32768 - 1;
-        }
         addInternalSources(1 / material.cooling);
     }
 
@@ -83,26 +70,15 @@ public:
         }
     }
 
-    const uint8_t *colors() {
-        for (size_t index = 0; index < heat.size(); ++index) {
-            float light = (0.11f + heat[index]) * structure[index] * material.exposure;
-            float position = 5 * light / (1 + light);
-            size_t stop = std::min<size_t>(4, static_cast<size_t>(position));
-            for (int channel = 0; channel < 3; ++channel) {
-                float dark = material.palette[stop][channel];
-                float bright = material.palette[stop + 1][channel];
-                pixels[4 * index + channel] = std::clamp(dark + (bright - dark) * (position - stop)
-                    + material.grain * texture[index], 0.f, 255.f);
-            }
-            pixels[4 * index + 3] = 255;
-        }
-        return pixels.data();
+    lamp::material::ThermalFrame getFrame() const {
+        lamp::material::ThermalFrame frame{material.exposure, material.grain};
+        std::copy(std::begin(material.palette), std::end(material.palette), frame.palette);
+        return frame;
     }
 
 private:
     double time = 0;
-    std::vector<float> heat, next, texture, structure;
-    std::vector<uint8_t> pixels;
+    std::vector<float> next;
 
     void addInternalSources(float duration) {
         for (int source = 0; source < material.sourceCount; ++source) {

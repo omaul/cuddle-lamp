@@ -13,22 +13,15 @@
     CADisplayLink *_clock;
     CFTimeInterval _lastFrame;
     BOOL _motionAllowed;
-    CGColorSpaceRef _colorSpace;
 }
 
 - (instancetype)initWithFrame:(CGRect)frame {
     if ((self = [super initWithFrame:frame])) {
         self.multipleTouchEnabled = YES;
-        self.contentMode = UIViewContentModeRedraw;
         _contacts = [NSMutableSet set];
         _strokeIds = [NSMapTable strongToStrongObjectsMapTable];
-        _colorSpace = CGColorSpaceCreateDeviceRGB();
     }
     return self;
-}
-
-- (void)dealloc {
-    CGColorSpaceRelease(_colorSpace);
 }
 
 - (void)layoutSubviews {
@@ -133,20 +126,12 @@
     [_contacts minusSet:touches];
 }
 
-- (void)drawRect:(CGRect)rect {
-    if (!_field.width || !_field.height) return;
-    size_t stride = _field.width * 4;
-    CFDataRef data = CFDataCreate(nullptr, _field.colors(), stride * _field.height);
-    CGDataProviderRef provider = CGDataProviderCreateWithCFData(data);
-    CGImageRef image = CGImageCreate(_field.width, _field.height, 8, 32, stride, _colorSpace,
-        kCGImageAlphaNoneSkipLast, provider, nullptr, true, kCGRenderingIntentDefault);
-    CGContextRef context = UIGraphicsGetCurrentContext();
-    CGContextSetInterpolationQuality(context, kCGInterpolationHigh);
-    CGContextTranslateCTM(context, 0, self.bounds.size.height);
-    CGContextScaleCTM(context, 1, -1);
-    CGContextDrawImage(context, self.bounds, image);
-    CGImageRelease(image);
-    CGDataProviderRelease(provider);
-    CFRelease(data);
+- (void)drawFrame {
+    if (_field.heat.empty()) return;
+    const auto frame = _field.getFrame();
+    // Картинка размером с саму сетку: крупное мягкое зерно даёт ощущение лампы.
+    [self drawShader:@"thermalFragment" variant:0
+                size:CGSizeMake(_field.width, _field.height) frame:&frame length:sizeof frame
+               field:_field.heat.data() columns:_field.width rows:_field.height];
 }
 @end

@@ -1,6 +1,6 @@
-#import <UIKit/UIKit.h>
+#import "MetalCanvas.h"
 
-@interface ThermalMatterView : UIView
+@interface ThermalMatterView : MetalCanvas
 - (void)setMotionAllowed:(BOOL)allowed;
 - (void)updateResonances:(NSIndexSet *)notes;
 @end

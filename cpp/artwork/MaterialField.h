@@ -1,5 +1,6 @@
 #pragma once
 
+#include "MaterialFrame.h"
 #include "TouchResponse.h"
 
 #include <array>
@@ -27,7 +28,7 @@ struct Size {
     int width, height;
 };
 
-// Обе платформы увеличивают один и тот же небольшой растр с линейной фильтрацией.
+// Небольшая сетка, по которой растекается след касания. На Android это и размер самой картинки.
 Size rasterSize(float width, float height, bool thumbnail);
 
 class Field {
@@ -40,17 +41,20 @@ public:
         if (interactive_) touches_.update(id, x, y, down);
     }
     void cancelTouches() { touches_.clear(); }
+    void resize(Size grid);
     void advance(float seconds);
+    Frame getFrame() const;
+    // След касания по сетке или nullptr, если его нет.
+    const float *trace() const { return hasTrace_ ? trace_.data() : nullptr; }
+    // Рисует кадр процессором в размере сетки.
     void draw(Size size, uint8_t *rgba, int stride);
 
 private:
-    enum class Kind { Surf, Brook, Pink, Notes, Groove };
     struct Note {
         int strike = 0, midi = 0;
         float age = 0;
     };
     void advanceSurf(float dt);
-    void resize(Size size);
     void deposit(float x, float y, float amount);
     void diffuse(float dt);
 

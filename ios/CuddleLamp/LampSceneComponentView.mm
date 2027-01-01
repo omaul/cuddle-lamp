@@ -12,6 +12,10 @@
 
 using namespace facebook::react;
 
+// Ограничиваем стоимость полноэкранной прозрачной поверхности на Retina. На Mac окно больше и запас по скорости
+// есть, а с телефонным пределом линии на весь экран размываются.
+static constexpr CGFloat maxSurfacePixels = TARGET_OS_MACCATALYST ? 3600 : 1200;
+
 @interface LampSceneSurface : UIView
 - (void)applyProps:(const LampSceneViewProps &)props;
 @end
@@ -57,10 +61,9 @@ using namespace facebook::react;
 
 - (void)layoutSubviews {
     [super layoutSubviews];
-    // Ограничиваем стоимость полноэкранной прозрачной поверхности на Retina.
     CGFloat longest = MAX(self.bounds.size.width, self.bounds.size.height);
     if (longest > 0 && self.window) {
-        self.contentScaleFactor = MIN(self.window.screen.scale, 1200 / longest);
+        self.contentScaleFactor = MIN(self.window.screen.scale, maxSurfacePixels / longest);
     }
 }
 

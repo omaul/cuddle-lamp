@@ -4,20 +4,15 @@
 #include <cmath>
 #include <utility>
 
+#include "MaterialShading.h"
+
 namespace lamp::material {
 namespace {
 
 // Скорость течения и распространения волн. Время нот и фаза ритма остаются звуковыми.
 constexpr float motionSpeed = .75f;
 
-float saturate(float x) { return std::clamp(x, 0.f, 1.f); }
-float mix(float a, float b, float t) { return a + (b - a) * t; }
-float ease(float x) { return x * x * (3 - 2 * x); }
 float square(float x) { return x * x; }
-float glow(float distance, float width) {
-    const float r = distance / width;
-    return std::abs(r) < 3 ? std::exp(-r * r) : 0;
-}
 
 // Одинаковое стекло в карточке и на весь экран. Случайные числа не меняются от кадра к кадру.
 const auto grain = [] {
@@ -30,131 +25,40 @@ const auto grain = [] {
     return table;
 }();
 
-float noise(float x, float y) {
+using Palette = std::array<Color, 256>;
+
+Color getStop(int rgb) {
+    return {float((rgb >> 16) & 255), float((rgb >> 8) & 255), float(rgb & 255)};
+}
+
+Palette fillPalette(const Color *stops) {
+    Palette colors;
+    for (int i = 0; i < 256; ++i) {
+        const int stop = std::min(paletteStops - 2, i / 51);
+        const Color a = stops[stop], b = stops[stop+1];
+        const float t = i / 51.f - stop;
+        colors[i] = {mix(a.r, b.r, t), mix(a.g, b.g, t), mix(a.b, b.b, t)};
+    }
+    return colors;
+}
+
+// Порядок как в Kind.
+constexpr int stops[][paletteStops] = {
+    {0x0e141f, 0x122c46, 0x1f516c, 0x538e9f, 0x99cdc9, 0xeee8d2},
+    {0x0e1618, 0x112a2c, 0x1e4946, 0x347971, 0x82b3a0, 0xe6e2b9},
+    {0x1b1019, 0x402034, 0x713349, 0xa95361, 0xe39189, 0xffdec0},
+    {0x0e0e1b, 0x1d1b32, 0x353055, 0x665584, 0xb597b2, 0xffe8c7},
+    {0x180f1d, 0x321926, 0x713034, 0xb95236, 0xf39951, 0xffe4a6},
+};
+
+} // namespace
+
+static float noise(Grain, float x, float y) {
     const int i = std::floor(x), j = std::floor(y);
     const int l = i & 255, r = (i + 1) & 255, top = (j & 255) * 256, bottom = ((j + 1) & 255) * 256;
     const float u = ease(x - i), v = ease(y - j);
     return mix(mix(grain[top + l], grain[top + r], u), mix(grain[bottom + l], grain[bottom + r], u), v);
 }
-
-float cloud(float x, float y) {
-    return .57f * noise(x, y) + .28f * noise(1.69f*x - 1.17f*y, 1.17f*x + 1.69f*y)
-         + .11f * noise(4.05f*x, 4.05f*y) + .04f * noise(8.13f*x, 8.13f*y);
-}
-
-using Color = std::array<float, 3>;
-using Palette = std::array<Color, 256>;
-
-Palette palette(std::array<int, 6> stops) {
-    Palette colors;
-    for (int i = 0; i < 256; ++i) {
-        const int stop = std::min(4, i / 51);
-        for (int c = 0; c < 3; ++c) {
-            const int shift = 16 - c * 8;
-            colors[i][c] = mix((stops[stop] >> shift) & 255, (stops[stop+1] >> shift) & 255, i / 51.f - stop);
-        }
-    }
-    return colors;
-}
-
-const Palette surfColors = palette({0x0e141f, 0x122c46, 0x1f516c, 0x538e9f, 0x99cdc9, 0xeee8d2});
-const Palette brookColors = palette({0x0e1618, 0x112a2c, 0x1e4946, 0x347971, 0x82b3a0, 0xe6e2b9});
-const Palette pinkColors = palette({0x1b1019, 0x402034, 0x713349, 0xa95361, 0xe39189, 0xffdec0});
-const Palette noteColors = palette({0x0e0e1b, 0x1d1b32, 0x353055, 0x665584, 0xb597b2, 0xffe8c7});
-const Palette grooveColors = palette({0x180f1d, 0x321926, 0x713034, 0xb95236, 0xf39951, 0xffe4a6});
-
-struct Sample {
-    float x, y, t, matte, trace;
-};
-
-float surf(Sample s, float tide) {
-    const auto [x, y, t, matte, trace] = s;
-    // С нарастанием звука гребень идёт вверх по экрану. Пена и блики следуют за ним.
-    const float waterY = y + .287f*(tide-.04f) - .058f*std::sin(x*5 + .42f*t);
-    const float swell = cloud(x*2.65f - t*.062f, waterY*3.1f + t*.052f);
-    const float small = cloud(11*x + t*.093f, 12*waterY - t*.055f);
-    const float foam = cloud(34*x - t*.126f, 24*waterY + t*.25f);
-    const float d = waterY - .54f - .24f*(x-.5f) + .083f*swell + .025f*small + .015f*foam - .09f*trace;
-    const float edge = d + .008f*noise(47*x, 36*waterY + t*.36f);
-    const float lace = glow(edge+.005f, .024f)*(.8f+.34f*foam) + .52f*glow(edge+.055f+.063f*small, .017f);
-    const float shelf = glow(d+.19f+.07f*swell, .066f) + .58f*glow(d+.35f+.07f*small, .038f);
-    return .132f + .07f*matte + .066f*swell + (.12f+.053f*swell)*saturate(-d*8)
-        + glow(d+.068f, .167f)*(.27f+.11f*small+.101f*foam) + .39f*lace + .145f*shelf
-        + .148f*glow(d-.023f, .066f) + .074f*glow(d-.135f+.028f*swell, .026f) + .14f*trace;
-}
-
-float brook(Sample s) {
-    const auto [x, y, t, matte, trace] = s;
-    const float across = x + .69f*(y-.5f), along = y - .09f*t;
-    const float eddy = cloud(3.2f*across+2, along*2.2f);
-    const float bed = cloud(5.3f*x+1.75f*y, y*3.9f+.026f*t);
-    const float split = .19f*glow(y-.4f, .225f);
-    const float u = across + .11f*std::sin(y*5.2f+.22f*t) + .132f*eddy + .19f*trace;
-    const float curl = cloud(u*11, along*4.3f) + .2f*noise(32*u, along*12);
-    const float left = u-.405f + split*.69f + .083f*curl, right = u-.56f - split*.86f + .045f*bed;
-    const float stream = glow(left, .17f) + .83f*glow(right, .164f);
-    const float caustic = glow(left+.05f*curl, .026f) + .84f*glow(right+.048f*curl, .025f)
-                        + .58f*glow(left+.10f+.048f*eddy, .016f);
-    const float thread = glow(u-.505f+.056f*curl+.11f*bed, .021f) + .52f*glow(right-.127f+.06f*curl, .012f);
-    return .076f + .086f*matte + .105f*bed + .058f*eddy + stream*(.272f+.108f*curl+.087f*bed)
-         + caustic*(.257f+.14f*curl) + thread*(.22f+.076f*eddy) + .16f*trace;
-}
-
-float pink(Sample s) {
-    const auto [x, y, t, matte, trace] = s;
-    const float vapor = cloud(2.3f*x+.12f*std::sin(t*.083f), 1.9f*y-t*.022f+1.2f);
-    const float haze = cloud(3.6f*x+.36f*vapor-t*.031f, 3.24f*y+.18f*vapor+.018f*t);
-    const float flecks = cloud(24*x+t*.003f, 24*y-t*.005f);
-    const float spread = y + .47f*x - .69f + .17f*vapor + .056f*haze + .086f*std::sin(t*.14f);
-    return .176f + .134f*matte + .17f*vapor + .112f*haze + .047f*flecks + .043f*noise(x*91+t*.021f, y*92)
-         + (.353f+.06f*haze)*glow(spread, .229f) + .151f*glow(spread+.067f, .089f)
-         - .28f*trace + .09f*glow(trace-.52f, .18f);
-}
-
-struct Ripple {
-    float x, y, radius, level;
-};
-
-float notes(Sample s, float ratio, const std::array<Ripple, 2> &ripples) {
-    const auto [x, y, t, matte, trace] = s;
-    const float fog = cloud(x*2.6f+7+.036f*t, y*3.3f-.043f*t);
-    const float cotton = cloud(x*7.7f-t*.046f, y*8.75f+.051f*t);
-    float light = .068f + .086f*matte + .076f*fog + .026f*cotton + .089f*glow(y-.48f+.16f*x+.18f*fog, .245f);
-    for (const auto &p : ripples) {
-        if (p.level == 0) continue;
-        const float dx = (x-p.x)*ratio, dy = y-p.y;
-        const float r = std::sqrt(dx*dx+dy*dy);
-        const float band = r-p.radius + .021f*fog + .011f*cotton;
-        const float glint = glow(band, .012f)*(.63f+.44f*cotton+.27f*dx/(r+.01f));
-        light += p.level*(.95f*glow(r,.027f) + .63f*glow(r,.091f) + .31f*glow(r,.179f)
-               + .36f*glint + .218f*glow(band,.045f) + .085f*glow(band+.041f,.008f));
-    }
-    return light + trace*.59f + .1f*glow(trace-.35f, .13f);
-}
-
-// Удар раздвигает складки света. Щелчок оставляет короткую тонкую кромку.
-struct Pulse {
-    float radius, body, click;
-};
-
-float groove(Sample s, const std::vector<Pulse> &pulses) {
-    const auto [x, y, t, matte, trace] = s;
-    const float fog = cloud(x*2.8f-.06f*t, y*3.2f+.045f*t);
-    const float silk = cloud(x*7.1f+.11f*t, y*8.3f-.035f*t);
-    const float u = x-.5f, v = y-.46f+.42f*u+.044f*std::sin(7*u+t*.32f);
-    const float r = std::sqrt(.066f*u*u + 1.56f*v*v);
-    const float fold = r + .108f*fog + .03f*silk - .079f*trace;
-    float light = .097f + .092f*matte + .11f*fog + .05f*silk + .30f*glow(fold,.35f)
-                + .14f*glow(fold-.26f,.076f) + .067f*glow(fold-.4f,.03f) + .22f*trace;
-    for (const auto &p : pulses) {
-        const float edge = fold-p.radius;
-        light += p.body*(.54f*glow(edge,.121f) + .23f*glow(edge+.085f,.22f))
-               + (.20f*p.body + .65f*p.click)*glow(edge-.045f+.011f*silk, .018f);
-    }
-    return light;
-}
-
-} // namespace
 
 Size rasterSize(float width, float height, bool thumbnail) {
     const float scale = std::min((thumbnail ? 140.f : 244.f) / std::max(width, height),
@@ -269,42 +173,36 @@ void Field::advance(float seconds) {
     }
 }
 
-void Field::resize(Size size) {
-    size_ = size;
-    const auto [w, h] = size;
-    trace_.assign(w*h, 0);
-    next_.resize(w*h);
+void Field::resize(Size grid) {
+    if (size_.width == grid.width && size_.height == grid.height) return;
+    size_ = grid;
+    trace_.assign(grid.width*grid.height, 0);
+    next_.resize(trace_.size());
+    matte_.clear();
     hasTrace_ = false;
-    matte_.resize(w*h);
-    const float unit = std::min(w, h);
-    for (int j = 0; j < h; ++j) {
-        for (int i = 0; i < w; ++i) {
-            const float x = i/unit, y = j/unit, bend = 5*y + 1.8f*std::sin(3.8f*x - 1.4f*y);
-            matte_[j*w+i] = .95f + .18f*std::sin(bend+4.2f*x) + .11f*std::cos(2.6f*bend-3.3f*x)
-                          + .045f*std::sin(6*bend+x);
-        }
-    }
 }
 
-void Field::draw(Size size, uint8_t *rgba, int stride) {
-    const auto [w, h] = size;
-    if (size_.width != w || size_.height != h) resize(size);
+Frame Field::getFrame() const {
     const bool card = area_.width <= 0 || area_.height <= 0;
     const Area a = card ? Area{0, 0, 1, 1} : area_;
-    const float ratio = (a.width*w) / (a.height*h);
-    float time = elapsed_ * motionSpeed;
-    std::array<Ripple, 2> ripples{};
-    std::vector<Pulse> pulses;
-    const Palette *colors = &surfColors;
+    Frame frame{};
+    frame.left = a.x;
+    frame.top = a.y;
+    frame.width = a.width;
+    frame.height = a.height;
+    frame.ratio = (a.width*size_.width) / (a.height*size_.height);
+    frame.time = elapsed_ * motionSpeed;
+    frame.tide = tide_;
+    frame.grain = kind_ == Kind::Pink ? 12 : 4;
+    frame.kind = kind_;
+    frame.isCard = card;
+    std::transform(stops[int(kind_)], stops[int(kind_)] + paletteStops, frame.palette, getStop);
     switch (kind_) {
-        case Kind::Surf:
-            time += 3.8f;
-            break;
-        case Kind::Brook: colors = &brookColors; time += 14.4f; break;
-        case Kind::Pink: colors = &pinkColors; time += 6; break;
+        case Kind::Surf: frame.time += 3.8f; break;
+        case Kind::Brook: frame.time += 14.4f; break;
+        case Kind::Pink: frame.time += 6; break;
         case Kind::Notes: {
-            colors = &noteColors;
-            for (int i = 0; i < 2; ++i) {
+            for (int i = 0; i < maxRipples; ++i) {
                 auto [strike, midi, age] = notes_[i];
                 if (!playing_ || preview_) {
                     constexpr int pitches[] = {64, 71, 62, 69, 66};
@@ -316,7 +214,7 @@ void Field::draw(Size size, uint8_t *rgba, int stride) {
                     continue;
                 }
                 const float propagation = playing_ ? age*motionSpeed : age;
-                ripples[i] = {.49f + .255f*std::sin((strike-1)*2.39996f-.57f),
+                frame.ripples[i] = {.49f + .255f*std::sin((strike-1)*2.39996f-.57f),
                               .55f - .312f*saturate((midi-62)/9.f),
                               .015f + .32f*(1-std::exp(-propagation*.37f)),
                               ease(saturate(age/.58f))*std::exp(-age*.35f)};
@@ -324,40 +222,44 @@ void Field::draw(Size size, uint8_t *rgba, int stride) {
             break;
         }
         case Kind::Groove:
-            colors = &grooveColors;
             for (const auto &step : steps_) {
                 const float age = std::fmod(beat_-step.at+cycle_*2, cycle_);
-                if (age > 1.65f) continue;
+                if (age > 1.65f || frame.pulseCount == maxPulses) continue;
                 const float strength = ease(saturate(age/.13f)) * (.68f + signal_.drive*step.accent*1.35f);
                 const float propagation = playing_ ? age*motionSpeed : age;
-                pulses.push_back({.08f+.39f*propagation, step.body*strength*std::exp(-age*1.65f),
-                                  step.click*strength*std::exp(-age*2.8f)});
+                frame.pulses[frame.pulseCount++] = {.08f+.39f*propagation, step.body*strength*std::exp(-age*1.65f),
+                                                    step.click*strength*std::exp(-age*2.8f)};
             }
             break;
     }
+    return frame;
+}
 
-    // Главный рисунок находится над управлением. За пределами этой зоны фон продолжается до краёв.
+void Field::draw(Size size, uint8_t *rgba, int stride) {
+    resize(size);
+    const auto [w, h] = size;
+    if (matte_.empty()) {
+        const float unit = std::min(w, h);
+        matte_.resize(w*h);
+        for (int j = 0; j < h; ++j) {
+            for (int i = 0; i < w; ++i) matte_[j*w+i] = getMatte(i/unit, j/unit);
+        }
+    }
+    const Frame frame = getFrame();
+    const Palette colors = fillPalette(frame.palette);
     for (int j = 0; j < h; ++j) {
         uint8_t *pixel = rgba + j*stride;
-        const float y = ((j+.5f)/h - a.y) / a.height;
-        // На карточке подпись лежит на самом рисунке, в плеере — сразу под ним.
-        const float shade = card ? ease(saturate((y-.55f)/.36f)) : ease(saturate((y-.81f)/.28f));
+        const float y = ((j+.5f)/h - frame.top) / frame.height;
         for (int i = 0; i < w; ++i, pixel += 4) {
             const int index = j*w+i;
-            const float x = ((i+.5f)/w - a.x) / a.width;
-            const Sample s{x, y, time, matte_[index], trace_[index]};
-            float light = 0;
-            switch (kind_) {
-                case Kind::Surf: light = surf(s, tide_); break;
-                case Kind::Brook: light = brook(s); break;
-                case Kind::Pink: light = pink(s); break;
-                case Kind::Notes: light = notes(s, ratio, ripples); break;
-                case Kind::Groove: light = groove(s, pulses); break;
-            }
-            light *= 1 - .38f*shade;
-            const auto &color = (*colors)[int(255*saturate(light)+.5f)];
-            const float dust = grain[index & 65535] * (kind_ == Kind::Pink ? 12 : 4);
-            for (int c = 0; c < 3; ++c) pixel[c] = std::clamp(color[c]+dust, 0.f, 255.f);
+            const float x = ((i+.5f)/w - frame.left) / frame.width;
+            const Sample s{x, y, frame.time, matte_[index], trace_[index]};
+            const float light = getLight(Grain{}, kind_, s, false, frame);
+            const Color color = colors[int(255*saturate(light)+.5f)];
+            const float dust = grain[index & 65535] * frame.grain;
+            pixel[0] = std::clamp(color.r+dust, 0.f, 255.f);
+            pixel[1] = std::clamp(color.g+dust, 0.f, 255.f);
+            pixel[2] = std::clamp(color.b+dust, 0.f, 255.f);
             pixel[3] = 255;
         }
     }

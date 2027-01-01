@@ -3,11 +3,15 @@
 #import <React/RCTViewComponentView.h>
 #import <react/renderer/components/CuddleLampSpecs/ComponentDescriptors.h>
 
+#import "MetalCanvas.h"
 #include "../../cpp/artwork/MaterialField.h"
 
 using namespace facebook::react;
 
-@interface LampMaterialSurface : UIView
+// Точек картинки на пункт экрана. При меньшем числе на тонких линиях видна лесенка, при большем пропадает матовость.
+static constexpr CGFloat playerDensity = .55, cardDensity = 1;
+
+@interface LampMaterialSurface : MetalCanvas
 - (void)applyProps:(const LampMaterialViewProps &)props;
 @end
 
@@ -20,8 +24,6 @@ using namespace facebook::react;
 
 - (instancetype)initWithFrame:(CGRect)frame {
     if ((self = [super initWithFrame:frame])) {
-        self.opaque = YES;
-        self.contentMode = UIViewContentModeRedraw;
         self.multipleTouchEnabled = YES;
     }
     return self;
@@ -48,7 +50,7 @@ using namespace facebook::react;
 - (void)tick:(CADisplayLink *)clock {
     if (_lastFrame) _field.advance(clock.timestamp - _lastFrame);
     _lastFrame = clock.timestamp;
-    [self.layer setNeedsDisplay];
+    [self setNeedsDisplay];
     [self updateClock];
 }
 
@@ -70,7 +72,7 @@ using namespace facebook::react;
         _field.setPattern(props.cycleBeats, std::move(steps));
     }
     [self updateClock];
-    if (!_clock) [self.layer setNeedsDisplay];
+    if (!_clock) [self setNeedsDisplay];
 }
 
 - (void)markTouches:(NSSet<UITouch *> *)touches down:(BOOL)down {
@@ -100,21 +102,15 @@ using namespace facebook::react;
     [self markTouches:touches down:NO];
 }
 
-- (void)displayLayer:(CALayer *)layer {
-    const CGSize bounds = self.bounds.size;
-    if (bounds.width <= 0 || bounds.height <= 0) return;
-    const auto size = lamp::material::rasterSize(bounds.width, bounds.height, _thumbnail);
-    const int stride = size.width * 4;
-    NSMutableData *data = [NSMutableData dataWithLength:stride * size.height];
-    _field.draw(size, static_cast<uint8_t *>(data.mutableBytes), stride);
-    CGDataProviderRef provider = CGDataProviderCreateWithCFData((__bridge CFDataRef)data);
-    CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
-    CGImageRef image = CGImageCreate(size.width, size.height, 8, 32, stride, space,
-                                    kCGImageAlphaNoneSkipLast, provider, nullptr, true, kCGRenderingIntentDefault);
-    layer.contents = (__bridge id)image;
-    CGImageRelease(image);
-    CGColorSpaceRelease(space);
-    CGDataProviderRelease(provider);
+- (void)drawFrame {
+    const CGSize size = self.bounds.size;
+    const auto grid = lamp::material::rasterSize(size.width, size.height, _thumbnail);
+    _field.resize(grid);
+    const auto frame = _field.getFrame();
+    const CGFloat density = _thumbnail ? cardDensity : playerDensity;
+    [self drawShader:@"materialFragment" variant:int(frame.kind)
+                size:CGSizeMake(size.width * density, size.height * density) frame:&frame length:sizeof frame
+               field:_field.trace() columns:grid.width rows:grid.height];
 }
 @end
 

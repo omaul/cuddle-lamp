@@ -114,6 +114,7 @@ static inline float notes(Grain grain, Sample s, LAMP_UNIFORM Frame &frame) {
 }
 
 // Удар раздвигает складки света. Щелчок оставляет короткую тонкую кромку.
+// Удар виден по смене холодного оттенка на тёплый, поэтому сама вспышка неяркая.
 static inline float groove(Grain grain, Sample s, LAMP_UNIFORM Frame &frame) {
     const float x = s.x, y = s.y, t = s.t, matte = s.matte, trace = s.trace;
     const float fog = cloud(grain, x*2.8f-.06f*t, y*3.2f+.045f*t);
@@ -126,8 +127,8 @@ static inline float groove(Grain grain, Sample s, LAMP_UNIFORM Frame &frame) {
     for (int i = 0; i < frame.pulseCount; ++i) {
         const Pulse p = frame.pulses[i];
         const float edge = fold-p.radius;
-        light += p.body*(.54f*glow(edge,.121f) + .23f*glow(edge+.085f,.22f))
-               + (.20f*p.body + .65f*p.click)*glow(edge-.045f+.011f*silk, .018f);
+        light += p.body*(.32f*glow(edge,.121f) + .14f*glow(edge+.085f,.22f))
+               + (.12f*p.body + .39f*p.click)*glow(edge-.045f+.011f*silk, .018f);
     }
     return light;
 }

@@ -6,7 +6,7 @@ const BACKGROUNDS: Readonly<Record<string, string>> = {
     sleep: '#202737',
     'night-train': '#212d34',
     rain: '#20322e',
-    groove: '#35291f',
+    groove: '#2a3335',
     solfeggio: '#302730',
     'evening-lamp': '#35281d',
     brook: '#1e3133',
